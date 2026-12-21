@@ -10,7 +10,10 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.view.KeyEvent;
+import android.view.View;
+import android.widget.Button;
 
 import com.lykeke.launcher.R;
 import com.lykeke.launcher.domain.AboutInfo;
@@ -273,10 +276,17 @@ public class AboutPageTest {
     public void repositoryUrlValidationAcceptsOnlyExplicitHttpsUrls() {
         assertTrue(AboutPage.isValidRepositoryUrl("https://github.com/example/repo"));
         assertTrue(AboutPage.isValidRepositoryUrl("  https://github.com/example/repo  "));
+        assertTrue(AboutPage.isValidRepositoryUrl("https://github.com/username/repo"));
         assertFalse(AboutPage.isValidRepositoryUrl(null));
         assertFalse(AboutPage.isValidRepositoryUrl(""));
         assertFalse(AboutPage.isValidRepositoryUrl("   "));
         assertFalse(AboutPage.isValidRepositoryUrl("（本项目尚未配置公开仓库地址）"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://github.com/user/lynkco-android"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://github.com/user/lynkco-android/"));
+        assertFalse(AboutPage.isValidRepositoryUrl("  https://www.github.com/user/lynkco-android  "));
+        assertFalse(AboutPage.isValidRepositoryUrl("HTTPS://GITHUB.COM/User/lynkco-android"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://github.com/user"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://github.com/user/other-repo"));
         assertFalse(AboutPage.isValidRepositoryUrl("http://github.com/example/repo"));
         assertFalse(AboutPage.isValidRepositoryUrl("https://"));
         assertFalse(AboutPage.isValidRepositoryUrl("javascript:alert(1)"));
@@ -285,17 +295,34 @@ public class AboutPageTest {
     }
 
     @Test
-    public void communityLinksBaselineMatchesCurrentBuildConfig() {
+    public void defaultBuildRepositoryPlaceholderDisablesButton() {
+        String notConfigured = "（本项目尚未配置公开仓库地址）";
+        AboutPage plain = page(null);
+        RecordingButton btn = new RecordingButton();
         String url = CommunityLinks.repositoryUrl();
-        if (UpdateChecker.endpointConfigured()) {
-            // 主仓当前默认 BuildConfig（githubOwner=user, githubRepo=lynkco-android）
-            // 使 endpointConfigured() 为 true，此已知基线限制下返回可点击的 https 地址。
-            assertTrue("已配置端点时应生成 https 地址", AboutPage.isValidRepositoryUrl(url));
-            assertTrue(url.startsWith("https://github.com/"));
-        } else {
-            assertFalse("未配置端点时占位文本不得被判成可跳转地址",
-                    AboutPage.isValidRepositoryUrl(url));
+
+        assertFalse("已知默认占位地址不得被判定为可跳转主页",
+                AboutPage.isValidRepositoryUrl("https://github.com/user/lynkco-android"));
+        assertEquals(notConfigured, plain.bindRepositoryButton(btn, url, notConfigured));
+        if (!UpdateChecker.endpointConfigured()
+                || !AboutPage.isValidRepositoryUrl(url)) {
+            assertFalse("默认构建或未配置端点下按钮必须禁用", btn.isEnabled());
+            assertFalse(btn.isClickable());
+            assertFalse(btn.focusableRecorded);
+            assertEquals(0.45f, btn.getAlpha(), 0.001f);
+            assertNull(btn.clickListener);
         }
+
+        assertEquals(notConfigured, plain.bindRepositoryButton(btn, "", notConfigured));
+        assertFalse(btn.isEnabled());
+
+        String validUrl = "https://github.com/example/repo";
+        assertEquals(validUrl, plain.bindRepositoryButton(btn, validUrl, notConfigured));
+        assertTrue(btn.isEnabled());
+        assertTrue(btn.isClickable());
+        assertTrue(btn.focusableRecorded);
+        assertEquals(1f, btn.getAlpha(), 0.001f);
+        assertNotNull(btn.clickListener);
     }
 
     @Test
@@ -313,9 +340,18 @@ public class AboutPageTest {
         assertTrue("必须接入键盘焦点链缝补", pageCode.contains("linkRepositoryFocus()"));
         assertTrue("按钮必须纳入玻璃样式",
                 pageCode.contains("R.id.btn_about_repository"));
+        int bindIdx = pageCode.indexOf("bindRepositoryLink();");
+        int focusIdx = pageCode.indexOf("FocusChain.link(");
+        assertTrue("必须先刷新 btn_about_repository 可聚焦性再运行 FocusChain.link",
+                bindIdx > 0 && focusIdx > bindIdx);
 
         String layout = readText("app/src/main/res/layout/page_about.xml");
         assertTrue("布局里必须有项目主页按钮", layout.contains("@+id/btn_about_repository"));
+        int versionIdx = layout.indexOf("tv_about_version");
+        int repoIdx = layout.indexOf("btn_about_repository");
+        int licensesIdx = layout.indexOf("ll_about_licenses");
+        assertTrue("btn_about_repository 必须位于版本行与许可清单之间",
+                versionIdx > 0 && repoIdx > versionIdx && licensesIdx > repoIdx);
         assertTrue("按钮必须关闭全大写转换以保留原始地址",
                 layout.contains("android:textAllCaps=\"false\""));
         assertTrue("按钮高度必须守住最小行高下限",
@@ -335,6 +371,8 @@ public class AboutPageTest {
         TestableAboutPage page = new TestableAboutPage(true);
 
         assertFalse(page.openRepositoryUrl("（本项目尚未配置公开仓库地址）", ctx));
+        assertEquals(R.string.about_repo_unavailable, page.lastStatusResId);
+        assertFalse(page.openRepositoryUrl("https://github.com/user/lynkco-android", ctx));
         assertEquals(R.string.about_repo_unavailable, page.lastStatusResId);
         assertFalse(page.openRepositoryUrl("http://github.com/example/repo", ctx));
         assertEquals(R.string.about_repo_unavailable, page.lastStatusResId);
@@ -380,8 +418,54 @@ public class AboutPageTest {
         assertEquals(R.string.about_repo_open_denied, page.lastStatusResId);
     }
 
+    @Test
+    public void openRepositoryUrlCatchesExceptionsDuringResolve() {
+        RecordingContext ctx = new RecordingContext();
+        TestableAboutPage securityOnResolve = new TestableAboutPage(false);
+        securityOnResolve.resolveException = new SecurityException("resolve blocked");
+        assertFalse(securityOnResolve.openRepositoryUrl("https://github.com/example/repo", ctx));
+        assertEquals(R.string.about_repo_open_denied, securityOnResolve.lastStatusResId);
+
+        TestableAboutPage runtimeOnResolve = new TestableAboutPage(false);
+        runtimeOnResolve.resolveException = new IllegalStateException("pm died");
+        assertFalse(runtimeOnResolve.openRepositoryUrl("https://github.com/example/repo", ctx));
+        assertEquals(R.string.about_repo_no_browser, runtimeOnResolve.lastStatusResId);
+
+        RecordingContext pmDeniedCtx = new RecordingContext();
+        pmDeniedCtx.throwOnGetPm = true;
+        TestableAboutPage realResolvePage = new TestableAboutPage(true);
+        realResolvePage.useRealResolve = true;
+        assertFalse(realResolvePage.openRepositoryUrl("https://github.com/example/repo", pmDeniedCtx));
+        assertEquals(R.string.about_repo_open_denied, realResolvePage.lastStatusResId);
+        assertTrue(ctx.startedIntents.isEmpty());
+        assertTrue(pmDeniedCtx.startedIntents.isEmpty());
+    }
+
+    private static final class RecordingButton extends Button {
+        private boolean enabled;
+        private boolean clickable;
+        private float alpha = 1f;
+        boolean focusableRecorded;
+        View.OnClickListener clickListener;
+
+        RecordingButton() {
+            super(null);
+        }
+
+        @Override public void setEnabled(boolean enabled) { this.enabled = enabled; }
+        @Override public boolean isEnabled() { return enabled; }
+        @Override public void setClickable(boolean clickable) { this.clickable = clickable; }
+        @Override public boolean isClickable() { return clickable; }
+        @Override public void setFocusable(boolean focusable) { this.focusableRecorded = focusable; }
+        @Override public void setAlpha(float alpha) { this.alpha = alpha; }
+        @Override public float getAlpha() { return alpha; }
+        @Override public void setOnClickListener(View.OnClickListener l) { this.clickListener = l; }
+    }
+
     private static final class TestableAboutPage extends AboutPage {
         private final boolean browserAvailable;
+        boolean useRealResolve;
+        RuntimeException resolveException;
         int lastStatusResId;
 
         TestableAboutPage(boolean browserAvailable) {
@@ -391,6 +475,12 @@ public class AboutPageTest {
 
         @Override
         boolean hasViewHandler(Context context, Intent intent) {
+            if (resolveException != null) {
+                throw resolveException;
+            }
+            if (useRealResolve) {
+                return super.hasViewHandler(context, intent);
+            }
             return browserAvailable;
         }
 
@@ -404,9 +494,18 @@ public class AboutPageTest {
         final List<Intent> startedIntents = new ArrayList<Intent>();
         boolean throwNotFound;
         boolean throwSecurity;
+        boolean throwOnGetPm;
 
         RecordingContext() {
             super(null);
+        }
+
+        @Override
+        public PackageManager getPackageManager() {
+            if (throwOnGetPm) {
+                throw new SecurityException("pm denied");
+            }
+            return super.getPackageManager();
         }
 
         @Override

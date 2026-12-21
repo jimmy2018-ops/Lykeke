@@ -408,42 +408,50 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
     /** 绑定项目主页入口：地址来自 {@code CommunityLinks.repositoryUrl()}，仅有效 https 地址可点击。 */
     private void bindRepositoryLink() {
         View repoView = findViewById(R.id.btn_about_repository);
-        if (!(repoView instanceof Button)) {
-            return;
+        if (repoView instanceof Button) {
+            bindRepositoryButton((Button) repoView,
+                    com.lykeke.launcher.domain.CommunityLinks.repositoryUrl(),
+                    getString(R.string.about_repo_not_configured));
         }
-        Button button = (Button) repoView;
-        String url = com.lykeke.launcher.domain.CommunityLinks.repositoryUrl();
+    }
+
+    String bindRepositoryButton(Button button, String url, String notConfiguredText) {
         final String trimmed = url == null ? "" : url.trim();
-        boolean valid = isValidRepositoryUrl(trimmed);
+        java.net.URI uri = parseRepositoryUri(trimmed);
+        boolean placeholder = uri != null && isPlaceholderRepositoryUri(uri);
+        boolean valid = uri != null && !placeholder;
+        String label = valid ? trimmed
+                : (trimmed.isEmpty() || placeholder ? notConfiguredText : trimmed);
         button.setAllCaps(false);
-        button.setText(valid ? trimmed
-                : (trimmed.isEmpty() ? getString(R.string.about_repo_not_configured) : trimmed));
+        button.setText(label);
         button.setEnabled(valid);
         button.setClickable(valid);
         button.setFocusable(valid);
         button.setAlpha(valid ? 1f : 0.45f);
         button.setOnClickListener(valid ? new OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                openRepositoryUrl(trimmed);
-            }
+            @Override public void onClick(View v) { openRepositoryUrl(trimmed); }
         } : null);
+        return label;
     }
 
     /** 缝补项目主页按钮到方向键焦点链中（避开隐藏入口版本行接链时的跳过）。 */
     private void linkRepositoryFocus() {
         View repoView = findViewById(R.id.btn_about_repository);
-        if (repoView == null || !repoView.isFocusable()
-                || secretGate == null || !secretGate.isArmed()) {
+        linkRepositoryFocus(findViewById(R.id.tv_about_version), repoView,
+                repoView != null && repoView.isFocusable(), licensesBox, secretGate);
+    }
+
+    static void linkRepositoryFocus(View version, View repoView, boolean repoFocusable,
+                                    android.view.ViewGroup licenses, SecretTapGate gate) {
+        if (repoView == null || !repoFocusable || gate == null || !gate.isArmed()) {
             return;
         }
-        View version = findViewById(R.id.tv_about_version);
         if (version != null) {
             version.setNextFocusDownId(repoView.getId());
             repoView.setNextFocusUpId(version.getId());
         }
-        if (licensesBox != null && licensesBox.getChildCount() > 0) {
-            View first = licensesBox.getChildAt(0);
+        if (licenses != null && licenses.getChildCount() > 0) {
+            View first = licenses.getChildAt(0);
             repoView.setNextFocusDownId(first.getId());
             first.setNextFocusUpId(repoView.getId());
             return;
@@ -452,20 +460,30 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
     }
 
     static boolean isValidRepositoryUrl(String url) {
-        if (url == null) {
-            return false;
-        }
-        String trimmed = url.trim();
+        java.net.URI uri = parseRepositoryUri(url);
+        return uri != null && !isPlaceholderRepositoryUri(uri);
+    }
+
+    private static java.net.URI parseRepositoryUri(String url) {
+        String trimmed = url == null ? "" : url.trim();
         if (trimmed.isEmpty() || trimmed.contains(" ")) {
-            return false;
+            return null;
         }
         try {
             java.net.URI uri = new java.net.URI(trimmed);
+            String host = uri.getHost();
             return "https".equalsIgnoreCase(uri.getScheme())
-                    && uri.getHost() != null && !uri.getHost().trim().isEmpty();
+                    && host != null && !host.trim().isEmpty() ? uri : null;
         } catch (java.net.URISyntaxException e) {
-            return false;
+            return null;
         }
+    }
+
+    private static boolean isPlaceholderRepositoryUri(java.net.URI uri) {
+        String host = uri.getHost().toLowerCase(java.util.Locale.US);
+        String path = uri.getPath() == null ? "" : uri.getPath().toLowerCase(java.util.Locale.US);
+        return ("github.com".equals(host) || "www.github.com".equals(host))
+                && ("/user".equals(path) || path.startsWith("/user/"));
     }
 
     boolean openRepositoryUrl(String url) {
@@ -480,14 +498,14 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
         if (context == null) {
             return false;
         }
-        android.content.Intent intent = new android.content.Intent(
-                android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
-        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (!hasViewHandler(context, intent)) {
-            reportStatus(context, R.string.about_repo_no_browser);
-            return false;
-        }
         try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (!hasViewHandler(context, intent)) {
+                reportStatus(context, R.string.about_repo_no_browser);
+                return false;
+            }
             context.startActivity(intent);
             reportStatus(context, R.string.about_repo_opened);
             return true;
