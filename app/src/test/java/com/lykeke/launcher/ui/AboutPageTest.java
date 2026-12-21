@@ -6,11 +6,17 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ActivityNotFoundException;
+import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.Intent;
 import android.view.KeyEvent;
 
 import com.lykeke.launcher.R;
 import com.lykeke.launcher.domain.AboutInfo;
+import com.lykeke.launcher.domain.CommunityLinks;
 import com.lykeke.launcher.domain.IAboutInfo;
+import com.lykeke.launcher.update.UpdateChecker;
 
 import org.junit.Test;
 
@@ -259,6 +265,160 @@ public class AboutPageTest {
                 strings.contains("about_donate_security_notice"));
         assertFalse("不得写明 AOSP 平台签名分发", strings.contains("平台签名分发"));
         assertTrue(strings.contains("群号 1092322375"));
+    }
+
+    // ---------------- 项目主页展示与浏览器跳转 ----------------
+
+    @Test
+    public void repositoryUrlValidationAcceptsOnlyExplicitHttpsUrls() {
+        assertTrue(AboutPage.isValidRepositoryUrl("https://github.com/example/repo"));
+        assertTrue(AboutPage.isValidRepositoryUrl("  https://github.com/example/repo  "));
+        assertFalse(AboutPage.isValidRepositoryUrl(null));
+        assertFalse(AboutPage.isValidRepositoryUrl(""));
+        assertFalse(AboutPage.isValidRepositoryUrl("   "));
+        assertFalse(AboutPage.isValidRepositoryUrl("（本项目尚未配置公开仓库地址）"));
+        assertFalse(AboutPage.isValidRepositoryUrl("http://github.com/example/repo"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://"));
+        assertFalse(AboutPage.isValidRepositoryUrl("javascript:alert(1)"));
+        assertFalse(AboutPage.isValidRepositoryUrl("file:///etc/hosts"));
+        assertFalse(AboutPage.isValidRepositoryUrl("https://github.com/with space"));
+    }
+
+    @Test
+    public void communityLinksBaselineMatchesCurrentBuildConfig() {
+        String url = CommunityLinks.repositoryUrl();
+        if (UpdateChecker.endpointConfigured()) {
+            // 主仓当前默认 BuildConfig（githubOwner=user, githubRepo=lynkco-android）
+            // 使 endpointConfigured() 为 true，此已知基线限制下返回可点击的 https 地址。
+            assertTrue("已配置端点时应生成 https 地址", AboutPage.isValidRepositoryUrl(url));
+            assertTrue(url.startsWith("https://github.com/"));
+        } else {
+            assertFalse("未配置端点时占位文本不得被判成可跳转地址",
+                    AboutPage.isValidRepositoryUrl(url));
+        }
+    }
+
+    @Test
+    public void repositoryLinkUsesSingleSourceAndFollowsLayoutContract() throws IOException {
+        String pageCode = readText("app/src/main/java/com/lykeke/launcher/ui/AboutPage.java");
+        assertTrue("项目主页必须复用 CommunityLinks.repositoryUrl()",
+                pageCode.contains("CommunityLinks.repositoryUrl()"));
+        assertFalse("UI 不许硬编码 github.com 地址", pageCode.contains("https://github.com"));
+        assertTrue("打开浏览器必须走 Intent.ACTION_VIEW",
+                pageCode.contains("Intent.ACTION_VIEW"));
+        assertTrue("跨组件启动必须附带 FLAG_ACTIVITY_NEW_TASK",
+                pageCode.contains("Intent.FLAG_ACTIVITY_NEW_TASK"));
+        assertTrue("启动前必须校验 resolveActivity",
+                pageCode.contains("intent.resolveActivity(pm)"));
+        assertTrue("必须接入键盘焦点链缝补", pageCode.contains("linkRepositoryFocus()"));
+        assertTrue("按钮必须纳入玻璃样式",
+                pageCode.contains("R.id.btn_about_repository"));
+
+        String layout = readText("app/src/main/res/layout/page_about.xml");
+        assertTrue("布局里必须有项目主页按钮", layout.contains("@+id/btn_about_repository"));
+        assertTrue("按钮必须关闭全大写转换以保留原始地址",
+                layout.contains("android:textAllCaps=\"false\""));
+        assertTrue("按钮高度必须守住最小行高下限",
+                layout.contains("android:minHeight=\"@dimen/page_row_height\""));
+
+        String strings = readText("app/src/main/res/values/strings.xml");
+        for (String key : new String[]{
+                "about_repo_title", "about_repo_not_configured", "about_repo_no_browser",
+                "about_repo_open_denied", "about_repo_unavailable", "about_repo_opened"}) {
+            assertTrue("strings.xml 缺少 " + key, strings.contains("name=\"" + key + "\""));
+        }
+    }
+
+    @Test
+    public void openRepositoryUrlRejectsPlaceholderAndNonHttpsWithoutJumping() {
+        RecordingContext ctx = new RecordingContext();
+        TestableAboutPage page = new TestableAboutPage(true);
+
+        assertFalse(page.openRepositoryUrl("（本项目尚未配置公开仓库地址）", ctx));
+        assertEquals(R.string.about_repo_unavailable, page.lastStatusResId);
+        assertFalse(page.openRepositoryUrl("http://github.com/example/repo", ctx));
+        assertEquals(R.string.about_repo_unavailable, page.lastStatusResId);
+        assertTrue("未配置或非 https 地址绝不发起 startActivity", ctx.startedIntents.isEmpty());
+    }
+
+    @Test
+    public void openRepositoryUrlPromptsWhenNoBrowserCanHandleIntent() {
+        RecordingContext ctx = new RecordingContext();
+        TestableAboutPage page = new TestableAboutPage(false);
+
+        assertFalse(page.openRepositoryUrl("https://github.com/example/repo", ctx));
+        assertEquals(R.string.about_repo_no_browser, page.lastStatusResId);
+        assertTrue("无可用浏览器时不发起 startActivity", ctx.startedIntents.isEmpty());
+
+        // 真实 hasViewHandler 路径下 PackageManager 为 null 时同样安全降级
+        AboutPage plain = page(null);
+        assertFalse(plain.openRepositoryUrl("https://github.com/example/repo", ctx));
+    }
+
+    @Test
+    public void openRepositoryUrlLaunchesWhenBrowserAvailable() {
+        RecordingContext ctx = new RecordingContext();
+        TestableAboutPage page = new TestableAboutPage(true);
+
+        assertTrue(page.openRepositoryUrl("https://github.com/example/repo", ctx));
+        assertEquals(1, ctx.startedIntents.size());
+        assertEquals(R.string.about_repo_opened, page.lastStatusResId);
+    }
+
+    @Test
+    public void openRepositoryUrlPromptsOnActivityNotFoundOrSecurityException() {
+        RecordingContext notFoundCtx = new RecordingContext();
+        notFoundCtx.throwNotFound = true;
+        TestableAboutPage page = new TestableAboutPage(true);
+
+        assertFalse(page.openRepositoryUrl("https://github.com/example/repo", notFoundCtx));
+        assertEquals(R.string.about_repo_no_browser, page.lastStatusResId);
+
+        RecordingContext deniedCtx = new RecordingContext();
+        deniedCtx.throwSecurity = true;
+        assertFalse(page.openRepositoryUrl("https://github.com/example/repo", deniedCtx));
+        assertEquals(R.string.about_repo_open_denied, page.lastStatusResId);
+    }
+
+    private static final class TestableAboutPage extends AboutPage {
+        private final boolean browserAvailable;
+        int lastStatusResId;
+
+        TestableAboutPage(boolean browserAvailable) {
+            super(null, (IAboutInfo) null, null);
+            this.browserAvailable = browserAvailable;
+        }
+
+        @Override
+        boolean hasViewHandler(Context context, Intent intent) {
+            return browserAvailable;
+        }
+
+        @Override
+        void reportStatus(Context context, int resId) {
+            this.lastStatusResId = resId;
+        }
+    }
+
+    private static final class RecordingContext extends ContextWrapper {
+        final List<Intent> startedIntents = new ArrayList<Intent>();
+        boolean throwNotFound;
+        boolean throwSecurity;
+
+        RecordingContext() {
+            super(null);
+        }
+
+        @Override
+        public void startActivity(Intent intent) {
+            if (throwNotFound) {
+                throw new ActivityNotFoundException("no browser");
+            }
+            if (throwSecurity) {
+                throw new SecurityException("blocked");
+            }
+            startedIntents.add(intent);
+        }
     }
 
     private static String readText(String relPath) throws IOException {

@@ -960,6 +960,12 @@
     <string name="about_self_license_title">本项目自身的许可证</string>
     <string name="about_self_license_name">PolyForm Noncommercial 1.0.0</string>
     <string name="about_self_license_hint">许可证见 LICENSE；商用需授权</string>
+    <string name="about_repo_title">项目主页</string>
+    <string name="about_repo_not_configured">（本项目尚未配置公开仓库地址）</string>
+    <string name="about_repo_no_browser">本机未安装可用浏览器，请手动访问上述地址</string>
+    <string name="about_repo_open_denied">系统限制无法打开浏览器，请手动访问上述地址</string>
+    <string name="about_repo_unavailable">项目主页地址未配置或无效，无法打开</string>
+    <string name="about_repo_opened">已请求系统浏览器打开项目主页</string>
     <string name="about_licenses_title">开源许可</string>
     <string name="about_licenses_hint">下列许可证全文随包提供，点一条查看</string>
     <string name="about_license_row">%1$s · %2$s</string>

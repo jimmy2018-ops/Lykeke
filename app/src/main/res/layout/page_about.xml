@@ -257,6 +257,30 @@
                     android:text="@string/about_self_license_hint"
                     android:textColor="@color/muted_fg"
                     android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/about_repo_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_about_repository"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical|start"
+                    android:minHeight="@dimen/page_row_height"
+                    android:paddingLeft="@dimen/card_padding"
+                    android:paddingTop="8dp"
+                    android:paddingRight="@dimen/card_padding"
+                    android:paddingBottom="8dp"
+                    android:text="@string/about_repo_not_configured"
+                    android:textAllCaps="false"
+                    android:textSize="@dimen/text_card_body" />
             </LinearLayout>
 
             <!-- 第三方组件：一条一个可聚焦按钮，清单来自 domain/AboutInfo -->

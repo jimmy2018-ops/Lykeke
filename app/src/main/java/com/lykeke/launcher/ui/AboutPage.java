@@ -237,7 +237,7 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
         FrostedPageChrome.styleGlassButtons(this, night,
                 R.id.btn_about_close,
                 R.id.btn_about_back,
-                R.id.btn_about_qr_back);
+                R.id.btn_about_qr_back, R.id.btn_about_repository);
         if (licensesBox != null) {
             for (int i = 0; i < licensesBox.getChildCount(); i++) {
                 FrostedPageChrome.styleGlassButton(licensesBox.getChildAt(i), night, false);
@@ -392,6 +392,7 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
      * 布局里写不出「返回按钮 ↓ 第一条许可」。不接这条边时几何搜索会跳过整个清单区，
      */
     private void renderLicenses() {
+        bindRepositoryLink();
         if (licensesBox == null) {
             return;
         }
@@ -401,6 +402,114 @@ public class AboutPage extends LinearLayout implements PageOverlay.KeySink {
         }
         FocusChain.link(listScroll != null ? listScroll : licensesBox, closeButton, null);
         AboutSecretEntry.linkIntoFocusChain(this, closeButton, licensesBox, secretGate);
+        linkRepositoryFocus();
+    }
+
+    /** 绑定项目主页入口：地址来自 {@code CommunityLinks.repositoryUrl()}，仅有效 https 地址可点击。 */
+    private void bindRepositoryLink() {
+        View repoView = findViewById(R.id.btn_about_repository);
+        if (!(repoView instanceof Button)) {
+            return;
+        }
+        Button button = (Button) repoView;
+        String url = com.lykeke.launcher.domain.CommunityLinks.repositoryUrl();
+        final String trimmed = url == null ? "" : url.trim();
+        boolean valid = isValidRepositoryUrl(trimmed);
+        button.setAllCaps(false);
+        button.setText(valid ? trimmed
+                : (trimmed.isEmpty() ? getString(R.string.about_repo_not_configured) : trimmed));
+        button.setEnabled(valid);
+        button.setClickable(valid);
+        button.setFocusable(valid);
+        button.setAlpha(valid ? 1f : 0.45f);
+        button.setOnClickListener(valid ? new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openRepositoryUrl(trimmed);
+            }
+        } : null);
+    }
+
+    /** 缝补项目主页按钮到方向键焦点链中（避开隐藏入口版本行接链时的跳过）。 */
+    private void linkRepositoryFocus() {
+        View repoView = findViewById(R.id.btn_about_repository);
+        if (repoView == null || !repoView.isFocusable()
+                || secretGate == null || !secretGate.isArmed()) {
+            return;
+        }
+        View version = findViewById(R.id.tv_about_version);
+        if (version != null) {
+            version.setNextFocusDownId(repoView.getId());
+            repoView.setNextFocusUpId(version.getId());
+        }
+        if (licensesBox != null && licensesBox.getChildCount() > 0) {
+            View first = licensesBox.getChildAt(0);
+            repoView.setNextFocusDownId(first.getId());
+            first.setNextFocusUpId(repoView.getId());
+            return;
+        }
+        repoView.setNextFocusDownId(repoView.getId());
+    }
+
+    static boolean isValidRepositoryUrl(String url) {
+        if (url == null) {
+            return false;
+        }
+        String trimmed = url.trim();
+        if (trimmed.isEmpty() || trimmed.contains(" ")) {
+            return false;
+        }
+        try {
+            java.net.URI uri = new java.net.URI(trimmed);
+            return "https".equalsIgnoreCase(uri.getScheme())
+                    && uri.getHost() != null && !uri.getHost().trim().isEmpty();
+        } catch (java.net.URISyntaxException e) {
+            return false;
+        }
+    }
+
+    boolean openRepositoryUrl(String url) {
+        return openRepositoryUrl(url, getContext());
+    }
+
+    boolean openRepositoryUrl(String url, Context context) {
+        if (!isValidRepositoryUrl(url)) {
+            reportStatus(context, R.string.about_repo_unavailable);
+            return false;
+        }
+        if (context == null) {
+            return false;
+        }
+        android.content.Intent intent = new android.content.Intent(
+                android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url.trim()));
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (!hasViewHandler(context, intent)) {
+            reportStatus(context, R.string.about_repo_no_browser);
+            return false;
+        }
+        try {
+            context.startActivity(intent);
+            reportStatus(context, R.string.about_repo_opened);
+            return true;
+        } catch (SecurityException e) {
+            reportStatus(context, R.string.about_repo_open_denied);
+            return false;
+        } catch (RuntimeException e) {
+            reportStatus(context, R.string.about_repo_no_browser);
+            return false;
+        }
+    }
+
+    boolean hasViewHandler(Context context, android.content.Intent intent) {
+        android.content.pm.PackageManager pm = context.getPackageManager();
+        return pm != null && intent.resolveActivity(pm) != null;
+    }
+
+    void reportStatus(Context context, int resId) {
+        Context resolved = context != null ? context : getContext();
+        if (resolved != null) {
+            setStatus(resolved.getString(resId));
+        }
     }
 
     private Button licenseRow(final IAboutInfo.LicenseEntry entry) {
