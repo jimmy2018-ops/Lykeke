@@ -297,32 +297,81 @@ public class AboutPageTest {
     @Test
     public void defaultBuildRepositoryPlaceholderDisablesButton() {
         String notConfigured = "（本项目尚未配置公开仓库地址）";
-        AboutPage plain = page(null);
+        RecordingContext clickCtx = new RecordingContext();
+        TestableAboutPage clickablePage = new TestableAboutPage(true);
+        clickablePage.clickContext = clickCtx;
         RecordingButton btn = new RecordingButton();
-        String url = CommunityLinks.repositoryUrl();
+        String placeholderUrl = "https://github.com/user/lynkco-android";
 
         assertFalse("已知默认占位地址不得被判定为可跳转主页",
-                AboutPage.isValidRepositoryUrl("https://github.com/user/lynkco-android"));
-        assertEquals(notConfigured, plain.bindRepositoryButton(btn, url, notConfigured));
-        if (!UpdateChecker.endpointConfigured()
-                || !AboutPage.isValidRepositoryUrl(url)) {
-            assertFalse("默认构建或未配置端点下按钮必须禁用", btn.isEnabled());
-            assertFalse(btn.isClickable());
-            assertFalse(btn.focusableRecorded);
-            assertEquals(0.45f, btn.getAlpha(), 0.001f);
-            assertNull(btn.clickListener);
-        }
+                AboutPage.isValidRepositoryUrl(placeholderUrl));
+        assertEquals(notConfigured,
+                clickablePage.bindRepositoryButton(btn, placeholderUrl, notConfigured));
+        assertButtonDisabled(btn);
 
-        assertEquals(notConfigured, plain.bindRepositoryButton(btn, "", notConfigured));
-        assertFalse(btn.isEnabled());
+        assertEquals(notConfigured, clickablePage.bindRepositoryButton(btn, "", notConfigured));
+        assertButtonDisabled(btn);
+
+        assertEquals(notConfigured,
+                clickablePage.bindRepositoryButton(btn, notConfigured, notConfigured));
+        assertButtonDisabled(btn);
 
         String validUrl = "https://github.com/example/repo";
-        assertEquals(validUrl, plain.bindRepositoryButton(btn, validUrl, notConfigured));
+        assertEquals(validUrl,
+                clickablePage.bindRepositoryButton(btn, "  " + validUrl + "  ", notConfigured));
+        assertButtonEnabled(btn);
+        btn.clickListener.onClick(btn);
+        assertEquals(validUrl, clickablePage.lastClickedRepoUrl);
+        assertEquals(1, clickCtx.startedIntents.size());
+        assertEquals(R.string.about_repo_opened, clickablePage.lastStatusResId);
+
+        assertEquals(notConfigured,
+                clickablePage.bindRepositoryButton(btn, placeholderUrl, notConfigured));
+        assertButtonDisabled(btn);
+    }
+
+    @Test
+    public void communityLinksRepositoryBindingFollowsBuildConfigValidity() {
+        String notConfigured = "（本项目尚未配置公开仓库地址）";
+        RecordingContext clickCtx = new RecordingContext();
+        TestableAboutPage page = new TestableAboutPage(true);
+        page.clickContext = clickCtx;
+        RecordingButton btn = new RecordingButton();
+        String url = CommunityLinks.repositoryUrl();
+        boolean validConfigured = UpdateChecker.endpointConfigured()
+                && AboutPage.isValidRepositoryUrl(url);
+
+        String displayed = page.bindRepositoryButton(btn, url, notConfigured);
+        if (validConfigured) {
+            assertEquals("已配置有效仓库地址时应展示完整 https 地址", url.trim(), displayed);
+            assertButtonEnabled(btn);
+            btn.clickListener.onClick(btn);
+            assertEquals(url.trim(), page.lastClickedRepoUrl);
+            assertEquals(1, clickCtx.startedIntents.size());
+            assertEquals(R.string.about_repo_opened, page.lastStatusResId);
+            return;
+        }
+        assertEquals("未配置或默认占位构建时应展示未配置提示", notConfigured, displayed);
+        assertButtonDisabled(btn);
+        assertTrue(clickCtx.startedIntents.isEmpty());
+    }
+
+    private static void assertButtonEnabled(RecordingButton btn) {
         assertTrue(btn.isEnabled());
         assertTrue(btn.isClickable());
         assertTrue(btn.focusableRecorded);
+        assertFalse(btn.allCapsRecorded);
         assertEquals(1f, btn.getAlpha(), 0.001f);
         assertNotNull(btn.clickListener);
+    }
+
+    private static void assertButtonDisabled(RecordingButton btn) {
+        assertFalse("默认构建或未配置端点下按钮必须禁用", btn.isEnabled());
+        assertFalse(btn.isClickable());
+        assertFalse(btn.focusableRecorded);
+        assertFalse(btn.allCapsRecorded);
+        assertEquals(0.45f, btn.getAlpha(), 0.001f);
+        assertNull(btn.clickListener);
     }
 
     @Test
@@ -445,6 +494,7 @@ public class AboutPageTest {
         private boolean enabled;
         private boolean clickable;
         private float alpha = 1f;
+        boolean allCapsRecorded = true;
         boolean focusableRecorded;
         View.OnClickListener clickListener;
 
@@ -452,6 +502,7 @@ public class AboutPageTest {
             super(null);
         }
 
+        @Override public void setAllCaps(boolean allCaps) { this.allCapsRecorded = allCaps; }
         @Override public void setEnabled(boolean enabled) { this.enabled = enabled; }
         @Override public boolean isEnabled() { return enabled; }
         @Override public void setClickable(boolean clickable) { this.clickable = clickable; }
@@ -467,10 +518,21 @@ public class AboutPageTest {
         boolean useRealResolve;
         RuntimeException resolveException;
         int lastStatusResId;
+        RecordingContext clickContext;
+        String lastClickedRepoUrl;
 
         TestableAboutPage(boolean browserAvailable) {
             super(null, (IAboutInfo) null, null);
             this.browserAvailable = browserAvailable;
+        }
+
+        @Override
+        boolean openRepositoryUrl(String url) {
+            this.lastClickedRepoUrl = url;
+            if (clickContext != null) {
+                return openRepositoryUrl(url, clickContext);
+            }
+            return super.openRepositoryUrl(url);
         }
 
         @Override
