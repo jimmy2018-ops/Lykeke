@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  柔和玻璃 磨砂玻璃卡 · 聚焦态 · **日间档**（早期迭代补修）。
+
+  与常态（bg_sg_card_glass_a.xml）的层结构相同，只把「边」换成焦点框：
+  2dp 墨色环（sg_focus_ring_day = 纯黑）+ 一圈**反向内侧底**
+  （sg_focus_halo_day = 白 20%）。
+
+  旧写法把白 20% 的内侧底垫在 fill **之下**——可 fill 本身只有 10% 不透明，
+  那层白 20% 几乎透不出来，于是焦点态在实拍里只剩一条 4px 的黑线。
+  实测（1280×768 / API 19 / 日间档）：
+    · 焦点线对**卡内壁**（相对亮度 0.7742）只有 **2.51:1**；
+    · 焦点线对**卡外壁纸**（相对亮度 0.5330）只有 **1.77:1**；
+  两条都低于界面规范.md §6 的 **3:1 硬指标**。
+
+  **现在的画法**（自外向内三层，方向与画法一一对应）：
+    ① 最外：白 20% 的**亮带**（宽 = 焦点框宽 + 1dp）——它垫在墨环之外，
+       于是「暗线 + 亮边」这一对在任何亮度的壁纸上都分得开；
+    ② 中间：2dp 墨色环（sg_focus_ring_day）——焦点态的主信号；
+    ③ 内里：白 10% 的卡面（sg_main_glass_day）——正文仍压在近透明面上，
+       正文对比度不降反升（常态 15.27:1 → 焦点态更高）。
+
+  描边宽度取 glass_focus_width（2dp），是项目约定 §4 红线 2「焦点描边宽 2dp」。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① 最外：反向内侧底（白 20%），作为墨环外侧的一圈亮带 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+    <!-- ② 中间：2dp 墨色焦点框 + 白 10% 的卡面（③ 内里） -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_main_glass_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

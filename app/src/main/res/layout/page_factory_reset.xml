@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  恢复出厂设置页（早期迭代，差距表 #8）。
+
+  三段：① 会重置什么（逐组列举，数据来自 domain/FactoryResetPlan）
+        ② 不会删除什么（云盘凭据 / 音乐库索引，把「不会删除」写在界面上）
+        ③ 底部常驻的「开始重置」按钮 + 状态行（真正执行还要过一次二次确认）
+
+  版式照 page_storage_clean.xml 的范式（标题行 + 可滚区 + 常驻状态行 + 主按钮 + 按键提示），
+  全部经 PageOverlay 弹层承载，不新增 Activity。
+  无触摸屏车机上方向键逐行聚焦、确认键即可走完；清单本身在 ScrollView 里，
+  但每一条都是可聚焦 TextView，所以焦点不会丢在滚动容器上（FocusChain 显式钉死）。
+  配色一个色值都没新写，全部复用已有 color / drawable / style。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_factory_reset_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/factory_reset_page_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_factory_reset_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/factory_reset_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/factory_reset_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/tv_factory_reset_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/factory_reset_status_idle"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btn_factory_reset_start"
+        style="@style/Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/factory_reset_start" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/factory_reset_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

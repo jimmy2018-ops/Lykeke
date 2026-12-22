@@ -1,0 +1,578 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  日夜设置页（P1-3）。
+  三态选择（手动 / 定时 / 光感）+ 日间起点 + 夜间起点，全部经 PageOverlay 弹层承载，
+  不新增 Activity。时间用「减 / 加」按钮调，不依赖触摸：旋钮 / 方向键逐项聚焦，
+  确认键即改值，无触摸屏车机也能走完。
+  三态与时间放滚动区：600px 高的车机上也不会被裁掉，保存键常驻底部。
+  配色与控件全部复用已有 color / drawable / style，文案全部在 strings.xml。
+
+  版面（docs/新版式设计方向.md §5.3）：圆角 / 内边距 / 段间距 / 半透明档
+  一律由 PagePanelStyle 统一刷，本文件不写这些数字，也不写 background。
+  两段带 id：PagePanelStyleTest 按 id 核对五个页读到的是同一份规格。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/daynight_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/daynight_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_daynight_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 三态选择 -->
+            <LinearLayout
+                android:id="@+id/daynight_section_mode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/daynight_mode_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_daynight_mode_manual"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_mode_manual" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_mode_timed"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_mode_timed" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_mode_sensor"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_mode_sensor" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_daynight_mode_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/daynight_mode_timed_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 切换时间：日间起点 / 夜间起点 -->
+            <LinearLayout
+                android:id="@+id/daynight_section_time"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/daynight_time_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_day_start"
+                        android:textColor="@color/fg"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_day_hour_minus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_hour_minus"
+                        android:text="@string/daynight_minus" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_day_hour"
+                        android:layout_width="46dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/daynight_time_zero_hour"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_day_hour_plus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_hour_plus"
+                        android:text="@string/daynight_plus" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daynight_colon"
+                        android:textColor="@color/fg"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_day_minute_minus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_minute_minus"
+                        android:text="@string/daynight_minus" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_day_minute"
+                        android:layout_width="46dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/daynight_time_zero_minute"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_day_minute_plus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_minute_plus"
+                        android:text="@string/daynight_plus" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="10dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_night_start"
+                        android:textColor="@color/fg"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_night_hour_minus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_hour_minus"
+                        android:text="@string/daynight_minus" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_night_hour"
+                        android:layout_width="46dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/daynight_time_zero_hour"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_night_hour_plus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_hour_plus"
+                        android:text="@string/daynight_plus" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daynight_colon"
+                        android:textColor="@color/fg"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_night_minute_minus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_minute_minus"
+                        android:text="@string/daynight_minus" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_night_minute"
+                        android:layout_width="46dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/daynight_time_zero_minute"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_night_minute_plus"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_minute_plus"
+                        android:text="@string/daynight_plus" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/daynight_time_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/daynight_section_display"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/daynight_display_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- 开关行：整行可聚焦，确认键切换（无触摸屏时唯一操作方式） -->
+                <LinearLayout
+                    android:id="@+id/btn_daynight_blur"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_display_blur"
+                        android:textColor="@color/fg"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_blur_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daynight_display_off"
+                        android:textColor="@color/accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/daynight_display_blur_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!--
+              主题色（早期迭代 #109）：从预设色板里选一支强调色。
+
+              为什么是「上一条 / 下一条 + 当前色名」而不是一排气块：目标车机靠旋钮 /
+              方向键操作，一排十块在 600px 高的屏上要占两行还排不下；
+              两个按钮 + 一行读数在任何尺寸下都排得开，方向键顺序天然是
+              「上一条 → 下一条」两站，没有横向穿插。
+
+              #118 HSV 取色器 / #119 取色弹层早期迭代曾定案不做；早期迭代把它们补上了，
+              入口就在本段末尾（{@code btn_daynight_custom_color}）——预设色板仍是默认路径，
+              取色器是「想要自由」的那一档，两条路共用同一份落盘与同一套对比度护栏。
+            -->
+            <LinearLayout
+                android:id="@+id/daynight_section_palette"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/daynight_palette_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_daynight_palette_prev"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_palette_prev" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_palette_value"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textColor="@color/accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_palette_next"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_palette_next" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/daynight_palette_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <!--
+                  早期迭代 #118 / #119：自定义主题色入口。
+
+                  它**默认不出现**（{@code GONE}），由 DialogColorPickerBinding.available()
+                  在运行时判一次能力门后决定要不要显示——取色是纯本地计算 + 自绘控件，
+                  今日在 API 19 全档可用；哪天某台车机把它裁掉，这一段就整段不出现，
+                  不是置灰、不是点了报错。段落其余部分一个字都不动。
+                -->
+                <Button
+                    android:id="@+id/btn_daynight_custom_color"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/color_picker_open"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tv_daynight_custom_color_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:text="@string/color_picker_entry_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!--
+              屏幕亮度（早期迭代 #108）：跟随日夜 / 手动拧定。
+              做法是窗口级亮度（WindowManager.LayoutParams.screenBrightness），
+              不需要 WRITE_SETTINGS，AndroidManifest.xml 零 diff。
+              三行全部是「整行可聚焦 + 确认键触发」，无触摸屏车机靠方向键走完：
+              自动档开关 → 调暗 → 调亮。
+            -->
+            <LinearLayout
+                android:id="@+id/daynight_section_brightness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/daynight_brightness_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/btn_daynight_brightness_auto"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_brightness_auto"
+                        android:textColor="@color/fg"
+                        android:textSize="15sp" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_brightness_value"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daynight_display_on"
+                        android:textColor="@color/accent"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="10dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/daynight_brightness_manual"
+                        android:textColor="@color/fg"
+                        android:textSize="15sp" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_brightness_down"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_brightness_down"
+                        android:text="@string/daynight_minus" />
+
+                    <TextView
+                        android:id="@+id/tv_daynight_brightness_percent"
+                        android:layout_width="66dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/daynight_brightness_zero"
+                        android:textColor="@color/accent"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_daynight_brightness_up"
+                        style="@style/Button.Small"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/daynight_brightness_up"
+                        android:text="@string/daynight_plus" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/daynight_brightness_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 保存：常驻底部，滚动区怎么滚都能点到 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_daynight_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/daynight_status_ready"
+            android:textColor="@color/muted_fg"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_daynight_save"
+            style="@style/Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/daynight_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/daynight_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

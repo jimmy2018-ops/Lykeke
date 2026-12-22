@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  释放内存页（早期迭代）。
+
+  四段：① 说明（常驻）② 列出可清理的应用（只读）③ 候选清单（逐条可聚焦，
+  确认键勾选 / 取消勾选）④ 清理按钮（必须先点两下：第一下列清单，第二下才杀）。
+
+  版面照 page_storage_clean.xml 的范式（标题行 + 可滚区 + 状态行 + 主按钮 + 按键提示），
+  经 PageOverlay 弹层承载，不新增 Activity。
+  配色一个色值都没新写，全部复用已有 color / drawable / style。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_memory_clean_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/memory_clean_page_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_memory_clean_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/memory_clean_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- ② 只读列表：按一下才去问系统，不自动跑 -->
+    <Button
+        android:id="@+id/btn_memory_clean_list"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:text="@string/memory_clean_list" />
+
+    <!-- ③ 候选清单：逐条行由 Java 建（每条一个可聚焦按钮） -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/memory_clean_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- 状态行 -->
+    <TextView
+        android:id="@+id/tv_memory_clean_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/memory_clean_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- 确认段：第一次按「清理」后出现，逐行列出会杀谁；勾选一变就清空 -->
+    <TextView
+        android:id="@+id/tv_memory_clean_confirm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:textColor="@color/warn"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btn_memory_clean_run"
+        style="@style/Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="@string/memory_clean_run" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/memory_clean_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐页按键的「日间档」底（早期迭代：音乐页接入黑白日夜双档）。
+
+  与既有的 bg_music_btn_selector（夜间档）一一对应，只换令牌：
+    · 常态：近透明玻璃底 + 发丝边（sg_nav_glass_day / sg_nav_edge_day）
+    · 焦点：2dp 墨色环 + 反向内侧底（sg_focus_ring_day / sg_focus_halo_day）
+    · 按下：墨色 12% 底 + 墨色边（sg_accent_soft_day / sg_accent_day）
+
+  为什么单开一份而不是把既有那份改成分档选择器：
+  既有那份还被桌面音乐卡与抽屉复用（{@code view_music_card} / {@code view_app_drawer}），
+  动它会连带改那两处；本页自己拿一份，改动面收在音乐页里。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_day" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/sg_accent_day" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_day" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_focus_width" android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_nav_glass_day" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/sg_nav_edge_day" />
+        </shape>
+    </item>
+</selector>

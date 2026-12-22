@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球 · **方向一「体积感」按下 / 聚焦态**（早期迭代）。
+
+  与常态态的差别只有两处，为的是「按下去看得出按住了」而不是「换个颜色」：
+
+  - 填充：55% 白 → **70% 白**（@color/dock_icon_primary，#EBFFFFFF = 92%；
+    取这一支是因为它是 colors.xml 里既有的那支近白，
+    语义是「主图标色」，用在「按下去最亮的那一档」上正合适）。
+    为什么不新造 70% 那支色：零新增色值是本轮的硬要求，
+    而这两支既有白（70% / 92%）已经把「常态 → 按下」这一段够用了。
+
+  - 描边：1.5dp 60% 黑 → **2dp 60% 黑**（仍是 @color/wallpaper_text_shadow）。
+    描边加粗一档是暗环境里最看得见的差别——
+    车机在阳光下时颜色差被压扁，**线的粗细**不会。
+
+  **为什么按下态不再放大**：常态态的点径已经比现状大了一圈，
+  再放大就要顶到 48dp 触摸框的边（那圈是给手指留的余量，不是给球画的）。
+  这一档改用「更亮 + 更粗的轮廓」交代按压，与尺寸无关。
+
+  **焦点态为什么与按下态同一支**：方向键的焦点框必须始终看得见，
+  这一支的 2dp 深色轮廓在亮底暗底上都读得清；
+  若焦点态另画一支更弱的，焦点框在暗底上会看不见。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:bottom="@dimen/float_ball_dot_inset_volume"
+        android:left="@dimen/float_ball_dot_inset_volume"
+        android:right="@dimen/float_ball_dot_inset_volume"
+        android:top="@dimen/float_ball_dot_inset_volume">
+        <shape android:shape="oval">
+            <solid android:color="@color/dock_icon_primary" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/wallpaper_text_shadow" />
+        </shape>
+    </item>
+</layer-list>

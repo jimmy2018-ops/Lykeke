@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胎压设置页（早期迭代）。
+
+  补的是这一段缺口：tire/TireSettings 的 setObdAddress / setThresholds 早已写好，
+  但全仓零 UI 调用方 —— 用户接第三方胎压模块时既填不进 OBD 盒子地址、
+  也调不了报警阈值，功能实际不可用。
+
+  两件事各一个「保存」：
+    ① OBD 蓝牙地址（胎压盒子 / ELM327 适配器），留空表示只用原车信号；
+    ② 四级报警阈值（危险下限 / 警告下限 / 正常上限 / 警告上限），单位跟随已保存的显示单位。
+
+  版式照 page_camera360_settings.xml / page_cloud_settings.xml 的范式
+  （标题行 + 可滚区 + 常驻状态行 + 底部按钮行 + 按键提示），全部经 PageOverlay 弹层承载，
+  不新增 Activity、不新增权限。
+
+  无触摸屏：四个阈值与地址都是输入框，方向键逐项聚焦、确认键进输入框；
+  保存 / 恢复默认是两个可聚焦按钮，整页焦点链条在 TireSettingsPage#bindFocusChain 里钉死。
+
+  尺寸只引 dimens（三档各有一份），配色只引既有令牌（fg / muted_fg / warn），文案全在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/tire_settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="@dimen/page_row_gap">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/tire_settings_title"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/text_card_title"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_tire_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/page_row_height"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- ===== 这一页改什么 ===== -->
+            <LinearLayout
+                android:id="@+id/tire_settings_section_intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_tire_settings_intro"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/tire_settings_intro"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <!-- ===== ① 四轮圆形仪表（界面规范.md §8.8） ===== -->
+            <!--
+              这一块是 §8.8 说的「胎压设置页（四轮圆形仪表）」的真身：
+              四只 88dp 正圆仪表 2×2 排开，格间距 sg_dialog_gap 8dp，
+              轮位名在环外（16sp 弱文字档）。
+
+              **为什么用 TireGaugeGrid 而不是直接摆四个视图**：
+              四只仪表必须是正圆，而「一格多宽、圆多大」这条关系用 weight 表达不出来
+              （实测 0dp + weight=1 的仪表会被量成 0 高，四只圆直接消失）。
+              TireGaugeGrid 自己算圆的直径，保证永远是正圆、永远塞得下。
+            -->
+            <LinearLayout
+                android:id="@+id/tire_settings_section_gauges"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_tire_settings_gauges_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_gauges_title"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_title"
+                    android:textStyle="bold" />
+
+                <com.lykeke.launcher.desktop.TireGaugeGrid
+                    android:id="@+id/ll_tire_settings_gauges"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    android:id="@+id/tv_tire_settings_gauges_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_gauges_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <!-- ===== ② OBD 蓝牙地址 ===== -->
+            <LinearLayout
+                android:id="@+id/tire_settings_section_address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_address_title"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_title"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_address_label"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <EditText
+                    android:id="@+id/et_tire_settings_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/page_row_height"
+                    android:background="@drawable/input"
+                    android:hint="@string/tire_settings_address_hint"
+                    android:imeOptions="actionDone"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingLeft="@dimen/card_padding"
+                    android:paddingRight="@dimen/card_padding"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <TextView
+                    android:id="@+id/tv_tire_settings_address_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_address_note"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <Button
+                    android:id="@+id/btn_tire_settings_save_address"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/page_row_height"
+                    android:layout_marginTop="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_address_save" />
+            </LinearLayout>
+
+            <!-- ===== ② 四级报警阈值 ===== -->
+            <LinearLayout
+                android:id="@+id/tire_settings_section_threshold"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_threshold_title"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_title"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_tire_settings_threshold_note"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:text="@string/tire_settings_threshold_note"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <!-- 单位跟随已保存的显示单位（bar / psi / kPa），由页面填进来 -->
+                <TextView
+                    android:id="@+id/tv_tire_settings_unit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="@dimen/page_row_gap"
+                    android:textColor="@color/accent"
+                    android:textSize="@dimen/text_card_body" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/tire_settings_field_danger_low"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <EditText
+                        android:id="@+id/et_tire_settings_danger_low"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/page_row_height"
+                        android:layout_weight="1"
+                        android:background="@drawable/input"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/page_row_gap"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/tire_settings_field_warn_low"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <EditText
+                        android:id="@+id/et_tire_settings_warn_low"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/page_row_height"
+                        android:layout_weight="1"
+                        android:background="@drawable/input"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/page_row_gap"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/tire_settings_field_normal_high"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <EditText
+                        android:id="@+id/et_tire_settings_normal_high"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/page_row_height"
+                        android:layout_weight="1"
+                        android:background="@drawable/input"
+                        android:imeOptions="actionNext"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/page_row_gap"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/tire_settings_field_warn_high"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <EditText
+                        android:id="@+id/et_tire_settings_warn_high"
+                        android:layout_width="0dp"
+                        android:layout_height="@dimen/page_row_height"
+                        android:layout_weight="1"
+                        android:background="@drawable/input"
+                        android:imeOptions="actionDone"
+                        android:inputType="numberDecimal"
+                        android:maxLines="1"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 恢复默认 / 保存阈值：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_tire_settings_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/page_row_gap"
+        android:textColor="@color/muted_fg"
+        android:textSize="@dimen/text_card_body" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/page_row_gap"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_tire_settings_reset"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/page_row_height"
+            android:layout_weight="1"
+            android:text="@string/tire_settings_threshold_reset" />
+
+        <Button
+            android:id="@+id/btn_tire_settings_save"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/page_row_height"
+            android:layout_marginLeft="@dimen/card_padding"
+            android:layout_weight="1"
+            android:text="@string/tire_settings_threshold_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/page_row_gap"
+        android:text="@string/tire_settings_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="@dimen/text_card_body" />
+</LinearLayout>

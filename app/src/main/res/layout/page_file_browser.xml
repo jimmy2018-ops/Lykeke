@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  文件管理页（早期迭代：扫目录 → 列安装包 → 装 / 删）。
+
+  五段：① 标题行（返回）② 说明 ③ 权限提示（缺权限时才出现）④ 动作行（重新扫描 / 排序 /
+        多选）⑤ 清单（逐条可聚焦行）+ 空态 + 状态行。
+
+  版面照 page_storage_clean.xml / page_memory_clean.xml 的范式，经 PageOverlay 弹层承载，
+  不新增 Activity。配色一个色值都没新写，全部复用已有 color / drawable / style。
+
+  清单本身在 ScrollView 里，但每一行都是可聚焦按钮，且 Java 侧用 ui/FocusChain 把
+  「返回 → 动作行 → 每一条 → 动作行」串成一条闭合链（早期迭代那套），
+  所以方向键不会丢在滚动容器上。无触摸屏车机上方向键逐行移动、确认键安装、
+  菜单键出操作表，全部功能走完。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_file_browser_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- ① 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/file_browser_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_file_browser_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <!-- ② 说明常驻：扫哪儿、不扫哪儿，一句说清 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/file_browser_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!--
+      ③ 权限提示：默认不占位。API 23+ 未授权时才出现——
+      不给一条空白清单让人以为「目录里确实没有包」。
+    -->
+    <TextView
+        android:id="@+id/tv_file_browser_permission"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:textColor="@color/warn"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btn_file_browser_permission"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginBottom="8dp"
+        android:text="@string/file_browser_permission_grant"
+        android:visibility="gone" />
+
+    <!-- ④ 动作行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_file_browser_scan"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:text="@string/file_browser_rescan" />
+
+        <Button
+            android:id="@+id/btn_file_browser_sort"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/file_browser_sort" />
+
+        <Button
+            android:id="@+id/btn_file_browser_multi"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:text="@string/file_browser_multi" />
+    </LinearLayout>
+
+    <!-- ⑤ 清单：逐条行由 Java 建（每条一个可聚焦按钮） -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/file_browser_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- 空态：扫完一个都没有时这里说话，不留一片空白 -->
+    <TextView
+        android:id="@+id/tv_file_browser_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp"
+        android:gravity="center"
+        android:text="@string/file_browser_empty"
+        android:textColor="@color/muted_fg"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <!-- 状态行：安装 / 删除的结果写这里，不弹 toast（车机上 toast 一闪就没了） -->
+    <TextView
+        android:id="@+id/tv_file_browser_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/file_browser_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

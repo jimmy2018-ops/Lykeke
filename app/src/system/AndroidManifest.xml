@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  早期迭代：-Pflavor=system 专用的清单覆盖（只在本档参与构建）。
+
+  它只做一件事：把 sharedUserId 合进主清单。除此之外一个字都没有——
+  其余组件（activity / service / receiver / permission）全部仍来自
+  src/main/AndroidManifest.xml，由 manifest merger 合并，避免同一份清单存在两个版本。
+
+  为什么不写在 src/main 里再用占位符控制：android:sharedUserId="" 是非法值，
+  aapt2 会当场报错；而「有值才替换」的写法会让默认产物里永远留着一行可疑属性。
+  放在这个只在 system 档才被挂上的文件里，默认包在这条属性上是真正的零。
+
+  /!\ 用它之前必须确认一件事：目标车机是不是用 AOSP 测试密钥签的系统。
+  车上若已有同 UID（android.uid.system）但签名不同的包，本 APK 会
+  INSTALL_FAILED_UPDATE_INCOMPATIBLE / INSTALL_FAILED_SHARED_USER_INCOMPATIBLE，装不上。
+  正常用户请用默认档（assembleRelease / assembleDebug），那两个产物里没有这一行。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sharedUserId="android.uid.system" />

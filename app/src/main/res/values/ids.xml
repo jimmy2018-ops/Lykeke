@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  代码里用到的 View tag 资源 id（不是布局控件）。
+  tag_tile_id：磁贴视图上标记自己 token 的槽位，见 desktop/TileTag.java。
+  tag_motion_breath / tag_motion_press / tag_motion_roll / tag_motion_turn：
+  动效层挂在视图上的标记槽，见 motion 包。
+  tag_motion_overlay：浮层开合记录（OverlayRevealMotion），挂在浮层容器上。
+  tag_card_chrome / tag_card_press：早期迭代五张核心卡片的背景缓存（ui/CardChrome）
+  与按压反馈（ui/CardPressFeedback）的标记槽；两者各自只占一个槽，互不覆盖。
+  tag_tile_style：早期迭代 #114，desktop/TileStyleApplier 记「控件的原字号 / 原内边距 /
+  原 gravity」的标记槽。每个控件各记一份自己的原值，因此是「每控件一个值」而不是
+  「整张卡一份」——同一张卡里标题与正文的字号档不同，共用一份会把两者写成同一个字号。
+-->
+<resources>
+    <item name="tag_tile_id" type="id" />
+    <item name="tag_motion_breath" type="id" />
+    <item name="tag_motion_press" type="id" />
+    <item name="tag_motion_roll" type="id" />
+    <item name="tag_motion_turn" type="id" />
+    <item name="tag_motion_overlay" type="id" />
+    <item name="tag_card_chrome" type="id" />
+    <item name="tag_card_press" type="id" />
+    <!--
+      早期迭代：柔和玻璃 静态玻璃底的标记槽。
+      挂在「这块视图的底已经是 柔和玻璃 磨砂玻璃」的地方——真模糊（截桌面快照再糊）
+      会把那三层结构整块盖掉，所以这类视图一律不贴真模糊。
+      单独占一个槽：tag_card_chrome 记的是「这份背景由谁管」，不是「是不是 柔和玻璃 底」。
+    -->
+    <item name="tag_sg_surface" type="id" />
+    <item name="tag_tile_style" type="id" />
+    <!--
+      早期迭代 #154：系统设置直达页的五个「打开」按钮 id。
+      这五个按钮是页面代码动态建出来的（每一项的文案来自 SettingsDestination），
+      布局里没有它们，但 FocusChain 靠 nextFocus*Id 串链，控件必须有稳定 id；
+      放在这里而不是 layout 里，是为了让「谁在链上」与「谁有 id」两件事可以分开核对。
+    -->
+    <item name="btn_settings_direct_home" type="id" />
+    <item name="btn_settings_direct_accessibility" type="id" />
+    <item name="btn_settings_direct_unknown_sources" type="id" />
+    <item name="btn_settings_direct_notifications" type="id" />
+    <item name="btn_settings_direct_storage" type="id" />
+    <item name="btn_settings_direct_adb" type="id" />
+    <!--
+      早期迭代 #24：车辆模式页里的车厢气流块。
+      这一块是代码动态建的（纯 Canvas 自绘 + 一行文字），布局里没有它；
+      给它一个稳定 id 是为了让宿主与单测都能从车辆模式根上直接找到它，
+      而不是靠「第几个子视图」这种会随卡片带变化的位置约定。
+    -->
+    <item name="ll_cabin_flow" type="id" />
+    <!--
+      早期迭代：胎压四轮圆形仪表与它们的轮位名。
+      这八个视图是代码动态建的（desktop/TireGaugeGrid 自己排版，见 §8.8），
+      布局里没有它们；给它们稳定 id 是为了让宿主与单测都能按名字找到，
+      而不是靠「第几个子视图」这种会随网格重排而变的位置约定。
+    -->
+    <item name="tire_gauge_fl" type="id" />
+    <item name="tire_gauge_fr" type="id" />
+    <item name="tire_gauge_rl" type="id" />
+    <item name="tire_gauge_rr" type="id" />
+    <item name="tv_tire_wheel_fl" type="id" />
+    <item name="tv_tire_wheel_fr" type="id" />
+    <item name="tv_tire_wheel_rl" type="id" />
+    <item name="tv_tire_wheel_rr" type="id" />
+    <!--
+      早期迭代：配置备份一段（ui/ConfigBackupSection 在恢复出厂设置页里动态建）。
+      这一段不是布局里写的，按钮与状态行要有稳定 id，宿主与单测才按名字找得到；
+      与上面那批「动态建的视图」同一个理由，不靠「第几个子视图」。
+    -->
+    <item name="btn_config_backup_export" type="id" />
+    <item name="tv_config_backup_status" type="id" />
+    <item name="btn_tile_columns_toggle" type="id" />
+    <!--
+      早期迭代：桌面根上可以同时挂两条「一次性提示条」，各有各的判据
+      （首启「还不是默认桌面」/「悬浮球与桌宠要悬浮窗授权」）。
+      以前两条共用 view_hint_bar 这一枚 id，同一容器只能挂一条，后来的那条会被先来的挡住。
+      现在每条给一个自己的 id：既能共存，也能「按 id 只收自己那一条」——
+      宿主各自持一个 bar 引用，收错对象的后果是「用户按了知道了，屏幕上那条还在」。
+    -->
+    <item name="view_hint_bar_first_run" type="id" />
+    <item name="view_hint_bar_float_ball" type="id" />
+    <!--
+      早期迭代：标记「这一块自己铺了不透明的底」。
+      `ui/PageOverlay#applyGlass` 铺玻璃前要问一句「页面自己管不管底」——
+      判据不能只看背景 drawable 的类型（规范底是 ColorDrawable，
+      「规范底 + 玻璃」是 LayerDrawable，两种都自己管底），
+      所以由**铺底的那一处**自己打一个标记，弹层认标记。
+      背景 drawable 的类型判据留在 `PageOverlay` 里作为**兜底**，
+      标记是主判据——两者都认才覆。
+    -->
+    <item name="tag_owns_background" type="id" />
+    <!--
+      早期迭代：标记「这一块自己铺了**液态玻璃**」。
+      `ui/PageOverlay#applyGlass` 铺玻璃前要问一句「页面自己有没有玻璃底」——
+      页面自己那层玻璃（`ui/PageGlassBinder` 铺的）带「布局跑完再补刷模糊底」，
+      弹层若再铺一遍（那一刻页面还没量过尺寸 → 没有模糊底），
+      正好把带模糊底的那层整个盖掉。
+      判据落在「谁铺的底」上：`ui/PageGlassSurface` 铺完就打这个标记，弹层只认标记。
+    -->
+    <item name="tag_owns_glass" type="id" />
+    <item name="tag_local_backdrop_state" type="id" />
+    <item name="tag_blur_panel_night" type="id" />
+    <item name="tag_blur_ink_listener" type="id" />
+</resources>

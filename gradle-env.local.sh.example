@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# 复制为 gradle-env.local.sh，并替换为本机路径。
+export JAVA_HOME='C:/path/to/android-studio/jbr'
+export ANDROID_HOME='C:/path/to/Android/Sdk'
+export GRADLE_BIN='C:/path/to/gradle/bin/gradle'

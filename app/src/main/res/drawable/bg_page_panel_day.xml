@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  全屏页面板（日间档）：docs/新版式设计方向.md §5.3「大圆角面板 + 半透明 + 栅格留白」。
+  圆角、描边宽度、底色全部取维度与颜色的既有档位，不在本文件写数字。
+  日间档底色取 @color/glass_fill_day（55% 白玻璃），与桌面卡片同一套令牌；
+  夜间档见 bg_page_panel_night.xml（55% 深玻璃）。
+
+  早期迭代修正：原先日间档用的是 @color/card（#FF161B26 深黑面板）——桌面卡片是白玻璃、
+  详情页是深黑，同一个日间档下两套底色，这正是用户说的「桌面 UI 与详情页颜色不统一」。
+  现在两处共用 glass_fill_day / glass_fill_night，日间档全站一个色系。
+
+  描边取 @color/page_panel_stroke_day（#1AFFFFFF，白 10%）：叠在玻璃上是一条可见的发丝线。
+  原先跨语义借用的 toolbox_tile_stroke（磁贴专用色）已随早期迭代磁贴配色改复用而删除，
+  本轮把同一色值正名为页面板专用——色值与早期迭代完全一致，视觉零变化。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/glass_fill_day" />
+    <corners android:radius="@dimen/card_radius" />
+    <stroke android:width="@dimen/card_stroke_width" android:color="@color/page_panel_stroke_day" />
+</shape>

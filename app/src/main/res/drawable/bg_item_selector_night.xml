@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  可聚焦行的底 · **夜间档**（早期迭代新增）。
+
+  与日间档（`bg_item_selector.xml`）同一结构，只把焦点支换成
+  `bg_item_focused_night`（黑 20% 反向内侧底 + 纯白 2dp 焦点环）。
+
+  **谁用它**：桌面快捷菜单（`QuickMenuView`）与悬浮球菜单（`floatball`）
+  —— 这两处**不在** `LauncherTheme` 的换档链里（那条链只刷三模式卡片 + Dock），
+  所以它们要自己按档切焦点底。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_item_focused_night" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_item_focused_night" />
+    <item android:drawable="@drawable/bg_item_normal" />
+</selector>

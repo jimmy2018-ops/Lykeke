@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  空调快速模式布局（早期迭代）。
+
+  上半是 7 个预设（由 ClimatePresets 常量表动态铺开，界面不另写一份预设值），
+  下半是 3 个自定义槽，每槽一对「存入 / 调出」。下发走 HvacController 既有通路。
+
+  无滚动容器：预设 7 个 + 槽位 3 组，一屏放得下。
+
+  原来这里写死 `@color/card`（不透明深板）——这一段是**空调面板里的子视图**，
+  面板自己已经铺了「规范底 + 玻璃三层」（`climate/ClimatePanelView`），
+  子视图再铺一块不透明纯色，就是「面板的玻璃被一块深板整个盖住」。
+  子视图的底由**宿主**铺，本布局不写。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/hvac_panel_padding"
+    android:paddingRight="@dimen/hvac_panel_padding"
+    android:paddingTop="@dimen/hvac_panel_padding"
+    android:paddingBottom="@dimen/hvac_panel_padding">
+
+    <TextView
+        android:id="@+id/tvQuickTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:text="@string/hvac_quick_title"
+        android:textColor="@color/fg"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvQuickPresetsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:text="@string/hvac_quick_presets_title"
+        android:textColor="@color/fg_secondary"
+        android:textSize="16sp" />
+
+    <!-- 7 个预设按钮由 ClimatePresets 常量表动态铺开 -->
+    <LinearLayout
+        android:id="@+id/llQuickPresets"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/tvQuickSlotsTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_section"
+        android:text="@string/hvac_quick_slots_title"
+        android:textColor="@color/fg_secondary"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:id="@+id/llQuickSlot0"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnQuickSlot0Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnQuickSlot0Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/llQuickSlot1"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnQuickSlot1Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnQuickSlot1Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/llQuickSlot2"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnQuickSlot2Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnQuickSlot2Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvQuickHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

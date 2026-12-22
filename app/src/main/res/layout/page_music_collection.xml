@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  收藏页 / 歌单页 / 队列页（早期迭代，界面规范.md §8.12）。
+
+  三个页面**共用这一份版式**——它们的信息结构相同（标题 + 动作条 + 列表 + 状态块），
+  差别只在「列表里画什么」与「有哪些动作」。共用一份版式是刻意的：
+  三份平行的版式就是三处会走样的地方。
+
+    ┌───────────────────────────────────────────────┐
+    │  收藏                                         │  ← 标题行（文案由代码填）
+    │  [新建歌单] [重命名] [删除] [回到歌单]         │  ← 动作条（由代码造，可见项按态显隐）
+    │  ───────────────────────────────────────────  │  ← 1dp 分隔线
+    │  曲名              歌手 – 专辑         3:05   │  ← 列表行（48dp）
+    │  曲名              歌手 – 专辑         4:12   │
+    └───────────────────────────────────────────────┘
+
+  **配色全部走 sg_* 双档令牌**（页根底 / 主文字 / 次文字 / 弱文字 / 分隔线），
+  本布局不写死任何色值；行底由代码按档换 drawable（bg_music_library_row_day / _night）。
+
+  原来这里写死 `@color/sg_page_bg_day`（纯白）——写死的实底会把玻璃整个盖住，
+  日间档因此读作「一块白板」而不是一块玻璃。玻璃由代码铺
+  （`music/MusicCollectionPageView#applyPalette` → `ui/PageGlassSurface.apply`，
+  页根与布局根两层都铺）。
+
+  **五态**：正常 / 空 / 错误 / 加载。空态与错误态共用 ll_music_collection_state
+  这一块（标题 + 人话原因两行），由代码判显隐。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
+
+    <!-- 标题行：文案由代码填（收藏 / 歌单 / 播放队列） -->
+    <TextView
+        android:id="@+id/tv_music_collection_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingRight="52dp"
+        android:textColor="@color/sg_text_primary_day"
+        android:textSize="@dimen/text_card_title"
+        android:textStyle="bold" />
+
+    <!--
+      动作条：新建 / 重命名 / 删除 / 回到歌单 / 上移 / 下移 / 移除 / 清空。
+      由代码造（每页要的动作不同，且「内置喜欢不可改名不可删」要按数据显隐），
+      这里只留一个空容器。
+      动作片在行内还是这一行？——这一行：车机横屏只有 600px 高，另起一行摆动作条
+      会把曲目列表挤到只剩两三行。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_collection_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal" />
+
+    <!-- 1dp 分隔线：把动作区与内容区分开 -->
+    <View
+        android:id="@+id/v_music_collection_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="8dp"
+        android:background="@color/sg_divider_day" />
+
+    <!--
+      内容区：列表（正常态）与状态块（空 / 错误 / 加载）互斥显示。
+      两者放在同一个 FrameLayout 里，切换时只改显隐，版面不跳。
+    -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp">
+
+        <ScrollView
+            android:id="@+id/sv_music_collection_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/ll_music_collection_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!-- 状态块：空态 / 错误态 / 加载态共用。两行：一句状态 + 一句人话原因。 -->
+        <LinearLayout
+            android:id="@+id/ll_music_collection_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_music_collection_state_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/sg_text_primary_day"
+                android:textSize="@dimen/text_card_title" />
+
+            <TextView
+                android:id="@+id/tv_music_collection_state_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="@color/sg_text_muted_day"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+    </FrameLayout>
+
+</LinearLayout>

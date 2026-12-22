@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  底栏单个应用槽位：图标在上（40dp）、名称在下（16sp），纵向居中。
+  图标位不带任何 android:background：浅色圆角底衬与板上的图标都由 AppIconPlate 一处自绘
+  （Dock 槽位与抽屉共用同一份实现，见 docs/新版式设计方向.md §9.4 第 4 条），
+  这样深浅图标都能衬在同一块浅色板上，不会出现「某格整块涂深」的坏块。
+  焦点描边只由 FocusBreathMotion 的叠层画一处，这里不再叠第二圈。
+  图标一律运行时从 PackageManager 取；取不到由 AppIconPlate 画通用应用轮廓，
+  本文件不预置任何图标资源，避免未绑定时闪一下深色占位。
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ImageView
+        android:id="@+id/iv_dock_slot_icon"
+        android:layout_width="@dimen/dock_slot_icon_size"
+        android:layout_height="@dimen/dock_slot_icon_size"
+        android:layout_gravity="center_horizontal|top"
+        android:layout_marginTop="4dp"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter" />
+
+
+    <TextView
+        android:id="@+id/tv_dock_slot_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal|bottom"
+        android:layout_marginBottom="2dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:singleLine="true"
+        android:textColor="@color/dock_text_tertiary"
+        android:textSize="@dimen/text_card_body" />
+</merge>

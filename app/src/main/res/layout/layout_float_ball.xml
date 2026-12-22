@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球面板：日常收起只露这颗球；展开是 6 项菜单（2 列 × 3 行）。
+
+  早期迭代改动（整站隐藏系统栏，悬浮球顶替系统三键）：
+  - 从 4 项变 6 项，新增「返回」「最近任务」，属性与前四项逐字一致
+    （56dp 高 / bg_item_selector / textColor=@color/fg / 16sp），不新造尺寸与配色；
+  - 由一列改两列。算过高度：一列 6 项 = 6×(56+4+4) + 内边距 12 = 396dp，
+    加上窗口距顶 14dp 就是 410dp；240dpi 的 1024×600 屏只有 400dp 高，会切掉一截。
+    两列后 = 3×64 + 12 = 204dp，加 14dp 偏移也只有 218dp，320dpi 的 300dp 屏也放得下。
+  - 菜单宽度改成 match_parent：宽度唯一真相源在 FloatBallService.MENU_WIDTH_DP
+    （展开时写进窗口参数），布局里再写一遍 168dp 会出现两个数各改一半。
+  - 气泡钉到窗口右上：展开后窗口变宽，不钉住的话气泡会被甩到面板左侧去。
+  - 六项全部显式钉 nextFocus*：两列网格靠几何搜索会乱跳（从「回桌面」按 DOWN
+    几何上最接近的是下排两项，而不是正下方那项），老车机上方向键必须每一步都可预期。
+    四边封口（最左 LEFT 自指、最右 RIGHT 自指、顶行 UP 自指、底行 DOWN 自指），
+    焦点永远走不出菜单，也不会 LOST。
+
+  早期迭代（补液态玻璃）：菜单底从 XML 写死的 `@drawable/bg_drawer_panel` 改成
+  **代码按档铺玻璃**（floatball/FloatBallService#applyMenuGlass）。
+  - 改前那块底是「玻璃三层」，但**底色恒深**（`drawer_bg` #F2131824，alpha 95%）、
+    **不分日夜档**，而且**没有模糊底、没有折射**——读作「一块贴在别人画面上的深色塑料板」，
+    正是界面规范.md §12B.4 点名的「硬玻璃」。
+  - 现在走 `ui/PagePanelStyle.applyOpaqueGlassPanel`：**不透明规范底 + 玻璃三层**
+    （边缘折射 / 高光 / 厚度）+ 1dp 发丝边，与 `desktop/QuickMenuView`、
+    `desktop/DesignerPickerPanel`、`floatball/OverlayDialog` 同一套落点。
+  - **为什么底要代码铺而不留一张 XML**：日夜档要换底，
+    `values-night/` 在本工程永远不会被激活（理由见 daynight/DayNightApplier 类注释），
+    所以两档各一张 drawable 由代码按档切，与焦点底同一套做法。
+  - 铺底的落点在 `floatball/FloatBallService`（不是这里）：那一处已经按档刷焦点底，
+    底与焦点底同一次切档换掉，不会出现「底换了、焦点框还是上一档」。
+
+  早期迭代 G1（气泡可拖动）改动：
+  - 气泡与菜单的相对方位不再是「气泡永远在右上」。拖动后气泡可能在屏幕四角，
+    菜单要往有空间的一侧展开，所以两处 layout_gravity 由 FloatBallService 在
+    展开 / 收起时按 FloatBallMenuPlacement 的结果改写（默认仍是 right|top，
+    与本文件此前的行为逐像素一致）。
+  - 不改尺寸、不改配色、不动六项的 nextFocus*。
+-->
+<!--
+  早期迭代（审计 §2 #1）：触摸区 ≥48dp，视觉不变。
+  做法是**把窗口撑到 48dp + TouchDelegate**，不是把球画大：
+  - 根视图加 minWidth/minHeight = @dimen/float_ball_touch_size。窗口是 WRAP_CONTENT，
+    根视图的最小尺寸就是窗口尺寸，于是热区从「球本身的 20.9dp」变成 48dp；
+  - 球自身这一块一个属性都不改（尺寸 / 背景 / 配色 / 贴边方位全照旧），
+    观感与落点与早期迭代逐像素相同；
+  - 多出来的那一圈由 floatball/FloatBallService 挂 TouchDelegate（实现见
+    floatball/FloatBallTouchArea）转发给球，判定、拖动、长按最终都落到同一个球上
+    （圈里圈外行为一致）；
+  - 为什么不再套一层容器：容器会把球挤到窗口中央，球的贴边方位与
+    FloatBallMenuPlacement 的「球贴窗口角」假设都要跟着改；TouchDelegate 不动布局。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/float_ball_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clickable="true"
+    android:focusable="true"
+    android:minHeight="@dimen/float_ball_touch_size"
+    android:minWidth="@dimen/float_ball_touch_size">
+
+    <!--
+      早期迭代：气泡由「26dp 网格图标 + 蓝色椭圆底」改成一颗 36dp 正圆半透明白点，
+      真正画出来的点 24dp（外框 36dp 里内缩 6dp，see dimens.xml 的 float_ball_*）。
+      为什么不是「把椭圆改成白色就完事」：白色描边在浅色壁纸上看不见，所以轮廓改用
+      1dp 的 25% 黑发丝线；点本身用 40% 白，壁纸透得出来。
+      去掉中间图标后，无障碍可读名挂在气泡自身（contentDescription），不靠子 ImageView。
+    -->
+    <FrameLayout
+        android:id="@+id/float_ball_bubble"
+        android:layout_width="@dimen/float_ball_size"
+        android:layout_height="@dimen/float_ball_size"
+        android:layout_gravity="right|top"
+        android:background="@drawable/bg_float_ball_selector"
+        android:clickable="true"
+        android:contentDescription="@string/app_name"
+        android:focusable="true" />
+
+    <LinearLayout
+        android:id="@+id/float_ball_menu"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="right|center_vertical"
+        android:orientation="vertical"
+        android:padding="6dp"
+        android:visibility="gone">
+
+        <!-- 第 1 行：回桌面 / 返回（导航三项里的两项，无无障碍服务时置灰） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/item_home"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_recents"
+                android:nextFocusLeft="@id/item_home"
+                android:nextFocusRight="@id/item_back"
+                android:nextFocusUp="@id/item_home"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_home"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/item_back"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_drawer"
+                android:nextFocusLeft="@id/item_home"
+                android:nextFocusRight="@id/item_back"
+                android:nextFocusUp="@id/item_back"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_back"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- 第 2 行：最近任务 / 音乐（最近任务属导航三项） -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/item_recents"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_task"
+                android:nextFocusLeft="@id/item_recents"
+                android:nextFocusRight="@id/item_drawer"
+                android:nextFocusUp="@id/item_home"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_recents"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/item_drawer"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_close"
+                android:nextFocusLeft="@id/item_recents"
+                android:nextFocusRight="@id/item_drawer"
+                android:nextFocusUp="@id/item_back"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_music"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- 第 3 行：360 环视 / 设置 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/item_task"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_reset_anchor"
+                android:nextFocusLeft="@id/item_task"
+                android:nextFocusRight="@id/item_close"
+                android:nextFocusUp="@id/item_recents"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_camera"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+
+            <TextView
+                android:id="@+id/item_close"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_margin="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_item_selector"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:nextFocusDown="@id/item_reset_anchor"
+                android:nextFocusLeft="@id/item_task"
+                android:nextFocusRight="@id/item_close"
+                android:nextFocusUp="@id/item_drawer"
+                android:paddingLeft="12dp"
+                android:text="@string/float_ball_menu_settings"
+                android:textColor="@color/fg"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!--
+          第 4 行：复位到右上角（早期迭代 G1）。
+
+          气泡可拖动之后必须留一条「没有触摸屏也能挪回去」的退路：方向键是这条退路
+          唯一的入口，所以它必须是菜单里的一项——长按只能触摸触发，不能算退路。
+          独占一行、横跨两列：六个字挤在半列宽里会断行，铺满整行才读得完整。
+          早期迭代起 DOWN 不再自指：下面多了「切换外观」一项。
+        -->
+        <TextView
+            android:id="@+id/item_reset_anchor"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_margin="4dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:nextFocusDown="@id/item_appearance"
+            android:nextFocusLeft="@id/item_reset_anchor"
+            android:nextFocusRight="@id/item_reset_anchor"
+            android:nextFocusUp="@id/item_task"
+            android:paddingLeft="12dp"
+            android:text="@string/float_ball_menu_reset_anchor"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!--
+          第 5 行：切换外观（早期迭代）。
+
+          两种外观：工具球（早期迭代起那颗半透明白点）/ 小宠物（自绘光球精灵）。
+          为什么必须有这一项：长按是触摸动作，没有触摸屏的车机上按不到；
+          而「用户可切换」是派单的硬要求。文案由 FloatBallService 在展开菜单时
+          按当前档位改写（「切换成小宠物」/「切换成工具球」），布局里写的是默认档的文案。
+          早期迭代起 DOWN 不再自指：下面多了「新开浮动窗口」一项。
+        -->
+        <TextView
+            android:id="@+id/item_appearance"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_margin="4dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:nextFocusDown="@id/item_overlay_window"
+            android:nextFocusLeft="@id/item_appearance"
+            android:nextFocusRight="@id/item_appearance"
+            android:nextFocusUp="@id/item_reset_anchor"
+            android:paddingLeft="12dp"
+            android:text="@string/pet_menu_appearance_pet"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!--
+          第 6 行：新开浮动窗口（早期迭代 #147）。
+
+          为什么入口在这里而不是另建一个浮层：悬浮球展开态已经是「全屏唯一可获焦的浮窗」，
+          方向键必然走到这份菜单里；另建入口就要再造一套焦点链与开合逻辑，
+          而本工程对「同一件事只写一处」是硬要求（见 项目约定.md §3）。
+          点一次开一个，上限是 OverlayWindowStack.MAX_WINDOWS，超了给一句人话提示。
+          早期迭代加的两条约束在这里仍成立：
+            · 菜单宽度仍是 MENU_WIDTH_DP 的单一真相源，本行 match_parent 跟着它走；
+            · 底行四边封口（DOWN / LEFT / RIGHT 自指），焦点走到底就停住，不 LOST。
+          高度代价算过：菜单从 204dp 涨到 268dp，240dpi 的 1024×600 屏（400dp 高）
+          与 320dpi 的 300dp 屏都还放得下，仍不超过展开时的可用高度。
+        -->
+        <TextView
+            android:id="@+id/item_overlay_window"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_margin="4dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:nextFocusDown="@id/item_overlay_window"
+            android:nextFocusLeft="@id/item_overlay_window"
+            android:nextFocusRight="@id/item_overlay_window"
+            android:nextFocusUp="@id/item_appearance"
+            android:paddingLeft="12dp"
+            android:text="@string/float_ball_menu_overlay_window"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+    </LinearLayout>
+</FrameLayout>

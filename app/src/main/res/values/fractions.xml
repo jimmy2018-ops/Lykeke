@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  全屏页版面标量（docs/新版式设计方向.md §5.3 半透明档）。
+  唯一真相来源是 `ui/PagePanelStyle.panelAlpha(Resources)`，由 PagePanelStyleTest 锁值。
+
+  为什么放在 styles.xml 的 fraction 里而不是 dimens.xml：
+  fraction 不乘 density，0.90 在 1024×600/160dpi 与 1920×720/240dpi 上都是 0.90；
+  写成 dimen 会被 density 乘成 1.8，钳到 1.0 就成了「不透明」的第二个数字。
+-->
+<resources>
+    <!-- 面板半透明档：0.90 不透明，落在 §3「白天透明度不超过 15%」红线以内 -->
+    <item name="page_panel_alpha" type="fraction">90%</item>
+    <item name="glass_sheen_alpha" type="fraction">6%</item>
+    <!--
+      毛玻璃合成位图上的玻璃底色淡染（早期迭代 V-2）：糊过的壁纸本身是中间调，
+      直接当卡底要么发灰要么发白；按日夜档各染一层 glass_fill_day / glass_fill_night，
+      日间偏亮、夜间偏深，与不走模糊时那块 85% 玻璃底同源同族。
+    -->
+    <item name="glass_blur_tint_alpha" type="fraction">30%</item>
+</resources>

@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  故障汇报页（早期迭代 B 组）。
+  三段：① 诊断包（常驻在底部的「生成诊断包」按钮 + 状态行）
+        ② 怎么把诊断包拿出来（手机局域网下载 / U 盘拷贝）
+        ③ 怎么发给我们（先导出到手机或电脑，再上 GitHub issue）
+  版式照 page_camera360_settings.xml 的范式（标题行 + 可滚区 + 常驻状态行 + 主按钮 + 按键提示），
+  全部经 PageOverlay 弹层承载，不新增 Activity。
+  无触摸屏车机上方向键逐项聚焦、确认键执行即可走完：两段教程正文本身可聚焦，
+  焦点落到哪一段，ScrollView 就把它滚进视野——这是长文本在无触摸屏车机上唯一能读完的办法。
+  配色一个色值都没新写，全部复用已有 color / drawable / style。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_bug_report_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/bug_report_page_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_bug_report_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- ① 诊断包：这一段只放一句说明，真正的按钮常驻在页面底部 -->
+            <LinearLayout
+                android:id="@+id/bug_report_section_package"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/bug_report_section_package"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/bug_report_package_body"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ② 导出教程 -->
+            <LinearLayout
+                android:id="@+id/bug_report_section_export"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/bug_report_section_export"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <!-- 可聚焦：长文本在无触摸屏车机上靠焦点滚动才读得完 -->
+                <TextView
+                    android:id="@+id/tv_bug_report_export"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_item_selector"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/bug_report_export_body"
+                    android:textColor="@color/fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ③ GitHub 上传教程 -->
+            <LinearLayout
+                android:id="@+id/bug_report_section_github"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/bug_report_section_github"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_bug_report_github"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_item_selector"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:paddingLeft="12dp"
+                    android:paddingTop="8dp"
+                    android:paddingRight="12dp"
+                    android:paddingBottom="8dp"
+                    android:text="@string/bug_report_github_body"
+                    android:textColor="@color/fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行：包多大 / 什么时候生成的 / 落在哪 -->
+    <TextView
+        android:id="@+id/tv_bug_report_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/bug_report_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btn_bug_report_generate"
+        style="@style/Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:text="@string/bug_report_generate" />
+
+    <!--
+      早期迭代：系统日志快照（需要 READ_LOGS）。
+      这一行写清「读的是系统日志还是本应用自己的日志」——两条路的内容范围不一样，
+      只写一句「抓日志」会让人以为拿到的东西一样多。
+      没拿到 READ_LOGS 时按钮置灰、这一行如实写「读不到系统日志」，
+      行为与早期迭代那次完全一致（诊断包本身照常生成，只是不含系统日志）。
+    -->
+    <TextView
+        android:id="@+id/tv_bug_report_logs_source"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/bug_report_logs_source_app"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/btn_bug_report_logs"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="4dp"
+        android:enabled="false"
+        android:text="@string/bug_report_logs_capture" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/bug_report_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

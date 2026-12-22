@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  局域网传输页（P8）。
+  车机当 HTTP 服务器，手机浏览器上传文件；本页只做开关、地址显示与已收清单。
+  结构对齐 page_drive_mode.xml：标题行 + 开关卡 + 信息卡 + 可滚动清单。
+  全部复用已有 color / drawable / style / string 资源，文案本项目自写。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/lan_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/lan_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_lan_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/page_back" />
+    </LinearLayout>
+
+    <!-- 开关卡 -->
+    <LinearLayout
+        android:id="@+id/lan_section_switch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/lan_switch_title"
+                android:textColor="@color/fg"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_lan_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/lan_state_off"
+                android:textColor="@color/muted_fg"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/sw_lan_transfer"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="" />
+    </LinearLayout>
+
+    <!-- 地址与错误提示 -->
+    <LinearLayout
+        android:id="@+id/lan_section_address"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <!--
+          地址行：左边是把地址念给人听的文字，右边是给手机扫的二维码。
+          二维码用本工程自写的编码器（lan/qr 包）画，不引第三方库；
+          没有可用地址（服务没起来 / 地址还没算出来）时整块 GONE，页面上不留空白方块。
+        -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tv_lan_url"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:focusable="true"
+                android:text="@string/lan_url_off"
+                android:textColor="@color/accent"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <com.lykeke.launcher.lan.qr.QrCodeView
+                android:id="@+id/qr_lan_url"
+                android:layout_width="@dimen/lan_qr_size"
+                android:layout_height="@dimen/lan_qr_size"
+                android:layout_marginLeft="@dimen/card_spacing"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_lan_error"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:textColor="@color/warn"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/lan_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/lan_token_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/lan_dir_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 已收文件清单 -->
+    <LinearLayout
+        android:id="@+id/lan_section_files"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tv_lan_count"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="8dp"
+            android:text="@string/lan_count_empty"
+            android:textColor="@color/fg"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_lan_empty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/lan_empty"
+            android:textColor="@color/muted_fg"
+            android:textSize="13sp" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbarStyle="outsideOverlay">
+
+            <LinearLayout
+                android:id="@+id/lan_file_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!--
+          早期迭代：已收文件区的出口——「打开文件管理」。
+          两个页面职责不同（本页是传输，那一页是本地文件），所以不做合并，
+          只给一个入口：传完的 APK 就在同一个传输目录里，点下去就能装。
+          默认 gone：装配层没接动作时（如单测）按钮不该留在屏上按了没反应，
+          由 desktop/LanTransferPageView#setOpenFilesAction 决定显隐。
+          监听在 desktop/LanTransferPageView 里绑；本布局不表达任何行为。
+        -->
+        <Button
+            android:id="@+id/btn_lan_open_files"
+            style="@style/Button.Small"
+            android:layout_width="match_parent"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:text="@string/file_browser_open_from_transfer"
+            android:visibility="gone" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/lan_key_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+</LinearLayout>

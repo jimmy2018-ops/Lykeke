@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  车辆状态卡片：标题 / 身份 / 信号 + 七项读数。
+  §9.2 第 1 条：行距按 16sp 重排，横屏一行放不下时由卡片代码切成两列，信息一项不删。
+  卡片底与文字色由 VehicleCardView.setDayNightMode 按日夜档设，此处只给日间档默认值。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:focusable="true"
+    android:paddingLeft="@dimen/card_padding"
+    android:paddingTop="12dp"
+    android:paddingRight="@dimen/card_padding"
+    android:paddingBottom="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tv_vehicle_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="车辆状态"
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_card_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_vehicle_identity"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="--"
+            android:textColor="@color/text_muted_light"
+            android:textSize="@dimen/text_card_body" />
+
+        <TextView
+            android:id="@+id/tv_vehicle_signal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="--"
+            android:textColor="@color/text_muted_light"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+
+    <!--
+      七项读数容器：VehicleCardView 量到高度够就排一列（每行 16sp 行高），
+      不够就排两列——列数由代码按实测高度决定，这里只给容器。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_vehicle_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="4dp"
+        android:orientation="vertical" />
+
+</LinearLayout>

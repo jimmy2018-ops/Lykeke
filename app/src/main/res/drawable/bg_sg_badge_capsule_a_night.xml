@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胶囊徽章 · 柔和玻璃 档（**夜间档**，早期迭代补修）。
+
+  与日间档（bg_sg_badge_capsule_a.xml）层结构完全相同，只换两支：
+    ① 底：sg_accent_soft_night（**白 12%**，0x1F）
+    ② 边：1dp sg_main_edge_night（**白 12%**）
+
+  **为什么徽章底要分档**：徽章压在近透明卡片上，底色不分档就会出现
+  「白天一块蓝底、晚上一块蓝底」——两头都不是任何一档。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_night" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_main_edge_night" />
+        </shape>
+    </item>
+
+</layer-list>

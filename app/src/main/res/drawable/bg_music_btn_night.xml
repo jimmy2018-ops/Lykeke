@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐页按键的「夜间档」底（早期迭代：音乐页接入黑白日夜双档）。
+
+  与 {@code bg_music_btn_day} 同一结构，只换成夜间档令牌：
+  黑玻璃底 + 白发丝边 / 白墨色焦点环 / 白色 12% 按下底。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_night" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/sg_accent_night" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_night" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_focus_width" android:color="@color/sg_focus_ring_night" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_nav_glass_night" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/sg_nav_edge_night" />
+        </shape>
+    </item>
+</selector>

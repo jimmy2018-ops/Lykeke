@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  全屏页面板（夜间档）：与日间档同一档圆角与描边宽度，只换底色。
+  早期迭代修正：底色从 @color/card_bg_night_alpha（90% 深蓝）改为
+  @color/glass_fill_night（55% 深玻璃），与桌面夜间卡片同一个令牌；
+  描边从 @color/card_border_glow_night（青色 #3338BDF8）改为 @color/glass_edge
+  （白 10% 发丝线）——青色硬描边在玻璃上显得像塑料壳，且与日间档的白色描边不是一套。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/glass_fill_night" />
+    <corners android:radius="@dimen/card_radius" />
+    <stroke android:width="@dimen/card_stroke_width" android:color="@color/glass_edge" />
+</shape>

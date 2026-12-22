@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮球气泡背景 selector：选中/按下换更强描边，常态用 bg_float_ball -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_float_ball_focused" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_float_ball_focused" />
+    <item android:drawable="@drawable/bg_float_ball" />
+</selector>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  定时任务目标磁贴的「选中」背景（P7）。
+  选中即常绿；旋钮 / 方向键聚到选中项上时盖一层焦点描边，
+  否则选中磁贴拿到焦点毫无视觉变化，无屏车机没法确认当前在哪一项。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_item_focused" />
+    <item android:drawable="@drawable/btn_primary" />
+</selector>

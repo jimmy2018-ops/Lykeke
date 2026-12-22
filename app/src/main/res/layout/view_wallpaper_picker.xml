@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  壁纸选择页：3 列缩略网格 + 底部「选择本地图片 / 选择本地视频」+ 当前选中高亮描边。
+
+    ① 布局根**不再写** android:background —— 原来写死的 @color/bg / @color/bg_night
+       （100% 不透明）把玻璃整个盖住，早期迭代把它记为「实底（漏）」；
+    ② 玻璃底由代码铺（wallpaper/WallpaperPickerView → ui/PageGlassBinder）；
+    ③ **页边距挪到内容层**（ll_wallpaper_picker_content）：View.setBackground(drawable) 会把该视图自己的
+       padding 重置成 drawable 的 padding（玻璃底各层 padding 为 0），
+       写在布局根上的 padding 在铺玻璃那一刻就没了，内容会重新贴到屏边
+       （早期迭代踩过两次）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wallpaper_picker_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!--
+      内容层（早期迭代补玻璃）：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_wallpaper_picker_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+
+        <!-- 上部：当前壁纸预览（三态由 WallpaperView 自绘/播放） -->
+        <FrameLayout
+            android:id="@+id/wallpaper_preview_frame"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/card">
+
+            <com.lykeke.launcher.wallpaper.WallpaperPreview
+                android:id="@+id/wallpaper_preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </FrameLayout>
+
+        <!--
+          中部：3x3 静态壁纸缩略网格 **或** 视频清单段（两者共用一个 weight 槽位）。
+
+          预览占一份 weight、网格占一份 weight。清单段若另占第三份，
+          实测只拿到 64px——一条 48dp 的行之后第二行就被裁到可视区外。
+          放进网格这个槽位后，展开清单时清单拿到的就是网格那一整块（约半页），
+          页面总高度不变（两个 weight 都还在占位），预览也照旧在。
+        -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="10dp">
+
+            <GridView
+                android:id="@+id/wallpaper_grid"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:numColumns="3"
+                android:horizontalSpacing="8dp"
+                android:verticalSpacing="8dp"
+                android:gravity="center"
+                android:listSelector="@android:color/transparent"
+                android:stretchMode="columnWidth" />
+
+            <!--
+              早期迭代（P10 内嵌）：视频壁纸清单从**独立浮层**改成**页内一段**。
+
+              形态按界面规范.md §12B.1 的「子视图 / 页内一段」那一档：
+              本段自己不铺纯色底，底由 `PagePanelStyle.applySection` 登记到 MAIN 玻璃区；
+              段内文字跟同一档（由 `applySection` 的 `PageTextPalette` 与代码里的
+              `SoftGlassScheme` 取色共同保证）。
+
+              清单本身可枚举、条数上限 12（`VideoLibrary.MAX_ITEMS`），因此用
+              `ListView` 滚动，行高与全站可聚焦行同档（`@dimen/page_row_height` 48dp）。
+
+              默认 GONE：只在用户点「选择本地视频」且**真的查到视频**之后由
+              `wallpaper/WallpaperPickerView#showVideoSection` 显出来；
+              查不到时仍走既有的空态提示（说明「放哪儿 + 重新找一次」）。
+            -->
+            <LinearLayout
+                android:id="@+id/wallpaper_video_section"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_wallpaper_video_section_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/wallpaper_video_title"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_title"
+                    android:textStyle="bold" />
+
+                <ListView
+                    android:id="@+id/lv_wallpaper_video"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:divider="@color/divider"
+                    android:dividerHeight="1dp"
+                    android:scrollbarStyle="outsideOverlay" />
+
+                <Button
+                    android:id="@+id/btn_wallpaper_video_cancel"
+                    style="@style/Button.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/page_row_height"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/cancel" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- 底部：动态壁纸入口 + 选择本地图片 + 选择本地视频 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingTop="10dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/wallpaper_live_entry"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_item_selector"
+                android:focusable="true"
+                android:paddingLeft="14dp"
+                android:paddingTop="10dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="10dp"
+                android:text="@string/wallpaper_live_entry"
+                android:textColor="@color/fg"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/wallpaper_image_pick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:background="@drawable/bg_item_selector"
+                android:focusable="true"
+                android:paddingLeft="14dp"
+                android:paddingTop="10dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="10dp"
+                android:text="@string/wallpaper_image_pick"
+                android:textColor="@color/fg"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/wallpaper_video_pick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:background="@drawable/bg_item_selector"
+                android:focusable="true"
+                android:paddingLeft="14dp"
+                android:paddingTop="10dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="10dp"
+                android:text="@string/wallpaper_video_title"
+                android:textColor="@color/fg"
+                android:textSize="14sp" />
+
+            <!-- 只在当前壁纸是自选图时出现：给「想换回内置图」的用户一个明确出口 -->
+            <TextView
+                android:id="@+id/wallpaper_image_clear"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="10dp"
+                android:background="@drawable/bg_item_selector"
+                android:focusable="true"
+                android:paddingLeft="14dp"
+                android:paddingTop="10dp"
+                android:paddingRight="14dp"
+                android:paddingBottom="10dp"
+                android:text="@string/wallpaper_image_clear"
+                android:textColor="@color/muted_fg"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+    </LinearLayout>
+</LinearLayout>

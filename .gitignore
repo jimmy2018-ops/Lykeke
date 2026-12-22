@@ -1,0 +1,198 @@
+# ---- 构建缓存与本地环境 ----
+.gradle/
+build/
+app/build/
+out/
+# 本地 Gradle / Android SDK 缓存目录（构建脚本指定的机器级路径，不入库）
+.gradle-home/
+.android-home/
+*.err
+.emu-tmp/
+# 模拟器 AVD 家目录（含数 GB 磁盘镜像；未忽略会让 check_crlf 把 .img 当文本读进内存）
+.emu-home/
+# 「未跟踪文件」，check_crlf 递归展开后把 cache.img（69 MB）/ ram.img（2 GB）
+# 当文本读进内存 → 那道闸门从 3 秒变成永久挂住。两个拼写都挡住。
+.emuhome/
+# 起因：`.emu-home/avd/Nexus_4_API_19.avd` 那个 AVD 已被 API 28 那台在用，
+# 它的 `hardware-qemu.ini.lock` 一直被占着，API 19 那台起不来（error 5 = 访问被拒）。
+# 于是把同一份 AVD 复制到 `.emu-home2/avd/` 单独跑 —— 同理不入库（含数 GB 磁盘镜像）。
+.emu-home2/
+# 机器级 SDK 在本沙箱下不可写）。里面是 junction + 已装系统镜像，共 5.4 GB，不入库。
+.android-sdk/
+# 构建与调试临时工作区（模拟器日志、界面调试截图、联网检索原文存档），一律不入库
+.gbtmp/
+*.class
+*.dex
+*.ap_
+bin/
+gen/
+.cxx/
+.externalNativeBuild/
+captures/
+.preview*
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地路径与机器配置（含个人目录，不入库）
+local.properties
+gradle-env.local.sh
+*.local
+*.log
+hs_err_pid*.log
+replay_pid*.log
+
+# ---- 产物 ----
+*.apk
+*.aab
+*.ap_
+# apksigner v4 签名索引（含证书字节，属证书材料，按合规红线不入库）
+*.idsig
+
+# ---- 密钥 / 证书 / 签名配置：任何情况下都不允许入库 ----
+# 注意：这里只匹配文件名后缀与签名配置，不能写成 keys/，
+# 否则会连带忽略源码包 app/src/main/java/com/lykeke/launcher/keys/（方向盘按键模块）。
+*.jks
+*.keystore
+*.ks
+*.p12
+*.pfx
+*.pk8
+*.pem
+*.crt
+*.der
+*.key
+*.rsa
+*.gpg
+keystore.properties
+signing.properties
+secrets.properties
+*.keystore.properties
+# signing/ 整体不入库：里面既有 AOSP 公开测试密钥（platform/，零秘密但绝不分发），
+# 也有我方自有 release 密钥（release/，真正的秘密）。两者一律不提交。
+signing/
+# release 密钥目录再单列一次：即便有人把上面那行删了，这一行仍然拦得住。
+signing/release/
+secrets/
+credentials/
+*.credentials
+id_rsa
+id_ed25519
+# 平台签名相关文件（原车特权签名，绝对禁止外传）
+platform*.
+*platform*.pk8
+*.x509.pem
+# 命令行工具的凭据文件：只在本机留存，不入库
+.env
+.env.*
+!.env.example
+*.p8
+*.jwk
+*.ovpn
+# 名称清单与代号对照由 compliance/ 统一保管（上面已整目录拦住）
+names.txt
+
+# ---- 厂商私有 SDK / 预编译库 / 接口文档：本地引用，不入库 ----
+/vendor-sdk/
+/vendor/
+/oem/
+/docs/vendor/
+/docs/oem/
+/docs/私有接口/
+libs-oem/
+*.aar
+*.so
+*.dll
+*.lib
+*.exe
+# 接口文档与授权资料常见载体
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+# 原软件的 APK 与解包产物只做行为观察，不进仓库
+*.orig
+extracted/
+decompiled/
+
+# ---- 临时工具脚本（不纳入仓库） ----
+# 死API候选扫描工具，仅本地开发用，不入库（规则在子目录 .gitignore）
+# 本地 Python 工具脚本运行产生的字节码缓存（check_thresholds.py 等）
+__pycache__/
+*.pyc
+
+# 动效方案探针工程（A/B 实验，不属于产品代码）
+spike-anim/
+
+# 原型软件截图（C 类：原软件的界面截图，只做本地观察，不进公开仓库）
+内部实拍留档
+
+# 参考软件分析素材（B 类：原始 REA 输出与反编译产物；只做本地功能对照，不进公开仓库）
+# 注：参考软件的包名与 API 形态类名按 B 类口径已在《来源登记表》与《原型功能差距分析》中公开登记，
+# 这里排除的是原始反编译文件（APK/JSON/类清单落盘），不是那些文档里的观察结论。
+docs/compete/
+# 构建临时目录（Gate 日志等，非源码）
+build-tmp/
+# 同一个东西的另一种拼写（历史脚本用的是下划线）
+build_tmp/
+
+# ---- 私有合规材料：只在本机留存，任何情况下不入库 ----
+# compliance/ 里是来源登记表（含第三方真名）、代号对照与名称清单，
+# 它们的作用就是让仓库不带真名，所以本身必须留在仓库之外。
+compliance/
+# 根目录这份是迁移前的旧位置，本地留档用；正式副本在 compliance/ 里。
+/来源登记表.md
+# docs/ 里若还留着一份同名的，同样只在本机留存。
+/docs/来源登记表.md
+# 不再参与构建的旧目录拼写，一并拦住。
+/05-临时/
+# 逆向工程的原始取证产出（反编译源码、类清单、抓包、截图）
+.re/
+# 模拟器调试产物（uiautomator dump、误生成的带 $ 文件名副本）
+内部实拍留档
+
+# ---- 例外 ----
+# Gradle Wrapper 的 jar 必须入库，否则别人 clone 下来无法构建
+!gradle/wrapper/gradle-wrapper.jar
+
+# 本地逆向取证产物（不入库）
+reu/
+
+# 过程文档 / 调研对标 / 评审记录（含竞品名称，不入版本库）
+docs/4平台原型能力对比.md
+docs/CS11 android.car 接口调研.md
+docs/E01 P2 三功能架构.md
+docs/E01 平台独有功能调研.md
+docs/E03 悬浮窗开放服务调研.md
+docs/F13 方控码值诊断工具架构.md
+docs/HMI-SmartBar与小窗-两个方向.md
+docs/design/r219-复审结论.md
+docs/上传门禁复审 3d42acaf.md
+docs/原型UI观察记录*.md
+docs/原型功能差距分析.md
+docs/参考软件 对比与优化建议.md
+docs/参考软件功能拆解报告.md
+docs/参考软件实现对比 底栏与图标.md
+docs/参考软件设计对照 浮动窗口与小组件与Dock与空调.md
+docs/平台分档架构改造.md
+docs/待办 历史遗留项汇总.md
+docs/手势对标观察.md
+docs/新版式设计方向.md
+docs/方控码值抓取平台差异调研.md
+docs/无障碍后台抓取与820A厂商方控架构.md
+docs/自建开放服务架构.md
+docs/设计基线-排版与质感.md
+docs/车机型号区分调研.md
+docs/逆向工具链约定.md
+docs/通用功能缺口全面排查.md
+# 过程文档：分轮次派单与冒烟记录（含竞品名称，不入库）
+docs/第*轮*.md
+docs/派单-第*轮*.md

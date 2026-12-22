@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  夜间玻璃卡聚焦态（早期迭代 P1）：玻璃三层结构 + 2dp 焦点描边。
+  底与顶高光同常态，只把边换成 2dp 焦点描边（§3.4「焦点描边宽 2dp」「不改色」）。
+  ★ 这是青色（card_border_glow_night #3338BDF8）在本轮之后唯一的落点之一：
+  §5 红线「青色只保留给夜间焦点态」，卡片常态一处都不许再有。
+  外发光由 FocusBreathMotion 的叠层环画（motion 层参数本轮不改）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/focus_border" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

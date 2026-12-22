@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  导航悬浮小窗：下一转弯图标 + 下一路名 + 剩余距离 + 关闭按钮。
+  整窗可获焦（旋钮方向键平移小窗、确认键关闭），关闭按钮只做触摸兜底。
+  尺寸与 dimens.xml 中 nav_mini_card_* 一致，FloatWindowController 据此夹取坐标。
+
+  早期迭代（审计 §2 #2）：关闭钮触摸区 17.4dp → 48dp，视觉不变。
+  做法是「可见按钮不动 + 外挂一个透明的 48dp 触摸框」，不是把按钮画大：
+  - 第 1 层的 LinearLayout 与早期迭代逐字相同（图标 25.5 / 关闭钮 17.4 / 内边距 12+8），
+    所以**文字的可用宽度一个像素没少**。为什么不把按钮包进 48dp 容器：那会从行里
+    吃掉 30.6dp，而 640dp 档小窗总宽只有 150.8dp、文字区本就只剩 77.9dp
+    （见 values/dimens.xml 的 nav_mini_close_touch_size 注释），再削 30dp 会把路名截成两三个字。
+  - 第 2 层的 nav_mini_close_hit 是**压在右侧的透明触摸框**，48dp 见方、贴小窗右边缘，
+    点击事件全归它。它不 background、不拦可见内容，只是把可点范围从 17.4dp 扩到 48dp。
+    代价如实记：640dp 档它向左多盖住文字区约 22.6dp——那一段原来既不能拖（拖动由
+    FloatWindowController 挂在根视图上，但按在可见钮上同样被钮吃掉）也点不出别的动作，
+    唯一的区别是「从这段起手想拖窗」会变成「关窗」；48dp 与「文字不被截断」二者在
+    150.8dp 的卡宽里不能两全，按派单要求优先 48dp。
+  - 为什么不用 TouchDelegate：小窗的拖动监听挂在内容根视图的 OnTouchListener 上，
+    它在 dispatchTouchEvent 里先于 onTouchEvent 消费 DOWN，根视图的委托永远不走；
+    再加一层子视图是唯一能真正接住触摸的写法。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/nav_mini_root"
+    android:layout_width="@dimen/nav_mini_card_width"
+    android:layout_height="@dimen/nav_mini_card_height"
+    android:duplicateParentState="true"
+    android:padding="2dp">
+
+    <!--
+      早期迭代：android:clickable 由 true 改 false。
+      整卡没有点击动作（NavMiniCardView.Listener 只有「平移」与「关闭」两个回调），
+      可点而无监听就是「按下去什么都不发生」；更要紧的是 clickable 的子视图会在
+      dispatchTouchEvent 里吃掉 ACTION_DOWN，父视图上挂的拖动监听（FloatWindowController
+      .bindDrag）就再也收不到手指——拖窗与「点了没反应」其实是同一个病。
+      整窗仍可获焦（focusable 不动），方向键平移 / 确认键关闭照旧由 NavMiniCardView.onKeyDown 处理。
+    -->
+    <LinearLayout
+        android:id="@+id/nav_mini_card_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@null"
+        android:clickable="false"
+        android:duplicateParentState="true"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="12dp"
+        android:paddingRight="8dp">
+
+        <ImageView
+            android:id="@+id/nav_mini_turn_icon"
+            android:layout_width="@dimen/nav_mini_turn_icon_size"
+            android:layout_height="@dimen/nav_mini_turn_icon_size"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_nav_turn_big" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/nav_mini_next_road"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:text="@string/nav_mini_road_unknown"
+                android:textColor="@color/sg_text_primary_night"
+                android:textSize="@dimen/text_card_title"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/nav_mini_distance"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/sg_text_secondary_night"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+
+        <!-- 可见的关闭钮：尺寸、背景、内边距、X 图标全照旧，点击交给下面那层 48dp 触摸框。
+             按压态由 NavMiniCardView 转发（触摸框按下时 setPressed 给这颗钮），
+             所以这里不写 duplicateParentState——它的父是行容器，行容器不会进按压态。 -->
+        <ImageView
+            android:id="@+id/nav_mini_close"
+            android:layout_width="@dimen/nav_mini_close_size"
+            android:layout_height="@dimen/nav_mini_close_size"
+            android:background="@null"
+            android:clickable="false"
+            android:contentDescription="@null"
+            android:focusable="false"
+            android:importantForAccessibility="no"
+            android:padding="3dp"
+            android:src="@drawable/ic_drawer_close" />
+    </LinearLayout>
+
+    <!-- 透明触摸框：48dp 见方，贴小窗右上角 -->
+    <FrameLayout
+        android:id="@+id/nav_mini_close_hit"
+        android:layout_width="@dimen/nav_mini_close_touch_size"
+        android:layout_height="@dimen/nav_mini_close_touch_size"
+        android:layout_gravity="right|center_vertical"
+        android:clickable="true"
+        android:contentDescription="@string/nav_mini_close"
+        android:focusable="false" />
+
+</FrameLayout>

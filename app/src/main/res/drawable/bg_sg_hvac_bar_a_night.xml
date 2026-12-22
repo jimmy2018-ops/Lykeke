@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  空调横向快控条 · 柔和玻璃 档底（**夜间档**，早期迭代补修）。
+
+  与日间档（bg_sg_hvac_bar_a.xml）层结构完全相同，只换两支：
+    ① 底：sg_nav_glass_night（**黑 10%**，0x1A —— 近透明）
+    ② 边：1dp sg_nav_edge_night（**白 12%**）——近透明面上的唯一轮廓
+
+  **为什么条子要分两档**：空调条是独立悬浮窗（TYPE_SYSTEM_ALERT），
+  它浮在别的页面上方；不跟档就会出现「夜里一条深蓝胶囊压在黑底上、
+  白天一条深蓝胶囊压在白底上」——两头都不属于任何一档。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_nav_glass_night" />
+            <corners android:radius="@dimen/nav_bar_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_nav_edge_night" />
+        </shape>
+    </item>
+
+</layer-list>

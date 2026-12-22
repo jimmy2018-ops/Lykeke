@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  厂商接口侦察页（早期迭代 F1）。
+  五件事：采集快照 / 对比最近两次 / 关键字过滤 / 结果列表 / 状态行。
+  版式照 page_camera360_settings.xml 的范式（标题行 + 可滚区 + 常驻状态行 + 按键提示），
+  全部经 PageOverlay 弹层承载，不新增 Activity。
+  无触摸屏车机上方向键逐项聚焦、确认键执行即可走完：控件一律用可聚焦按钮与 EditText，
+  列表行是程序化生成的 TextView（同样可聚焦）。配色复用已有 color / drawable / style。
+  页面内的焦点路径由 nextFocus* 钉死：输入框 DOWN → 采集快照，采集快照 UP → 输入框、
+  RIGHT → 对比，对比 LEFT → 采集快照（早期迭代实测缺陷 2 的修复点）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_probe_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/probe_page_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_probe_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <!--
+      过滤框。nextFocusDown 直指「采集快照」：本页主操作，方向键从输入框按一次就要到得了，
+      不许先掉进结果区（早期迭代实测缺陷 2）。
+    -->
+    <EditText
+        android:id="@+id/et_probe_filter"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:background="@drawable/input"
+        android:hint="@string/probe_page_filter_hint"
+        android:imeOptions="actionSearch"
+        android:inputType="text"
+        android:maxLines="1"
+        android:nextFocusDown="@+id/btn_probe_capture"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/fg"
+        android:textColorHint="@color/muted_fg"
+        android:textSize="@dimen/text_card_body" />
+
+    <!--
+      结果列表（程序化填充可聚焦行）。
+      滚动容器自己不收焦点：ViewGroup 默认 FOCUS_BEFORE_DESCENDANTS，可聚焦时方向键会先落在这个
+      空容器上（实测就是这么掉进来的）。置 false + afterDescendants 后，焦点直接穿到行上——
+      行仍然可聚焦可点，确认键照旧把整行写进状态行，「点行看全文」不受影响。
+    -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/lv_probe_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- 状态行：已采集 N 条 / 无变化 / 差异 M 条 -->
+    <TextView
+        android:id="@+id/tv_probe_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/probe_page_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!--
+      证据区：按键动作可用性（早期迭代）与车控接口自动发现（早期迭代）合并成一块可滚区。
+      早期迭代返工：原先是「按键证据」与「车控证据」各占一个 weight=1 的 ScrollView，
+      加上属性列表一共三块等权，1024×600 上每块只剩约 90px（实测截图），
+      证据行约 33px/行，整行被拦腰截断；而且三个独立可滚区让方向键在三处之间乱穿。
+      现在整页只留两块 weight=1（上面是结果列表，这里是证据），证据区一次滚到底：
+      两个小标题与两个证据容器都还在原位、id 一字未改，ProbePage 与 ProbePageSections
+      照旧按 id 找控件，接口契约不动。
+      滚动容器自己不收焦点（早期迭代实测踩出来的规则，别丢）：ViewGroup 默认
+      FOCUS_BEFORE_DESCENDANTS，可聚焦时方向键会先落在空容器上；置 false + afterDescendants 后
+      焦点直接穿到证据行上，行仍可聚焦可点，确认键照旧把整行写进状态行。
+    -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_probe_key_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/probe_page_keys_title"
+                android:textColor="@color/fg"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/ll_probe_key_evidence"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- 两块之间的分隔：16dp 上边距 + 1dp 既有 divider 色细线（不新造颜色）。 -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginLeft="12dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginRight="12dp"
+                android:background="@color/divider" />
+
+            <TextView
+                android:id="@+id/tv_probe_vendor_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="@string/probe_page_vendor_title"
+                android:textColor="@color/fg"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/ll_probe_vendor_evidence"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 三个动作 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_probe_capture"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:nextFocusRight="@+id/btn_probe_diff"
+            android:nextFocusUp="@+id/et_probe_filter"
+            android:text="@string/probe_page_capture" />
+
+        <Button
+            android:id="@+id/btn_probe_diff"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:nextFocusLeft="@+id/btn_probe_capture"
+            android:text="@string/probe_page_diff" />
+
+        <!--
+          早期迭代：写能力探测入口。默认可见但默认禁用（写通路没探过就点不动），
+          真点之后先弹确认框，确认了才真往车上写一次。
+          nextFocus 两边都接上：方向键从「对比最近两次」右移到这里，再右移回最左，链条闭合。
+        -->
+        <Button
+            android:id="@+id/btn_probe_write"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:enabled="false"
+            android:nextFocusLeft="@+id/btn_probe_diff"
+            android:nextFocusRight="@+id/btn_probe_capture"
+            android:text="@string/probe_write_button" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/probe_page_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

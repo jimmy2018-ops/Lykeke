@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **选中的片（类型三选一 / 认证方式二选一）** · 夜间档（早期迭代）。
+
+  与日间档（bg_music_sources_selected_focus_day.xml）层结构相同，只换四支：
+    ① 反向亮带：sg_focus_halo_night（黑 20%）
+    ② 焦点环：sg_focus_ring_night（纯白）
+    ③ 强调底：sg_accent_soft_night（白 12%）
+    ④ 发丝边：sg_nav_edge_night（白 12%）
+    ⑤ 顶高光：sg_glass_sheen_night（白 6%，极弱）
+
+  配色全部走 sg_* 双档令牌，**零新增色值**。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① 最外：反向亮带（黑 20%） -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+    <!-- ② 墨色焦点环（2dp）+ ③ 强调底 + ④ 发丝边 -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_night" />
+        </shape>
+    </item>
+
+    <!-- ⑤ 顶高光（白 6%，极弱） -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

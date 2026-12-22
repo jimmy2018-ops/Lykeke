@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · **空态描边卡** · 夜间档（早期迭代，界面规范.md §8.11）。
+
+  与日间档同一结构，只换色：sg_main_glass_night（黑 10%）/ sg_main_edge_night（白 12%）
+  / sg_glass_sheen_night（白 6%）；聚焦态走 bg_music_library_focus_night。
+  口径见 bg_music_library_empty_card_day.xml 的注释。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:drawable="@drawable/bg_music_library_empty_card_surface_night" />
+</selector>

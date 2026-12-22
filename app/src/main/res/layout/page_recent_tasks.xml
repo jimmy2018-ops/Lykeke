@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  最近任务页（早期迭代 U-3，零权限方案 A）。
+  一段清单（可滚动，每行可聚焦）+ 一段动作（清空列表 / 返回，两个可聚焦行）。
+  走 PageOverlay 弹层承载，不新增 Activity；返回键天然关页。
+  空列表只显示一行「暂无最近任务」，没有权限引导行——方案 A 不需要任何授权。
+  零动效：本页不加任何入场 / 退场动画（动效红线）。
+  文案全部在 strings.xml，本文件不内联中文。
+
+  版面：圆角 / 内边距 / 段间距 / 半透明档一律由 PagePanelStyle 统一刷，
+  分段容器不写 background / padding / layout_marginTop，根容器不写 padding。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/recent_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:id="@+id/tv_recent_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/recent_tasks_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_recent_top_back"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- 清单一：每行一个最近打开过的应用 -->
+    <LinearLayout
+        android:id="@+id/recent_section_list"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <ScrollView
+            android:id="@+id/recent_list_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbarStyle="outsideOverlay">
+
+            <LinearLayout
+                android:id="@+id/ll_recent_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!--
+          空态 / 错误态 / 加载态共用这一块（早期迭代补齐 §8.18.2 的四态）。
+
+          而清单区卡上沿 y=68 / 卡左沿 x=20 —— 上留白 22px、左留白 12px，
+          读作「贴在边上的一行字」。§10.5 的下限是 4dp，但空态块是**整块**内容，
+          留 24dp（L 档）才读作「一个居中的提示块」。
+
+          **三态共用一块**：空态（暂无最近任务）/ 错误态（读不到最近任务 + 人话原因）/
+          加载态（三行浅色骨架横条）—— 同一块里换内容，不换版面。
+        -->
+        <FrameLayout
+            android:id="@+id/recent_state_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingLeft="24dp"
+            android:paddingTop="24dp"
+            android:paddingRight="24dp"
+            android:paddingBottom="24dp"
+            android:visibility="gone">
+
+            <!-- 空态：一行居中 -->
+            <TextView
+                android:id="@+id/tv_recent_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:text="@string/recent_tasks_empty"
+                android:textColor="@color/muted_fg"
+                android:textSize="@dimen/text_card_body" />
+
+            <!-- 错误态：标题 + 一句人话原因 -->
+            <LinearLayout
+                android:id="@+id/recent_error_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/recent_tasks_error_title"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <TextView
+                    android:id="@+id/tv_recent_error_reason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="@string/recent_tasks_error_reason"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <!-- 加载态：三行等高骨架横条（行距与真实行一致） -->
+            <LinearLayout
+                android:id="@+id/recent_loading_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_recent_skeleton" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_recent_skeleton" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="24dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_recent_skeleton" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- 清单一：清空列表 / 返回 -->
+    <LinearLayout
+        android:id="@+id/recent_section_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <Button
+            android:id="@+id/btn_recent_clear"
+            style="@style/Button.Small"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="@string/recent_tasks_clear" />
+
+        <Button
+            android:id="@+id/btn_recent_close"
+            style="@style/Button.Small"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <!--
+      状态行：操作口径说明。
+
+      早期迭代 P0-⑤：**这一行不再重复「暂无最近任务」**。
+      改前空表时页左下角会出现第二句「暂无最近任务」（早期迭代实拍：
+      空态卡里一句、页左下角又一句，同一句文案一屏两次）。
+      现在空态文案**只在空态块里出现一次**，状态行只说操作口径。
+    -->
+    <TextView
+        android:id="@+id/tv_recent_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/recent_tasks_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="@dimen/text_card_body" />
+</LinearLayout>

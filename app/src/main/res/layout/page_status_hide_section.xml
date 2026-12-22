@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「隐藏状态栏」段（早期迭代，差距表 #39 后半段）。本文件不单独成页，而是被
+  dockoverlay/DockOverlaySettingsPage 通过 include 挂在悬浮 Dock 设置页的第四段
+  （紧随早期迭代那段「按应用隐藏」）。
+
+  为什么与「按应用隐藏」分成两个 include 而不是塞进同一段：两者是**两个独立开关**，
+  一个是「哪些应用里藏 Dock」，一个是「藏不藏系统状态栏」，状态文案也各说各话。
+  合成一段会让「Dock 的降级」与「状态栏的不可用」两句话互相污染。
+
+  版面与相邻那一段（page_dock_hide_section.xml）逐项一致：
+  同一个 style="@style/Button.Small"、同样的 48dp 按钮高、同样的 16sp / 13sp 字级、
+  同样的 @color/fg 与 @color/muted_fg 令牌。本文件**零新增**色值、尺寸、图标。
+  段间留白与本文件无关：由页面调 PagePanelStyle.applySectionGap 统一给（与其余三段同一处）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/status_hide_section"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/status_hide_title"
+            android:textColor="@color/fg"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_status_hide_switch"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/status_hide_switch_off" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:text="@string/status_hide_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!--
+      状态行：还没试过 / 已开启 / 关着 / 本机不支持 四句各不同。
+      「本机不支持」时后面跟一句人话原因（来自能力门，不在本文件里拼）。
+    -->
+    <TextView
+        android:id="@+id/tv_status_hide_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/status_hide_status_off"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+</LinearLayout>

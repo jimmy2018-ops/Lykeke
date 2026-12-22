@@ -1,0 +1,650 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+<!-- 悬浮球：Android 6.0+ 悬浮窗授权，未授权时服务自杀不加窗 -->
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!--
+      定时任务里的「开关热点」：只改本机 WiFi 热点，不读网络内容。
+      API 26 起系统改为 ConnectivityManager.startTethering，反射拿不到方法，
+      由 CapabilityGate.FEATURE_HOTSPOT_TETHER 提前拦下并提示，不做假成功。
+    -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <!--
+      DLNA 投屏（早期迭代）：SSDP 发现走 UDP 组播，加入 239.255.255.250 组
+      必须声明这个权限。它是本轮为 DLNA 唯一新增的权限，其余一律不加。
+    -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!--
+      本机日志落盘（log.FileLogger）：目标路径 /sdcard/Lykeke/log.txt。
+      API 19 是安装时授权，不需要运行时申请；API 23+ 若用户未授权，
+      写盘会自动降级到应用外部私有目录 getExternalFilesDir()，功能不丢。
+      只写日志，不读用户文件。
+    -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+
+    <!--
+      文件管理页（早期迭代）：要列出下载目录 / U 盘根里的 APK，必须能读共享存储。
+      · API 19~22 是安装时授权，装上即在，页面不会弹框；
+      · API 23+ 是运行时权限，由 files/StorageAccess 折成四档、页面上有「申请」
+        与「去设置」两条按钮。拒绝时页面写明「哪一块看得到、哪一块看不到」，
+        传输目录（应用外部私有目录）不受影响，仍然列得出来、装得上。
+      · 只读：本页不写共享存储（写已由上面那条 WRITE_ 覆盖，日志用）。
+      · maxSdkVersion 32：API 33 起该权限被 READ_MEDIA_* 取代，声明更高版本只会
+        在 Play 的扫描里报「声明了但用不到」；本工程 targetSdk 28，实际不受影响，
+        但把语义写清楚比留一条模糊声明好。
+    -->
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <!--
+      通知监听：从音乐 App 的通知里取当前播放的歌。
+      这是 signature|privileged 级权限，需要用户在系统设置里
+      手动开启「通知使用权」，App 自己拿不到。
+      车机应用需此权限，故在此局部抑制 lint 的 ProtectedPermissions，不全局关闭。
+    -->
+    <uses-permission
+        android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+        tools:ignore="ProtectedPermissions" />
+
+    <!--
+      局域网传输：车机当 HTTP 服务器收手机上传的文件（P8）。
+      仅在受支持的版本上以前台服务形式保活，低版本由 CapabilityGate
+      判定后降级为普通 Service，功能不变。不申请新运行时权限。
+    -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- 蓝牙：HUD 推送通道 -->
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <!-- 日夜模式：开机后重排切换闹钟（熄火断电期间错过的切换点） -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!--
+      API 31 起 BLUETOOTH/BLUETOOTH_ADMIN 不再够用，要换成这套新权限。
+      这里不能加 maxSdkVersion —— 那等于在 31+ 上把权限排除掉，
+      恰好是唯一需要它们的高版本设备。车机是 4.4，走上面两条旧权限。
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+
+    <!--
+      应用自更新（P12）：API 26 起装 APK 需要「安装未知应用」授权，由用户在系统设置里开。
+      这只是个安装开关，不表示本应用能静默安装——没有系统签名就只能把安装包交给系统
+      安装器，由用户确认。低版本是安装时授权，用不到这条权限，由
+      CapabilityGate.FEATURE_INSTALL_PACKAGES_PERM 判定后跳过引导。
+    -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      主机内嵌（早期迭代）：把第三方应用的界面摆到本应用自己的显示上。
+      三条都是 signature / signature|privileged 级，**普通签名会被系统静默忽略**——
+      不会导致安装失败，也不会自动到手。真能不能用由
+      PlatformProbeImpl.hasHostEmbedPrivilege() 在启动期查一次「授予与否」，
+      查不到就走 EmbedCardHost#openApp 的整屏打开兜底，界面写明缺的是平台签名。
+
+      为什么**不**做系统 uid 绑定：那要求签名与 ROM 完全一致，否则装机直接失败，
+      而本工程必须能装在任何一台车机上（含非平台签名的）。只申请、运行时探测、拿不到就降级。
+
+      MANAGE_ACTIVITY_TASKS 与 INJECT_EVENTS 一起声明，是因为一次内嵌要把
+      「摆上去」与「能点」两件事都办成；它们在低版本 / 非平台签名上同样被忽略，
+      对应能力各自另判（触摸注入能不能用由 PrivilegedEmbedder 如实回答）。
+    -->
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_STACKS"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.INJECT_EVENTS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      平台签名三件套（早期迭代）：静默安装 / 媒体会话直读 / 代设默认桌面。
+
+      三条的保护级别（设备上 `dumpsys package permissions` 实测，取证见
+      docs/平台签名权限取证.md）：
+        INSTALL_PACKAGES            signature|privileged
+        MEDIA_CONTENT_CONTROL       signature|privileged
+        SET_PREFERRED_APPLICATIONS  signature|installer|verifier
+
+      **只有平台签名才被授予**：用厂商自有密钥或普通密钥签的包，把这三条写进清单
+      会被系统静默忽略——不报错、不导致安装失败，查询返回 PERMISSION_DENIED，
+      功能自动降级到现有的那条路（系统安装器 / 通知监听器 / 引导页）。
+      所以「清单里有」不是判据，「运行时查得到授予」才是，见
+      PlatformProbeImpl#hasSilentInstallPrivilege / #hasMediaControlPrivilege /
+      #hasDefaultHomePrivilege。
+
+      这里**刻意不声明** CHANGE_COMPONENT_ENABLED_STATE：它在本工程里唯一能做的是
+      「禁用别的桌面」与「清掉用户原来的选择」，那两件事都是本轮的硬红线。
+      声明一条用不上、且用上就是错事的权限，只会给后人一个顺手的机会。
+
+      也不写 sharedUserId：签名不匹配会直接装不上，而本工程必须能装在任何一台车机上。
+      （早期迭代补充：`-Pflavor=system` 那一档会带 sharedUserId，但它走的是
+      src/system/AndroidManifest.xml 这个只在那一档才挂上的源清单——本文件在任何档位下
+      都不含这条属性，默认构建的产物里也就永远是零。）
+    -->
+    <uses-permission android:name="android.permission.INSTALL_PACKAGES"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SET_PREFERRED_APPLICATIONS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      早期迭代两条：系统设置直改 + 前台包名。设备上 `dumpsys package permissions` 实测：
+
+        WRITE_SECURE_SETTINGS   signature|privileged|development|installer|role
+        REAL_GET_TASKS          signature|privileged
+
+      两条都命中 signature 分支，平台签名即可授予；普通签名声明了会被系统静默忽略
+      （不报错、不影响安装，查询返回 PERMISSION_DENIED），功能自动降级：
+        WRITE_SECURE_SETTINGS 拿不到 → 「系统设置直达」页的按钮仍只打开系统页面
+                                        （早期迭代的既有行为，一行未改）；
+        REAL_GET_TASKS 拿不到        → 前台探测器如实返回「不知道」，
+                                        返回球与 Dock 按早期迭代的老口径处理。
+
+      **刻意不声明 STATUS_BAR**：它是 internal 级（真机实测 `internal|role`），
+      平台签名也拿不到，声明它只会让后人误以为状态栏隐藏位有戏。
+      也**不声明调用 AppOps.setMode** 那条路所需的东西——那是 appops 级，
+      本工程不做「绕过用户授权」的事。
+    -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.REAL_GET_TASKS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      WRITE_SETTINGS：API 19 / 22 上写 Settings.Global 的系统真正要的是**这一条**，
+      不是 WRITE_SECURE_SETTINGS。
+
+      实测（早期迭代，三档 AVD 逐台读 `dumpsys package permissions`）：
+
+        API 19 (Nexus_4)  WRITE_SETTINGS prot=normal
+                          WRITE_SECURE_SETTINGS prot=signature|system|development
+        API 22 (Nexus_5)  WRITE_SETTINGS prot=normal
+                          WRITE_SECURE_SETTINGS prot=signature|system|development
+        API 28 (Pixel)    WRITE_SETTINGS prot=signature|appop|pre23|preinstalled
+                          WRITE_SECURE_SETTINGS prot=signature|privileged|development
+
+      API 28 的 `pre23` 是「targetSdk < 23 时按旧模型授予」，我们 targetSdk=28，那一档用不上；
+      `signature` 分支靠平台公签命中。API 19/22 的 `normal` 级则是装上即在。
+
+      未声明这一条时，`Settings.Global.putString` 在 19/22 上抛
+      `Permission denial: writing to settings requires android.permission.WRITE_SETTINGS`，
+      而我们只捕获、记成一句「write denied」——于是 `immersive.navigation` /
+      `immersive.status` 两条在**最老的两档车机上整条路都是死的**（平台公签明明已授予
+      WRITE_SECURE_SETTINGS），页面还显示「本机不支持：这套系统没有接受这条设置」，
+      那句话是错的：不是固件不吃，是我们少声明了一条权限。
+
+      API 23+ 上它是 signature|appop 级，平台签名授予或用户经 AppOps 放行；
+      两条路都不成立时行为照旧（写入被拒 → 如实报不可用）。
+    -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      早期迭代三条小权限。设备上 `dumpsys package permissions` 实测（API 19 镜像
+      generic_x86 4.4.2，原始读数见 docs/平台签名权限取证.md §7）：
+
+        KILL_BACKGROUND_PROCESSES   prot=normal
+        SET_TIME                    prot=signature|system
+        SET_TIME_ZONE               prot=normal          ← 注意：不是 signature
+        READ_LOGS                   prot=signature|system|development
+
+      **平台签名才授予，普通签名静默忽略**——不报错、不影响安装，查询返回
+      PERMISSION_DENIED。严格地说 KILL_BACKGROUND_PROCESSES 与 SET_TIME_ZONE 是
+      normal 级、装上即在，**不需要**平台签名；它们单列出来是因为个别定制 ROM 会把
+      这类权限从 /system/etc/permissions 里裁掉，届时同样静默失败。
+      所以三处的判据一致：**清单里有不算数，运行时查得到授予才算**
+      （IPlatformProbe#hasKillBackgroundPrivilege / hasSetTimePrivilege /
+      hasSetTimeZonePrivilege / hasReadLogsPrivilege）。
+
+      三条各自的降级路径（拿不到时行为与早期迭代完全一致）：
+        KILL_BACKGROUND_PROCESSES 拿不到 → 界面如实说「本车机不放行」，不提供清除按钮；
+        SET_TIME / SET_TIME_ZONE 拿不到 → 只显示当前时间 + 给「系统设置 → 日期与时间」
+                                          的手动路径（早期迭代那条既有行为）；
+        READ_LOGS 拿不到               → 诊断页只读本应用自己的 log.FileLogger 落盘文件
+                                          （早期迭代那次的老行为）。
+
+      **三条的行为红线**（写在这里，因为声明了权限就很容易被后人顺手扩用）：
+        · KILL_BACKGROUND_PROCESSES：必须用户明确点才执行；杀前必须把「会杀谁」
+          一条一条列出来；不许自动杀、不许开机杀。落点 domain/BackgroundKillPlan
+          + data/BackgroundKiller（后者没有 killAll / killOnLowMemory 这类入口）。
+        · SET_TIME / SET_TIME_ZONE：改完必须回读确认（data/SystemClockWriter）。
+          不联网对时、不改 AUTO_TIME 开关、不在开机或熄屏时自动改。
+        · READ_LOGS：只给诊断页；不进启动路径；不上传（domain/LogDumpPolicy 三个
+          可断言的方法为这条红线提供落点）。
+    -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <uses-permission android:name="android.permission.SET_TIME"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.SET_TIME_ZONE"
+                     tools:ignore="ProtectedPermissions" />
+    <uses-permission android:name="android.permission.READ_LOGS"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      早期迭代一条：可信副屏。设备上 `dumpsys package permissions` 实测（API 35 镜像
+      google_apis_playstore x86_64，原始输出见 docs/平台签名权限取证.md §8）：
+
+        ADD_TRUSTED_DISPLAY   prot=signature|role
+
+      命中 signature 分支，平台签名即可授予；普通签名声明了会被系统静默忽略
+      （不报错、不影响安装，查询返回 PERMISSION_DENIED），功能自动降级。
+
+      **这条权限只影响「副屏可不可信」，不影响「能不能建屏」**：
+        · 本工程建虚拟屏走 `VIRTUAL_DISPLAY_FLAG_PRESENTATION | OWN_CONTENT_ONLY`，
+          那两位自 API 19/21 起是公开常量，**不需要**本权限；
+        · 本权限只决定要不要再加第十位的 `VIRTUAL_DISPLAY_FLAG_TRUSTED`
+          （@SystemApi，仅 API 34+ 才有定义），加上之后系统才把这块屏当作可信显示
+          ——能显示系统装饰、接收不带用户触摸的输入；
+        · 拿不到时 flags 仍是那两位，照常建屏、照常内嵌，**行为一字不变**
+          （落点：pip/AndroidVirtualDisplayHost#resolveFlags）。
+
+      运行时判据是 checkCallingOrSelfPermission，不是「清单里有」
+      （IPlatformProbe#hasTrustedDisplayPrivilege / 能力号 117）。
+    -->
+    <uses-permission android:name="android.permission.ADD_TRUSTED_DISPLAY"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      早期迭代：把第三个应用的 Activity 起在我们的显示上，AOSP 9 还要这一条。
+
+      平台判据在 `ActivityStackSupervisor.isCallerAllowedToLaunchOnDisplay()`
+      （android-9.0.0_r* / services/core/java/com/android/server/am/ActivityStackSupervisor.java
+      第 1843–1854 行），三段条件链：
+        ① 目标 Activity 自己声明 `android:allowEmbedded="true"` → 放行（三方应用基本不声明）；
+        ② 调用方持有 `ACTIVITY_EMBEDDING`（本权限）           → 放行；
+        ③ 调用方是 system uid（`sharedUserId=android.uid.system`）→ 整段判断跳过（第 1839 行的
+           `displayOwnerUid != SYSTEM_UID` 分支），虚拟屏限制直接不适用。
+
+      保护级别 `signature|privileged|development`：平台公签自动授予，
+      **非平台签名的机器**由用户 / 厂商 `pm grant` 补上；拿不到就照旧降级整屏打开
+      （`EmbedCardHost` 的三层顺序第二层，行为一字未改）。
+
+      运行时判据不是「清单里有」，而是启动那一刻系统怎么说：被拒会打
+      `W ActivityManager: Permission Denial: ... with launchDisplayId=N`，
+      屏随即被放掉。
+    -->
+    <uses-permission android:name="android.permission.ACTIVITY_EMBEDDING"
+                     tools:ignore="ProtectedPermissions" />
+
+    <!--
+      早期迭代一条：绑定第三方桌面小部件（浮窗的降级档要用）。
+
+      设备上 `dumpsys package permissions` 实测：保护级别 `signature|privileged`。
+      平台签名即可授予（早期迭代 API 19 模拟器实测：装上 `-Pflavor=platform` 的包后，
+      这一条出现在 grantedPermissions 里，`bindAppWidgetIdIfAllowed` 当场返回 true）；
+      普通签名声明了会被系统静默忽略——**不报错、不影响安装**，查询返回 PERMISSION_DENIED，
+      于是 `bindAppWidgetIdIfAllowed` 返回 false，功能自动降级。
+
+      降级的两个出口（都是既有实现，本轮一行没改）：
+        · 桌面挂小部件（`desktop/WidgetHost`）：`WidgetBindPolicy` 判出 NEEDS_APPROVAL，
+          拉起 `ACTION_APPWIDGET_BIND` 系统授权页，用户点允许后 `confirmBind` 向系统核实；
+        · 浮窗挂小部件（`floatball/OverlayWidgetPresenter`）：浮窗是 **Service 窗口**，
+          没有 Activity 去 `startActivityForResult`，所以只处理「系统当场放行」这一档，
+          绑不上就如实显示「挂不上 X」并保留「选小部件」按钮，**绝不假装成功**。
+
+      运行时判据不是「清单里有」，而是「`bindAppWidgetIdIfAllowed` 当场怎么说」
+      （`widget/WidgetBindPolicy.outcomeOf`），所以这条声明在非平台签名的包上
+      只是一条永远不会兑现的声明，不改变任何行为。
+    -->
+    <uses-permission android:name="android.permission.BIND_APPWIDGET"
+                     tools:ignore="ProtectedPermissions" />
+
+    <uses-feature
+        android:name="android.hardware.bluetooth"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.location"
+        android:required="false" />
+
+    <application
+        android:name=".LauncherApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@style/Theme.Lykeke">
+
+        <activity
+            android:name=".desktop.LauncherActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="landscape"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:screenOrientation="landscape"
+            android:launchMode="singleTask" />
+
+        <receiver
+            android:name=".amap.AmapBroadcastReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="AUTONAVI_STANDARD_BROADCAST_SEND" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          静默安装的会话结果回调（早期迭代，API 21+）。
+          只有持有 INSTALL_PACKAGES（平台签名）时才会被用到；普通签名的包上
+          PackageInstaller 那条路根本走不到，这个接收器就一直是空的。
+          exported=false：回调由本应用自己的 PendingIntent 发起，不需要也不该让外部唤起。
+        -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.action.SILENT_INSTALL_STATUS" />
+            </intent-filter>
+        </receiver>
+
+        <receiver
+            android:name=".camera360.CarSignalReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lynkco.action.GEAR_CHANGED" />
+                <action android:name="com.geely.action.GEAR_CHANGED" />
+                <action android:name="com.ecarx.action.GEAR_CHANGED" />
+                <action android:name="com.ecarx.intent.action.GEAR" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          日夜模式：到点切换闹钟 + 开机重排。
+          到点 action 由本应用自己下发（显式 Intent），开机广播必须导出，
+          否则 Android 4.4 的静态注册收不到 BOOT_COMPLETED。
+        -->
+        <receiver
+            android:name=".daynight.DayNightReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.action.DAYNIGHT_SWITCH" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          定时任务：到点执行 + 开机重排（P7）。
+          到点 action 由本应用自己下发（显式 Intent，setPackage 限本包），
+          开机广播必须导出，否则 Android 4.4 的静态注册收不到 BOOT_COMPLETED。
+          三种任务类型（打开应用 / 开关热点 / 日夜切换）共用这一个接收器，
+          按 ScheduledTask.type 派发到 TaskExecutorRegistry。
+        -->
+        <receiver
+            android:name=".task.ScheduledTaskReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.action.TASK_FIRE" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          保活广播入口：周期自检 / 划掉任务后重启到点 / 开机恢复。
+          开机广播必须导出，否则 Android 4.4 的静态注册收不到 BOOT_COMPLETED；
+          自检与重启 action 由本应用自己下发的显式 Intent 触发，两者都只做幂等的
+          「确认常驻服务还在」，不读外部数据，导出不产生额外风险。
+        -->
+        <receiver
+            android:name=".keepalive.KeepAliveReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.action.KEEPALIVE_CHECK" />
+                <action android:name="com.lykeke.launcher.action.KEEPALIVE_RESTART" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          覆盖安装后重应用：MY_PACKAGE_REPLACED 由系统在「本包被替换」时下发，
+          必须静态声明才收得到。不需要任何权限；只转给 KeepAliveController 与
+          TaskScheduler 重跑一遍开机路径，静默执行、不弹提示。
+        -->
+        <receiver
+            android:name=".keepalive.PackageReplacedReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          开放服务：外部 App 用 sendBroadcast 调起悬浮球 / 桌面 / 抽屉 / 模式。
+          与 DayNightReceiver 同范式：exported 但不加 android:permission
+          （车机环境 App 少，加签名级权限会让方控改键、自动化脚本全部调不通）。
+          注意：不得把 BOOT_COMPLETED 挂到这里，开机逻辑归 DayNightReceiver /
+          ScheduledTaskReceiver / KeepAliveReceiver，混进来等于给开放服务开一条借道入口。
+        -->
+        <receiver
+            android:name=".desktop.OpenServiceReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.action.SHOW_FLOATBALL" />
+                <action android:name="com.lykeke.launcher.action.HIDE_FLOATBALL" />
+                <action android:name="com.lykeke.launcher.action.TOGGLE_FLOATBALL" />
+                <action android:name="com.lykeke.launcher.action.OPEN_DESKTOP" />
+                <action android:name="com.lykeke.launcher.action.OPEN_APP_DRAWER" />
+                <action android:name="com.lykeke.launcher.action.SWITCH_MODE" />
+                <action android:name="com.lykeke.launcher.action.OPEN_MUSIC" />
+            </intent-filter>
+        </receiver>
+
+        <service
+            android:name=".cover.CoverService"
+            android:exported="false" />
+        <!--
+          保活常驻服务：START_STICKY + 能力门支持时前台通知。
+          只由 KeepAliveController 通过应用内 Intent 启停，不导出。
+        -->
+        <service
+            android:name=".keepalive.KeepAliveService"
+            android:exported="false" />
+        <!--
+          方控码值抓取的无障碍服务（诊断用，只观察不拦截）。
+          用户必须自己在 系统设置 → 无障碍 里手动打开；App 拿不到这个权限。
+          exported=true 是必须的：系统要能绑定它。安全性由 android:permission 保证
+          ——BIND_ACCESSIBILITY_SERVICE 是 signature 级权限，别的 App 拿不到，
+          所以导出不产生额外风险（不要改成 exported=false，那样系统绑不上）。
+          这里刻意不加 <uses-permission>：该权限只出现在 service 上，语义是「允许谁绑我」。
+        -->
+        <service
+            android:name=".ui.KeyCaptureService"
+            android:exported="true"
+            android:label="@string/key_capture_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/key_capture_accessibility" />
+        </service>
+
+        <!--
+          悬浮球导航动作的无障碍服务（早期迭代：整站隐藏系统栏后，返回 / 回桌面 / 最近任务
+          只能由 performGlobalAction 提供，普通应用发不了系统级 BACK / HOME / RECENTS）。
+          用户必须自己在 系统设置 → 无障碍 里手动打开；App 拿不到这个权限。
+          exported=true 是必须的：系统要能绑定它。安全性由 android:permission 保证
+          ——BIND_ACCESSIBILITY_SERVICE 是 signature 级权限，别的 App 拿不到，
+          所以导出不产生额外风险（不要改成 exported=false，那样系统绑不上）。
+          这里同样刻意不加 <uses-permission>：该权限只出现在 service 上，语义是「允许谁绑我」。
+          能力面刻意与上面抓码服务不重叠：不抓按键、不读窗口内容，只执行三个全局动作。
+        -->
+        <service
+            android:name=".floatball.GlobalActionService"
+            android:exported="true"
+            android:label="@string/global_action_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/global_action_accessibility" />
+        </service>
+
+        <!-- 局域网传输：入站 HTTP 服务器，只在应用内启停，不导出 -->
+        <service
+            android:name=".lan.LanTransferService"
+            android:exported="false" />
+        <service
+            android:name=".floatball.FloatBallService"
+            android:exported="false" />
+        <!--
+          导航悬浮小窗：画中画 API 24+ 在 API 19 不可用，统一降级为 WindowManager 浮窗。
+          只在导航开始时由桌面拉起，导航结束自杀；API 23+ 复用上面已声明的
+          SYSTEM_ALERT_WINDOW 权限，未授权时记日志自杀不加窗。
+        -->
+        <service
+            android:name=".pip.FloatWindowService"
+            android:exported="false" />
+
+        <!--
+          悬浮 Dock 栏（早期迭代）：盖在别的应用上的独立悬浮窗，用户开关默认关。
+          只在用户打开开关时由设置页 / 桌面拉起，关掉即停；不是前台服务，
+          不加常驻通知（车机熄火即断电，常驻通知只会碍事）。
+          复用上面已声明的 SYSTEM_ALERT_WINDOW 权限，未授权时记日志自杀不加窗。
+        -->
+        <service
+            android:name=".dockoverlay.DockOverlayService"
+            android:exported="false" />
+
+        <!--
+          飞屏（早期迭代 A 组）：副屏 Presentation，把导航信息投到连接的副屏上。
+          用户开关默认关；无副屏时静默等待，不报错不崩。
+          Presentation 在系统分配的次级 Display 上显示，不走 WindowManager overlay 路径，
+          因此不需要 SYSTEM_ALERT_WINDOW 权限。
+        -->
+        <service
+            android:name=".pip.FlyScreenService"
+            android:exported="false" />
+
+        <!--
+          监听音乐通知。必须 exported=false：这是系统持有的权限，
+          导出给别的 App 会绕过通知访问控制。
+        -->
+        <service
+            android:name=".music.PlayingListener"
+            android:exported="false"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!--
+          应用自更新（P12）：API 24 起跨应用共享文件必须用 content:// URI。
+          本 Provider 只把「应用缓存目录下的 update/ 子目录」开放给系统安装器
+          （见 res/xml/file_paths.xml），其余路径一概不对外，且不导出。
+          API 19~23 走 file:// URI（Uri.fromFile），由
+          CapabilityGate.FEATURE_FILE_PROVIDER 判定后分派。
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <!--
+          全局方控的媒体键通道（早期迭代）。
+          只在用户打开「全局方控」开关后才真正消费按键（开关默认关，策略见
+          keys/GlobalKeyPolicy）。priority=1000 让它先于播放器拿到有序广播。
+
+          为什么不需要 <uses-permission>：ACTION_MEDIA_BUTTON 是系统与播放器都能发的普通广播，
+          没有可申请的权限位；风险面靠三条铁律压住——
+          ①只接管「被改派给本应用动作」的键（不动作 / 上一曲 / 下一曲一律透传）；
+          ②返回 / 主页 / 菜单 / 方向键 / 确认键永不消费；
+          ③本应用自己发的广播（MediaKeys 带 EXTRA_FROM_LAUNCHER 标记）绝不处理。
+
+          exported=true 是必须的：系统音频服务发的是隐式广播，不导出收不到。
+          本接收器不做任何启动初始化，只在按键时读一次开关（派单 §3.7）。
+        -->
+        <receiver
+            android:name=".keys.GlobalKeyReceiver"
+            android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          早期迭代 #2：厂商原生方控媒体键通道。
+
+          为什么要单开一个接收器：车机上除标准 MEDIA_BUTTON 之外，还有一条厂商私有广播
+          把方控按键直接投给应用，action 与载荷都与标准那条不同（它不遵守 EXTRA_KEY_EVENT
+          约定，而是一个整数 extra）。action 值是从厂商方控接收器的 manifest 与方法体里
+          实读出来的接口事实（已存档的接口实读记录 §4），
+          不是猜的；本接收器与它共用同一份判定（keys/GlobalKeyRouter），不另立规则。
+
+          priority 不写 1000：这条通道是厂商定向投递（显式 setPackage），
+          不是「排到别人前面」的竞争关系，声明系统档位属于越界声明
+          （口径同 GlobalKeyReceiver 注释里那段早期迭代 #102 的说明）。
+        -->
+        <receiver
+            android:name=".keys.VendorMediaKeyReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="hozon.intent.action.SWC_MEDIA_KEY" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+          早期迭代：820A ECARX 方控广播通道（五条，一个接收器全收）。
+
+          为什么要再接一条：上一支 VendorMediaKeyReceiver 接的是 hozon 那条
+          （另一家 OEM）。820A 车机上的方控按键走的是 ECARX 自己的有序广播，
+          action 与载荷都与标准 MEDIA_BUTTON 不同（不是 KeyEvent，而是两个整数 extra：
+          键码 + 事件类型）。不接这条，820A 上按方控键一个都收不到。
+
+          action / extra / 键码常量全部在 keys/EcarxKeyProtocol 里（协议标识，
+          逐字一致才能收到；820A 原厂桌面增强工程实读，B 类只取接口参数）。
+          本接收器与标准通道、厂商通道共用同一个判定入口 GlobalKeyRouter，不另立规则。
+
+          不写 priority：这几条是系统定向投递，不是「排到别人前面」的竞争关系，
+          声明系统档位属于越界声明（口径同 GlobalKeyReceiver 那段早期迭代 #102 的说明）。
+        -->
+        <receiver
+            android:name=".keys.EcarxKeyReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="ecarx.intent.action.ECARX_KEY_RVOICEASSIST_EVENT" />
+                <action android:name="ecarx.intent.action.ECARX_KEY_CUSTOM_EVENT" />
+                <action android:name="ecarx.intent.action.ECARX_KEY_RSRC_EVENT" />
+                <action android:name="ecarx.intent.action.ECARX_KEY_RCALL_EVENT" />
+                <action android:name="ecarx.intent.action.ECARX_KEY_RMULTIFUNCTION_EVENT" />
+            </intent-filter>
+        </receiver>
+
+    </application>
+
+</manifest>

@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  座椅与舒适面板布局（早期迭代）。
+
+  两件事：加热通风记忆三槽（3 组「存入 / 调出」）、自动调温开关（实验性）。
+  两者都依赖各自的车辆信号：拿不到就置灰，并在底部说明里写清是哪一项、为什么。
+
+  无滚动容器：内容固定，一屏放得下。
+
+  原来这里写死 `@color/card`（不透明深板）——这一段是**空调面板里的子视图**，
+  面板自己已经铺了「规范底 + 玻璃三层」（`climate/ClimatePanelView`），
+  子视图再铺一块不透明纯色，就是「面板的玻璃被一块深板整个盖住」，
+  读作旧的黑白底色板。子视图的底由**宿主**铺，本布局不写。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/hvac_panel_padding"
+    android:paddingRight="@dimen/hvac_panel_padding"
+    android:paddingTop="@dimen/hvac_panel_padding"
+    android:paddingBottom="@dimen/hvac_panel_padding">
+
+    <TextView
+        android:id="@+id/tvExtrasTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:text="@string/hvac_extras_title"
+        android:textColor="@color/fg"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSeatMemoryTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_section"
+        android:text="@string/hvac_seat_memory_title"
+        android:textColor="@color/fg_secondary"
+        android:textSize="16sp" />
+
+    <TextView
+        android:id="@+id/tvSeatMemoryReason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:textColor="@color/muted_fg"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/llSeatSlot0"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSeatSlot0Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnSeatSlot0Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/llSeatSlot1"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSeatSlot1Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnSeatSlot1Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/llSeatSlot2"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnSeatSlot2Save"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+
+        <Button
+            android:id="@+id/btnSeatSlot2Recall"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/hvac_gap_tight"
+            android:layout_weight="1"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvAutoTempTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_section"
+        android:text="@string/hvac_auto_temp_experimental"
+        android:textColor="@color/fg_secondary"
+        android:textSize="16sp" />
+
+    <Button
+        android:id="@+id/btnAutoTemp"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight" />
+
+    <TextView
+        android:id="@+id/tvExtrasHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

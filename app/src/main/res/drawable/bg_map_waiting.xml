@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  地图模式居中等待提示的底板（早期迭代 V-2）：与卡片同一套玻璃档 + 20dp 大圆角，
+  让「等待高德车机版联动」浮在路网上仍读得清，不靠加深色遮罩压暗整张底图。
+  原先用 90% 的 card_bg_light_alpha + 1.5dp 深描边，看起来是一块不透明的白板；
+  改 85% 玻璃底 + 1dp 内发光后，底图的路网能透出来一点，与卡片是同一个语言。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

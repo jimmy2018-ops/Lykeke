@@ -1,0 +1,355 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  特权功能面板（早期迭代）。
+
+  这一页把「需要权限 / 厂商能力」的五件事放一处统一交代：
+  ① 增强导航栏（#45）——返回 / 回桌面 / 最近任务 / 息屏，走无障碍全局动作；
+  ② 按包名隐藏 Dock（#39，能做的那半）；
+  ③ 状态栏隐藏位（#39，做不到的那半，置灰 + 写原因）；
+  ④ 转向盘键（#101）——默认只拉起导航，强制停止别的应用是可选档、默认关、写风险；
+  ⑤ 窗口层级（#153）——本应用窗口置顶 / 隐藏 / 透明度能做，批量改系统窗口做不到。
+
+  版式照 page_home_guide.xml 的范式：标题行 + 可滚区（按功能分段）+ 常驻状态行 + 按键提示。
+  全部经 PageOverlay 弹层承载，不新增 Activity、不新增组件、不新增权限。
+
+  无触摸屏：每一个可操作的项都是可聚焦按钮，方向键逐项走、确认键执行。
+  配色一律取既有令牌（fg / muted_fg / warn），零新增色值；文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/privileged_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/privileged_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_privileged_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/privileged_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- ========== ① 增强导航栏（#45） ========== -->
+            <LinearLayout
+                android:id="@+id/privileged_section_nav"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/privileged_nav_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_privileged_nav_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
+
+                <!-- 四个动作各一个按钮：能用就点，不能用就置灰并退出焦点链 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_privileged_nav_back"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_nav_back" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_nav_home"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_nav_home" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_nav_recents"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_nav_recents" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_nav_off"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_nav_display_off" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_privileged_nav_reason"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/privileged_nav_system_bar"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btn_privileged_nav_grant"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/privileged_nav_grant" />
+            </LinearLayout>
+
+            <!-- ========== ② 按包名隐藏 Dock（#39 能做的那半） ========== -->
+            <LinearLayout
+                android:id="@+id/privileged_section_dock"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/privileged_dock_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_privileged_dock_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_privileged_dock_open"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/privileged_dock_open" />
+            </LinearLayout>
+
+            <!-- ========== ③ 状态栏隐藏位（#39 做不到的那半） ========== -->
+            <LinearLayout
+                android:id="@+id/privileged_section_statusbar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/privileged_statusbar_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_privileged_statusbar_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_privileged_statusbar_toggle"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/privileged_statusbar_toggle" />
+            </LinearLayout>
+
+            <!-- ========== ④ 转向盘键（#101） ========== -->
+            <LinearLayout
+                android:id="@+id/privileged_section_steering"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/privileged_steering_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_privileged_steering_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
+
+                <!-- 风险说明：开关旁边必须就近、常驻、用 warn 色，删不掉 -->
+                <TextView
+                    android:id="@+id/tv_privileged_steering_risk"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:text="@string/privileged_steering_risk"
+                    android:textColor="@color/warn"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/btn_privileged_steering_toggle"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/privileged_steering_off" />
+            </LinearLayout>
+
+            <!-- ========== ⑤ 窗口层级（#153） ========== -->
+            <LinearLayout
+                android:id="@+id/privileged_section_window"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/privileged_window_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_privileged_window_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_privileged_window_alpha_down"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_window_alpha_down" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_window_alpha_up"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_window_alpha_up" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_window_hide"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_window_hide" />
+
+                    <Button
+                        android:id="@+id/btn_privileged_window_raise"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/privileged_window_raise" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_privileged_window_probe"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 按键提示：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_privileged_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/privileged_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

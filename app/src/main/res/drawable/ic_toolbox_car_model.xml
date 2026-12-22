@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  工具箱磁贴图标 · **ic_toolbox_car_model**（早期迭代 P1-④ 改成线性描边 + 墨色）。
+
+  **改前**：实心彩色（focus_border 蓝 + accent_cyan）——与 §8.6「图标 40dp **线性**」、
+  §1.4「全站仅剩状态四色与冷暖色」都不符。
+
+  **改后**：线性描边，线宽 = 边长 × 0.10 = 40 × 0.10 = **4dp**，
+  端点与拐角 ROUND（§5）；描边色由运行期按日夜档刷成**墨色**
+  （`ui/ToolboxTileView#setSoftGlassLook` → `SoftGlassScheme.ROLE_TEXT_PRIMARY`：
+  日间纯黑 / 夜间纯白），与同一块磁贴上的标题文字同一条色链。
+  资源里的颜色只是**占位**，被 `setColorFilter` 整体盖掉。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+
+    <!-- 车身 -->
+    <path
+        android:pathData="M12,22h16a2,2 0 0,1 2,2v6a2,2 0 0,1 -2,2h-16a2,2 0 0,1 -2,-2v-6a2,2 0 0,1 2,-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 车顶 -->
+    <path
+        android:pathData="M15,14h10a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2h-10a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 左轮 -->
+    <path
+        android:pathData="M12,33h4a1,1 0 0,1 0,4h-4a1,1 0 0,1 0,-4z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 右轮 -->
+    <path
+        android:pathData="M24,33h4a1,1 0 0,1 0,4h-4a1,1 0 0,1 0,-4z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 定位针 -->
+    <path
+        android:pathData="M20,3a5,5 0 0,1 5,5c0,3.4 -3.4,6.6 -5,8c-1.6,-1.4 -5,-4.6 -5,-8a5,5 0 0,1 5,-5z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

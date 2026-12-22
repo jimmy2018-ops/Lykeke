@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「测试连接」结果状态行 · **成功点**（早期迭代，界面规范.md §8.14.8）。
+
+  4dp 小圆点，色值走 sg_status_ok（状态四色里的「正常」那一支，两档同值、
+  不分档——它是**功能色**，表达「这一项是什么状态」，不是主题装饰）。
+
+  直径不在这里写死：由代码按 4dp 设 LayoutParams（尺寸要跟着密度换算，
+  drawable 里写死 dp 会在非 1x 密度下变形）。圆角取半径的一半 = 正圆。
+
+  配色零新增：只用既有的 @color/sg_status_ok。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/sg_status_ok" />
+</shape>

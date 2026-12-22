@@ -1,0 +1,5 @@
+# 本目录只保留基线清单，其余过程工具只留本地：
+*
+!/.gitignore
+!/baseline/
+!/baseline/**

@@ -1,0 +1,450 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  氛围灯页（早期迭代，界面规范.md §18 方向 B · 左索引右详情 · PageOverlay 方角满屏）。
+  整页玻璃由 PageGlassBinder 统一铺设；
+  外边距 music_page_inset_h / music_page_inset_v 写在内容层，防止 setBackground 抹掉 padding。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_ambient_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 内容层：带页面安全留白 -->
+    <LinearLayout
+        android:id="@+id/ambient_content_wrapper"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+        <!-- 顶栏：标题 + 通道短徽章 + [刷新] [返回] -->
+        <LinearLayout
+            android:id="@+id/ambient_top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="@dimen/card_spacing">
+
+            <TextView
+                android:id="@+id/tv_ambient_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/ambient_page_title"
+                android:textColor="@color/sg_text_primary_day"
+                android:textSize="@dimen/text_card_title"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/ambient_channel_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/card_spacing"
+                android:layout_marginLeft="@dimen/card_spacing"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingLeft="@dimen/card_spacing"
+                android:paddingRight="@dimen/card_spacing"
+                android:paddingTop="4dp"
+                android:paddingBottom="4dp">
+
+                <View
+                    android:id="@+id/v_ambient_channel_dot"
+                    android:layout_width="@dimen/status_dot_size"
+                    android:layout_height="@dimen/status_dot_size"
+                    android:layout_marginEnd="6dp"
+                    android:layout_marginRight="6dp" />
+
+                <TextView
+                    android:id="@+id/tv_ambient_channel_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:text="@string/ambient_channel_pending"
+                    android:textColor="@color/sg_text_secondary_day"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <Button
+                android:id="@+id/btn_ambient_refresh"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/page_row_height"
+                android:minWidth="@dimen/page_row_height"
+                android:minHeight="@dimen/page_row_height"
+                android:layout_marginEnd="@dimen/card_spacing"
+                android:layout_marginRight="@dimen/card_spacing"
+                android:paddingLeft="@dimen/card_padding"
+                android:paddingRight="@dimen/card_padding"
+                android:text="@string/ambient_action_refresh"
+                android:textSize="@dimen/text_card_body" />
+
+            <Button
+                android:id="@+id/btn_ambient_close"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/page_row_height"
+                android:minWidth="@dimen/page_row_height"
+                android:minHeight="@dimen/page_row_height"
+                android:paddingLeft="@dimen/card_padding"
+                android:paddingRight="@dimen/card_padding"
+                android:text="@string/ambient_action_back"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+
+        <!-- 主体双栏：左 34% 索引轨（minWidth 180dp） + 24dp 栏间沟 + 右 66% 详情工作区 -->
+        <com.lykeke.launcher.ui.AmbientLightLayout
+            android:id="@+id/ambient_split_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <!-- 左栏索引轨（34%） -->
+            <ScrollView
+                android:id="@+id/ambient_left_rail_scroll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="34"
+                android:minWidth="180dp"
+                android:scrollbarStyle="outsideOverlay">
+
+                <LinearLayout
+                    android:id="@+id/ambient_index_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <!-- 索引项 1：全局总控 -->
+                    <LinearLayout
+                        android:id="@+id/ambient_nav_master"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:minHeight="@dimen/page_row_height"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:paddingTop="@dimen/card_spacing"
+                        android:paddingBottom="@dimen/card_spacing">
+
+                        <View
+                            android:id="@+id/v_ambient_bar_master"
+                            android:layout_width="@dimen/music_nav_bar_width"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="@dimen/card_spacing"
+                            android:layout_marginRight="@dimen/card_spacing" />
+
+                        <View
+                            android:id="@+id/v_ambient_dot_master"
+                            android:layout_width="@dimen/status_dot_size"
+                            android:layout_height="@dimen/status_dot_size"
+                            android:layout_marginEnd="6dp"
+                            android:layout_marginRight="6dp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tv_ambient_nav_master_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:singleLine="true"
+                            android:text="@string/ambient_item_master"
+                            android:textColor="@color/sg_text_primary_day"
+                            android:textSize="@dimen/text_card_body" />
+
+                        <TextView
+                            android:id="@+id/tv_ambient_badge_master"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginLeft="6dp"
+                            android:singleLine="true"
+                            android:text="@string/ambient_state_unavailable"
+                            android:textColor="@color/sg_text_muted_day"
+                            android:textSize="@dimen/text_card_body" />
+                    </LinearLayout>
+
+                    <!-- 索引项 2：音乐同步 -->
+                    <LinearLayout
+                        android:id="@+id/ambient_nav_music_sync"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:minHeight="@dimen/page_row_height"
+                        android:layout_marginTop="@dimen/page_row_gap"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:paddingTop="@dimen/card_spacing"
+                        android:paddingBottom="@dimen/card_spacing">
+
+                        <View
+                            android:id="@+id/v_ambient_bar_music_sync"
+                            android:layout_width="@dimen/music_nav_bar_width"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="@dimen/card_spacing"
+                            android:layout_marginRight="@dimen/card_spacing" />
+
+                        <View
+                            android:id="@+id/v_ambient_dot_music_sync"
+                            android:layout_width="@dimen/status_dot_size"
+                            android:layout_height="@dimen/status_dot_size"
+                            android:layout_marginEnd="6dp"
+                            android:layout_marginRight="6dp"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tv_ambient_nav_music_title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:singleLine="true"
+                            android:text="@string/ambient_item_music_sync"
+                            android:textColor="@color/sg_text_primary_day"
+                            android:textSize="@dimen/text_card_body" />
+
+                        <TextView
+                            android:id="@+id/tv_ambient_badge_music_sync"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_marginLeft="6dp"
+                            android:singleLine="true"
+                            android:text="@string/ambient_state_unverified"
+                            android:textColor="@color/sg_text_muted_day"
+                            android:textSize="@dimen/text_card_body" />
+                    </LinearLayout>
+
+                    <!-- 分区段落标题（不可交互） -->
+                    <TextView
+                        android:id="@+id/tv_ambient_zones_header"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:clickable="false"
+                        android:focusable="false"
+                        android:paddingLeft="@dimen/card_padding"
+                        android:paddingRight="@dimen/card_padding"
+                        android:paddingTop="@dimen/card_padding"
+                        android:paddingBottom="@dimen/card_spacing"
+                        android:text="@string/ambient_section_zones"
+                        android:textColor="@color/sg_text_muted_day"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <!-- 分区空态（不可点击、不占位切页）与动态已验证分区容器 -->
+                    <LinearLayout
+                        android:id="@+id/ambient_zones_container"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_ambient_zones_empty"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clickable="false"
+                            android:focusable="false"
+                            android:paddingLeft="@dimen/card_padding"
+                            android:paddingRight="@dimen/card_padding"
+                            android:paddingTop="4dp"
+                            android:paddingBottom="4dp"
+                            android:text="@string/ambient_zones_empty"
+                            android:textColor="@color/sg_text_muted_day"
+                            android:textSize="@dimen/text_card_body" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- 栏间沟 24dp -->
+            <View
+                android:layout_width="@dimen/music_page_column_gap"
+                android:layout_height="match_parent" />
+
+            <!-- 右栏详情工作区（66% · MAIN 玻璃卡） -->
+            <LinearLayout
+                android:id="@+id/ambient_right_workbench"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="66"
+                android:orientation="vertical"
+                android:padding="@dimen/card_padding">
+
+                <ScrollView
+                    android:id="@+id/ambient_right_scroll"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scrollbarStyle="outsideOverlay">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tv_ambient_detail_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/ambient_item_master"
+                            android:textColor="@color/sg_text_primary_day"
+                            android:textSize="@dimen/text_card_title"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:id="@+id/v_ambient_detail_divider"
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="@dimen/card_spacing"
+                            android:layout_marginBottom="@dimen/card_padding"
+                            android:background="@color/sg_divider_day" />
+
+                        <!-- 主操作控件（Pending 下恒为禁用、不可点击、不可聚焦、alpha=0.45） -->
+                        <Button
+                            android:id="@+id/btn_ambient_detail_action"
+                            style="@style/Button.Small"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/page_row_height"
+                            android:minHeight="@dimen/page_row_height"
+                            android:layout_marginBottom="@dimen/card_padding"
+                            android:paddingLeft="@dimen/card_padding"
+                            android:paddingRight="@dimen/card_padding"
+                            android:clickable="false"
+                            android:enabled="false"
+                            android:focusable="false"
+                            android:longClickable="false"
+                            android:text="@string/ambient_ctrl_master_unavailable"
+                            android:textSize="@dimen/text_card_body" />
+
+                        <!-- 车端观测 / 偏好意图 双栏（≥360dp 并排，<360dp 上下堆叠） -->
+                        <LinearLayout
+                            android:id="@+id/ambient_cards_row"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:id="@+id/ambient_card_observed"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_obs_header"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:paddingBottom="@dimen/card_spacing"
+                                    android:text="@string/ambient_card_observed_title"
+                                    android:textColor="@color/sg_text_primary_day"
+                                    android:textSize="@dimen/text_card_body"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_obs_master"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:paddingBottom="4dp"
+                                    android:textColor="@color/sg_text_secondary_day"
+                                    android:textSize="@dimen/text_card_body" />
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_obs_color"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/sg_text_secondary_day"
+                                    android:textSize="@dimen/text_card_body" />
+                            </LinearLayout>
+
+                            <View
+                                android:id="@+id/v_ambient_cards_gap"
+                                android:layout_width="@dimen/card_spacing"
+                                android:layout_height="1dp" />
+
+                            <LinearLayout
+                                android:id="@+id/ambient_card_prefs"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:padding="@dimen/card_padding">
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_pref_header"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:paddingBottom="@dimen/card_spacing"
+                                    android:text="@string/ambient_card_prefs_title"
+                                    android:textColor="@color/sg_text_primary_day"
+                                    android:textSize="@dimen/text_card_body"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_pref_master"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:paddingBottom="4dp"
+                                    android:textColor="@color/sg_text_secondary_day"
+                                    android:textSize="@dimen/text_card_body" />
+
+                                <TextView
+                                    android:id="@+id/tv_ambient_pref_detail"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textColor="@color/sg_text_secondary_day"
+                                    android:textSize="@dimen/text_card_body" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+        </com.lykeke.launcher.ui.AmbientLightLayout>
+    </LinearLayout>
+
+    <!-- 底部状态与回执带（NAV 玻璃条 · ≥48dp 高，整条不可聚焦/不可点击） -->
+    <LinearLayout
+        android:id="@+id/ambient_bottom_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/page_row_height"
+        android:clickable="false"
+        android:focusable="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/card_spacing"
+        android:paddingBottom="@dimen/card_spacing">
+
+        <View
+            android:id="@+id/v_ambient_bottom_dot"
+            android:layout_width="@dimen/status_dot_size"
+            android:layout_height="@dimen/status_dot_size"
+            android:layout_marginEnd="@dimen/card_spacing"
+            android:layout_marginRight="@dimen/card_spacing" />
+
+        <TextView
+            android:id="@+id/tv_ambient_bottom_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:singleLine="true"
+            android:text="@string/ambient_channel_pending"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  日间玻璃卡常态（早期迭代 P1，派单 §3.1 玻璃三层结构）：底 + 顶高光 + 1dp 内发光边。
+  ① 底：glass_fill_day #D9FFFFFF（85%），压在壁纸上能透出壁纸色；85% 是 §3 红线，不许再往下透；
+  ② 顶高光：自顶部向下的极淡白渐变（glass_sheen + glass_sheen_alpha 6%），到卡片中部即归零，
+     肉眼可见范围就是顶部那三成——模拟玻璃受光，不糊住下半部分的文字；
+  ③ 边：1dp 内发光（glass_edge 白 10%），取代原先 1.5dp 的青色硬描边。
+  青色 card_border_glow_night 已从卡片常态彻底撤除，只在夜间焦点态出现（见 bg_card_night_focused）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

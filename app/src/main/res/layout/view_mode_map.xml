@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  地图模式视图：自绘地图底 + 顶部导航条磁贴（高德）。
+  根节点不带 android:background；底图由内层 MapBackdropView 自绘铺满。
+  底图是可辨识的街区路网（浅色底 + 街区块面 + 主干道），不是等距灰格子占位。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <com.lykeke.launcher.desktop.MapBackdropView
+        android:id="@+id/map_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 底图居中提示：高德未联动时给一句明确的等待语，避免「看起来像加载失败」 -->
+    <LinearLayout
+        android:id="@+id/ll_map_waiting"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@drawable/bg_map_waiting"
+        android:paddingLeft="28dp"
+        android:paddingRight="28dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/tv_map_waiting_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/map_waiting_title"
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_card_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_map_waiting_hint"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="@string/map_waiting_hint"
+            android:textColor="@color/text_secondary_light"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:paddingStart="@dimen/mode_map_padding"
+        android:paddingTop="@dimen/mode_map_padding"
+        android:paddingEnd="@dimen/mode_map_padding">
+
+        <com.lykeke.launcher.desktop.AmapGuideCardView
+            android:id="@+id/card_amap_map"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
+</FrameLayout>

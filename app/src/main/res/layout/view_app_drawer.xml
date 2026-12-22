@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  早期迭代：**布局根不再写 android:background**。
+
+  原来写的是 `@drawable/bg_drawer_panel`（95% 恒深实色硬玻璃），
+  它会把 `AppDrawerView#setDayNightMode` 铺上去的
+  「不透明规范底 + 玻璃三层」整个盖住——底换不换档都看不出来。
+  界面规范.md §12B.2 第 2 条明写「布局根不许写 android:background」。
+
+  底改由 `AppDrawerView#setDayNightMode` 铺（按档，日/夜各一支）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="16dp">
+
+    <!-- 抽屉顶部标题与返回桌面大按钮 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingBottom="4dp"
+        android:paddingRight="@dimen/drawer_top_row_right_inset">
+        <!--
+          **右侧留 56dp（drawer_top_row_right_inset）**：桌面右上角那颗自绘返回箭头
+          （view_back_button，48dp 见方 + 12dp 边距）固定占住 x=1220..1268。
+          改前这枚「返回桌面」按钮的右沿在 x=1264，**两个节点 bounds 相交 44×40px**——
+          「返回」两个字被那颗白色圆箭头盖掉一半（早期迭代两次实拍同款）。
+
+          让开之后按钮右沿落在 x=1208，与箭头左沿 x=1220 之间留 **12px 间隙**，
+          两个节点再不相交（验收判据：uiautomator dump 里两个 bounds 不相交）。
+
+          **为什么不让箭头让路**：抽屉自己就有「返回桌面」这枚按钮，
+          再把全局返回箭头挪走或藏掉，等于让同一个出口在抽屉里只剩一个，
+          而抽屉之外的浮层（快捷菜单 / 全屏页 / 内嵌壳）仍要靠那颗箭头。
+          让位的是**页内那一枚**，不是全站那颗。
+        -->
+
+        <!-- 左侧标题与数量徽章 -->
+        <TextView
+            android:id="@+id/tv_drawer_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="全部应用"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/text_card_title"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_app_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:background="@drawable/bg_badge_capsule"
+            android:paddingLeft="10dp"
+            android:paddingTop="3dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="3dp"
+            android:text="0 款应用"
+            android:textColor="@color/accent_blue_day"
+            android:textSize="@dimen/text_card_body"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- 右侧：返回桌面 / 关闭大触控按钮 -->
+        <LinearLayout
+            android:id="@+id/btn_drawer_close"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/bg_music_btn_selector"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_drawer_close"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="6dp"
+                android:text="返回桌面"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/text_card_body"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <View
+        android:id="@+id/drawer_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="6dp" />
+
+    <!--
+      搜索栏（BUG-14）：抽屉原始设计缺少搜索入口，车机上装了很多应用时用户只能逐格扫视，
+      加一行过滤输入框让用户按名字直达。
+      不用 SearchView：SearchView API 11+ 存在（本工程支持 API 19），但它自带展开动画、
+      麦克风图标、取消按钮，在车机 48dp 高的这一行里显示效果过于复杂；
+      原生 EditText + TextWatcher 在老 API 上更可控、更稳。
+      背景复用 @drawable/input（工具箱输入框同一份），不新增资产。
+    -->
+    <EditText
+        android:id="@+id/et_drawer_search"
+        android:layout_width="match_parent"
+        android:layout_height="40dp"
+        android:layout_marginBottom="8dp"
+        android:hint="@string/drawer_search_hint"
+        android:inputType="text"
+        android:imeOptions="actionSearch"
+        android:maxLines="1"
+        android:textSize="@dimen/text_card_body"
+        android:textColor="@color/fg"
+        android:textColorHint="@color/text_secondary_light"
+        android:background="@drawable/input"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:focusable="true"
+        android:focusableInTouchMode="true" />
+
+    <!-- 加载 / 空态提示：列表还没到时给一句「正在加载」，别让用户对着一片空白猜 -->
+    <TextView
+        android:id="@+id/tv_drawer_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:gravity="center"
+        android:text="@string/drawer_loading"
+        android:textColor="@color/text_secondary_light"
+        android:textSize="@dimen/text_card_body"
+        android:visibility="gone" />
+
+    <!-- 高质感大图标应用网格 (横屏 6 列)：
+         早期迭代 B 由 match_parent 改 0dp+weight=1，底部让出一格给一次性提示条
+         （fl_drawer_hint_host），提示不出场时网格吃满余量，视觉无差 -->
+    <GridView
+        android:id="@+id/gv_apps"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:numColumns="6"
+        android:verticalSpacing="16dp"
+        android:horizontalSpacing="12dp"
+        android:stretchMode="columnWidth"
+        android:gravity="center"
+        android:clipToPadding="false" />
+
+         由 AppDrawerHost 判定显隐与落盘，常态空 -->
+    <FrameLayout
+        android:id="@+id/fl_drawer_hint_host"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+
+</LinearLayout>

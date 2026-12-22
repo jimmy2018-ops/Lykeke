@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮 Dock 收起态的那条细横条（早期迭代，本项目自绘）。
+
+  **为什么是两层而不是一层纯色**：这条横条会落在任意应用之上——
+  白色网页、深色导航、浅灰设置页都有。单层浅色（白 60%）在白色网页上等于看不见
+  （API 19 模拟器实测：浏览器白底上整条横条消失）；单层深色在深色导航上同样是消失。
+  因此统一做成「深色外壳 + 内层浅色棒」：外壳与内层明度差足够大，
+  **任何一种底色上都至少有一层可见**，这也是工程既有 `app_icon_plate_*`
+  「图标一律衬浅色板」同一思路的横条版。
+
+  两层配色全部复用既有令牌，不新增色值：
+    外壳 @color/overlay_scrim（#CC05080E，工程既有的深色遮罩档）
+    内层 @color/dock_icon_primary（#EBFFFFFF，Dock 主图标档）
+  外壳圆角取高度一半（胶囊），内层再内缩 1dp 让外壳露出来。
+
+  API 19 口径：layer-list 与 shape 的 <corners> 全档可用，不用任何新属性。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/overlay_scrim" />
+            <corners android:radius="3dp" />
+        </shape>
+    </item>
+    <item
+        android:left="3dp"
+        android:right="3dp"
+        android:top="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/dock_icon_primary" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+</layer-list>

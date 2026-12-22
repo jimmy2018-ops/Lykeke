@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **选中的片（类型三选一 / 认证方式二选一）** · 日间档（早期迭代）。
+
+  **为什么是一个选择器而不是一张死图**：本工程的口径是「焦点落到哪一片就选中哪一片」
+  （§8.14.7），于是「选中」与「获焦」是**两件独立的事**：
+    · 选中但没获焦 → 强调底（sg_accent_soft_day，黑 12%），**没有焦点环**；
+    · 选中且获焦   → 强调底 **+ 2dp 墨色焦点环 + 环外 2dp 反向亮带**（§6.1）。
+
+  若把焦点环直接画进「选中底」里，两排片（类型 + 认证方式）会**同时**带着焦点环——
+  画面上出现三个「像焦点的地方」，用户分不出焦点到底在哪一格。
+  所以焦点环只由平台的 state_focused 推给背景，本类不手动 setState
+  （与既有 bg_music_library_row_day 同一口径）。
+
+  层次（自外向内）：
+    ① 反向亮带（sg_focus_halo_day = 白 20%）——垫在墨环**之外**
+    ② 2dp 墨色焦点环（sg_focus_ring_day = 纯黑）
+    ③ 强调底（sg_accent_soft_day = 黑 12%）——「当前项」信号
+    ④ 1dp 发丝边（sg_nav_edge_day = 黑 12%）
+    ⑤ 顶高光（sg_glass_sheen_day = 白 6%，极弱）
+
+  的反向底几乎透不出来，焦点态只剩一条 4px 的线，实测对卡内壁只有 2.51:1，
+  低于 3:1 的硬指标。
+
+  配色全部走 sg_* 双档令牌，**零新增色值**。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_sources_selected_focus_day" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_sources_selected_focus_day" />
+    <item android:drawable="@drawable/bg_music_library_selected_day" />
+</selector>

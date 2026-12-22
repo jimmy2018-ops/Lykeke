@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · 分类片 / 行底 · 选择器 · **夜间档**（早期迭代）。
+
+  常态 → bg_music_library_chip_night（近透明三层）
+  聚焦 / 按下 → bg_music_library_focus_night（近透明三层 + 2dp 焦点框 + 环外反向暗带）
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:drawable="@drawable/bg_music_library_chip_night" />
+</selector>

@@ -1,0 +1,670 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐全屏页（page_music）——**左右分栏**（早期迭代，界面规范.md §8.9）。
+
+  用户早期迭代的原话：「音乐界面怎么那么难看，版面设计不是左右设计的吗？」
+  旧版式是竖排（封面在上 / 歌词在中 / 控制在下的竖排），于是同时出了四个毛病：
+    ① 左边的文字被切（布局根的 20dp padding 被 `setBackground` 抹掉，内容顶到屏边）；
+    ② 中间一大片空白（封面 150dp 之上，封面到歌词之间什么也没有）；
+    ③ 一排等距圆点（那排「圆点」其实是 music/MusicWaveView 画的 24 根伪波形竖条）；
+    ④ 上下堆叠，不是左右。
+
+  **新骨架**（左栏约 40% / 右栏约 60%）：
+
+      ┌──────────────────────┬──────────────────────────────┐
+      │      黑胶封面         │   歌词上一行                  │
+      │   （会转，居中）       │   歌词当前行（加重，居中）      │
+      │      曲名（大字）      │   歌词下一行                  │
+      │   歌手（次字，居中）    │   （歌词为空时这里是一句人话）  │
+      │   进度条 + 时刻        │                              │
+      │    ◀◀    ▶    ▶▶     │                              │
+      └──────────────────────┴──────────────────────────────┘
+        左栏（约 40%）            右栏（约 60%）
+
+  **页边距写在「内容层」（ll_music_page_content）上，不写在布局根上。**
+  理由与「添加来源」页（早期迭代）完全一样：`View.setBackground(drawable)` 会把
+  **该视图自己的 padding 重置成 drawable 的 padding**（本项目的玻璃底 padding 为 0），
+  而本页的玻璃底要铺在**页根与布局根两层**上——写在布局根上的 padding 铺玻璃那一刻就没了，
+  于是画面上文字仍然贴屏边（实测：「还没有歌」的「还」字左半被切）。
+  布局根只当玻璃载体（不缩进），真正带 padding 的是它里面的**内容层**。
+  数值：左右 24dp（music_page_inset_h）、上下 16dp（music_page_inset_v）。
+
+  **那排圆点去哪了**：它是 music/MusicWaveView 画的 24 根伪波形竖条（有功能：
+  按播放位置起伏的无权限波形可视化，见 music/WaveformData 的类注释）。
+  早期迭代把它**从满屏宽的一排缩到左栏进度条上方的窄条**——
+  仍然保留功能与接线，但不再横贯整屏、也不再被误读成「一排无意义的圆点」。
+
+  ================= 早期迭代：底部那一排入口改成左侧竖轨 =================
+
+  原来的底部一行是「来源横排 + 曲库 / 队列 / 投屏 / 分享歌词」。
+  **四个入口搬到了左侧竖轨**（ll_music_page_rail），来源横排留在底部。
+
+  **为什么要搬**：音乐页是弹层，桌面 Dock 在它下面仍然可见
+  （整页玻璃底只有 10.2% 不透明度）。四个入口原来贴在屏幕最底，
+  「未播放」（Dock 媒体格）与「曲库」（本页入口）两行字叠在一起、读不出来
+  竖轨与 Dock 那条带不再抢同一条边（Dock 横、贴下沿；竖轨竖、贴左边），
+  交叠面积自然消失。
+
+  **竖轨怎么摆**：
+    · 宽 music_page_rail_width（96dp），行高 music_page_rail_item_height（64dp）；
+    · 与内容区之间留 music_page_rail_gap（24dp）；
+    · **下沿要让开 Dock**：ll_music_page_rail 的 height 由代码算成
+      「可用高 − music_page_rail_bottom_inset」（= Dock 高 + Dock 下边距，向上取到 4dp 栅格），
+      不写死在 XML 里——Dock 高度档三档不同，写死必有一档压住。
+    · **竖轨里的条目自己不满格**：四项共 4 × 64dp，
+      剩下的一段空在下沿（那正是让开 Dock 的那一段），不铺满。
+
+  **内容区相应让出左侧宽度**：ll_music_page_body 从「0dp + weight 40/60」
+  改成「0dp + weight 1」，左右两栏在**剩下的宽度**里按 40/60 分——
+  竖轨占了 96dp + 24dp 的缝，内容区就从竖轨右侧起算，
+  不会被竖轨压住。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_page_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal">
+
+    <!--
+      ================= 左侧竖向导航轨（早期迭代） =================
+
+      四个入口（曲库 / 播放队列 / 投屏 / 分享歌词）竖排，贴在页面左边。
+
+      **容器在 XML 里只留一个空位，四项由 MusicPageActionRail 在代码里造**
+      （图标要按档换色，XML 写不出这件事）。
+
+      **高度由代码算**：要扣掉「让开 Dock」的那一段（music_page_rail_bottom_inset），
+      三档 Dock 高度不同，XML 里写死必有一档压住 Dock。
+
+      **宽度写死**：96dp 是全站两条竖轨共用的那一档（曲库页那条同宽）。
+    -->
+    <FrameLayout
+        android:id="@+id/fl_music_page_rail"
+        android:layout_width="@dimen/music_page_rail_width"
+        android:layout_height="match_parent" />
+
+    <!--
+      内容层：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_page_content"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+        <!--
+          **主体容器**（左右两栏所在的那一层）。
+
+          它是 `ll_music_page_content` 里的第一个子项，`layout_weight=1` 吃掉剩余高度；
+          云盘目录列表（music/MusicSourceBar 插进来的那一块）与它**同级**——
+          云盘态时本容器整块收起（GONE），目录列表因此吃掉整页高度，
+          而不是与两栏各占一半。
+
+          它在**竖直**的内容层里，`0dp + weight` 在竖轴上分配的是**高度**；
+          宽度必须仍是 match_parent，否则这一层会量成 0 宽（左右两栏整块消失）。
+          竖轨占走的那一份宽度由**内容层**（横向的 0dp + weight=1）让出来。
+        -->
+        <LinearLayout
+            android:id="@+id/ll_music_page_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- ================= 左栏（约 40%）：封面 + 曲名 + 歌手 + 进度 + 控制 ================= -->
+            <LinearLayout
+                android:id="@+id/ll_music_page_left"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="40"
+                android:gravity="center_horizontal|center_vertical"
+                android:orientation="vertical">
+
+                <!--
+                  空曲库时的左栏空态（早期迭代派单 §1.2 第 5 条）：
+                  「没有歌时整个左栏显示空态，不是只剩一行字」。
+                  这一块与下面的「正在播放」块互斥显示——
+                  判定见 music/EmptyLibraryHint（它已经管着 ll_music_page_empty）。
+
+                  原来它是 wrap_content，而 LinearLayout 的竖直方向**不认子项的
+                  layout_gravity**（只有横轴认）——于是那一块被贴在栏顶，
+                  封面外圈的环就被切在屏外（实拍可见：唱片上沿被切）。
+                  改成占满整栏 + 自身 gravity=center，内容就在栏里居中，
+                  环不会再切边。
+                -->
+                <LinearLayout
+                    android:id="@+id/ll_music_page_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <!--
+                      早期迭代 P0-④：空态**卡**（原来三行直接摊在栏里，没有底）。
+
+                      **为什么要再套一层卡**：外层 `ll_music_page_empty` 占满整条左栏
+                      （0dp + weight=1），玻璃面挂在它身上就是「整栏一块玻璃板」，
+                      读不出「这是一个提示块」。真正带底的是**这一层卡**——
+                      它按内容自适应（wrap_content），四周留 24dp（L 档），
+                      读作「一个居中的提示块」。
+
+                      底 = `ui/EmptyStateInk.applyGlassSurface`（与曲库页空态卡同一套：
+                      玻璃面 + 模糊壁纸底 + 1dp 发丝边 + 顶高光），字色按合成面重挑。
+                    -->
+                    <LinearLayout
+                        android:id="@+id/ll_music_page_empty_card"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingLeft="24dp"
+                        android:paddingTop="16dp"
+                        android:paddingRight="24dp"
+                        android:paddingBottom="16dp">
+
+                    <TextView
+                        android:id="@+id/tv_music_empty_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/music_scan_empty"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <TextView
+                        android:id="@+id/tv_music_empty_desc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center"
+                        android:text="@string/music_scan_empty_hint"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <Button
+                        android:id="@+id/btn_music_page_rescan"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="16dp"
+                        android:minWidth="160dp"
+                        android:text="@string/music_rescan" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!--
+                  有歌时的左栏主体：封面 + 曲名 + 歌手 + 波形 + 进度 + 控制。
+                  这一块与上面的空态块互斥（一个 VISIBLE 一个 GONE）。
+
+                  理由与空态块那一条相同：竖直 LinearLayout 不认子项的
+                  layout_gravity，原来的 layout_gravity="center_vertical" 是**无效的**——
+                  那一整块一直贴在栏顶，封面外圈的环被切在屏外（实拍可见）。
+                  改成占满整栏、自身 gravity="center_horizontal|center_vertical"，
+                  内容在栏里真正居中。
+                -->
+                <LinearLayout
+                    android:id="@+id/ll_music_page_now_playing"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:orientation="vertical">
+
+                    <!--
+                      黑胶封面位（早期迭代 #25）：会转的 `ui/VinylCoverView`。
+                      桌面音乐卡与这一页共用同一个视图类，转速与降级口径只在 `motion/VinylSpin` 一处。
+
+                      **尺寸**：正方形 160dp。旧版是 150dp 放在左上角，
+                      新版居中放在左栏——左右分栏之后它是左栏的主视觉。
+                    -->
+                    <LinearLayout
+                        android:id="@+id/ll_music_page_cover"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="horizontal">
+
+                        <com.lykeke.launcher.ui.VinylCoverView
+                            android:id="@+id/iv_music_page_art"
+                            android:layout_width="@dimen/music_page_cover_size"
+                            android:layout_height="@dimen/music_page_cover_size"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_vinyl_cover" />
+                    </LinearLayout>
+
+                    <!-- 曲名：大字，主文字档，居中 -->
+                    <TextView
+                        android:id="@+id/tv_music_page_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:text="@string/music_title"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_title"
+                        android:textStyle="bold" />
+
+                    <!-- 歌手：次字，弱文字档，居中 -->
+                    <TextView
+                        android:id="@+id/tv_music_page_artist"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:text="@string/idle"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <!--
+                      音乐波形（早期迭代 #67；早期迭代从满屏宽缩到左栏内）：
+                      一排自绘竖条，按播放位置起伏。
+
+                      **为什么是伪波形而不是真频谱**：真频谱要 android.media.audiofx.Visualizer，
+                      它需要 RECORD_AUDIO 权限，而 AndroidManifest.xml 是本工程的零 diff 红线。
+                      数据与成本口径见 music/WaveformData 与 music/MusicWaveView 的类注释。
+
+                      在实拍里被用户读成「一排无意义圆点」（早期迭代也记过同一条：
+                      「波形退化成一排灰点」）。这一版它只占左栏宽度，
+                      高度从 32dp 降到 24dp，位置在曲名与进度条之间——
+                      它仍然有功能、仍然接在播放进度上，但不再抢整屏的注意力。
+                      不可聚焦，不进方向键链条。
+                    -->
+                    <com.lykeke.launcher.music.MusicWaveView
+                        android:id="@+id/wave_music_page"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/music_page_wave_height"
+                        android:layout_marginTop="16dp"
+                        android:contentDescription="@string/music_wave_desc" />
+
+                    <!--
+                      播放进度条（早期迭代：可拖动）。
+                      换成 SeekProgressBar：触摸拖动 + 方向键 LEFT/RIGHT ±5s，上下键仍交回焦点导航。
+                      上下各补 16dp padding 把可点区域撑到 ≥44dp（原视觉高度由 progressBarStyleHorizontal
+                      自己决定，padding 只撑外框、不改那条进度线的粗细）。
+                      不可拖时（没有真实位置/时长、API19 外部源）由 Java 侧 setVisibility(GONE) 整条隐藏。
+                    -->
+                    <com.lykeke.launcher.music.SeekProgressBar
+                        android:id="@+id/pb_music_page_prog"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:max="1000"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="16dp"
+                        android:progress="0" />
+
+                    <!--
+                      进度时刻：当前 / 总长（左右各一个，弱文字档）。
+                      「1:23  3:45」。它是「进度条走到哪了」的文字答案，
+                      对驾驶员扫读有用（进度条那一格常常只有几个像素的位移）。
+                      整行在拿不到真实时长时一起收起（与进度条同一条口径）。
+                    -->
+                    <LinearLayout
+                        android:id="@+id/ll_music_page_time"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tv_music_page_pos"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/music_time_zero"
+                            android:textColor="@color/muted_fg"
+                            android:textSize="@dimen/text_card_body" />
+
+                        <TextView
+                            android:id="@+id/tv_music_page_dur"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="right"
+                            android:text="@string/music_time_zero"
+                            android:textColor="@color/muted_fg"
+                            android:textSize="@dimen/text_card_body" />
+                    </LinearLayout>
+
+                    <!-- 播放控制三键：上一曲 / 播放 / 下一曲，车规 48dp 触控高 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/btn_music_page_prev"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_music_btn_selector"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_music_prev" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:text="@string/dock_overlay_media_prev"
+                                android:textColor="@color/fg"
+                                android:textSize="@dimen/text_card_body" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btn_music_page_play"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginLeft="8dp"
+                            android:layout_marginRight="8dp"
+                            android:layout_weight="1.2"
+                            android:background="@drawable/bg_music_play_btn_selector"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:id="@+id/iv_music_page_play_icon"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_music_play" />
+
+                            <TextView
+                                android:id="@+id/tv_music_page_btn_play"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginLeft="6dp"
+                                android:text="@string/music_play"
+                                android:textColor="@color/fg"
+                                android:textSize="@dimen/text_card_body"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/btn_music_page_next"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_music_btn_selector"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginRight="6dp"
+                                android:text="@string/dock_overlay_media_next"
+                                android:textColor="@color/fg"
+                                android:textSize="@dimen/text_card_body" />
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_music_next" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!--
+                      「接下来播什么」这一行（早期迭代新加）。
+
+                      整页看着「内容只占了上面一半」。但空处不能拿装饰元素填
+                      （派单原话：「不许新增无意义元素、不许塞占位文字」）——
+                      能填进去的只有**真的信息**：队列里接下来那首是什么。
+
+                      队列是空的 / 这是最后一首时各有各的一句话（见 music/UpNextLabel），
+                      完全没有队列时整行收起（没有信息就不占版面）。
+
+                      不可聚焦：它是信息，不是动作（改队列走队列页）。
+                    -->
+                    <LinearLayout
+                        android:id="@+id/ll_music_page_upnext"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tv_music_page_upnext"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:textColor="@color/muted_fg"
+                            android:textSize="@dimen/text_card_body" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!--
+                  云盘没配地址时的提示块（早期迭代）。
+                  修的是用户实报的死路：原来点「云盘」只弹一句「还没配置云盘地址，请先到设置里填写」，
+                  可全工程没有任何一个叫「设置」的云盘页，用户按这句去找一定扑空。
+                  现在这句话与「去填云盘地址」按钮是同一个容器 —— 提示在屏上，出口就在屏上。
+                  默认 GONE，由 music/MusicPageView 在切云盘失败（CLOUD_NOT_CONFIGURED）时打开。
+                -->
+                <LinearLayout
+                    android:id="@+id/ll_music_page_cloud_setup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_music_page_cloud_setup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/music_cloud_not_configured"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <Button
+                        android:id="@+id/btn_music_page_cloud_setup"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="8dp"
+                        android:minWidth="160dp"
+                        android:text="@string/music_cloud_configure_action" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ================= 右栏（约 60%）：歌词 ================= -->
+            <LinearLayout
+                android:id="@+id/ll_music_page_right"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginLeft="@dimen/music_page_column_gap"
+                android:layout_weight="60"
+                android:orientation="vertical">
+
+                <!--
+                  五行歌词：上两行 / 当前行（擦除高亮）/ 下两行。
+
+
+                  早期迭代那一版只有三行、整块 120px，摆在 680px 高的右栏里上下各空 280px
+                  （用户早期迭代的原话是「音乐界面怎么那么难看」）。
+
+                  上一版（早期迭代第一次）给五行各挂 `layout_weight`，让每行占满栏高的一格，
+                  结果是五行被摊开铺满整栏：实测每行 117px 却只放一行字，图上成了
+                  「三行字散落在半屏」，比改前更空。
+
+                  现在的做法：**整块在右栏垂直居中（容器 `gravity=center_vertical`），
+                  五行各自 `wrap_content`，行距固定 64dp**——文字成组居中、上下留白对称，
+                  铺开的是**真的歌词**（当前行的上一句、下一句都看得见），而不是拿格子把空处填满。
+                  当前行字号大（20sp），行高自然比其余四行（16sp）略高。
+
+                  **歌词为空时**：当前行说人话，下方一行说「换一首带词的歌」；
+                  其余行留空（留空不是空白——它属于歌词区，空白由居中与行距承担）。
+                -->
+                <LinearLayout
+                    android:id="@+id/ll_music_page_lyrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_music_page_lyric_prev2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <TextView
+                        android:id="@+id/tv_music_page_lyric_prev"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="64dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <!-- 当前行那一格：歌词 + 「没有歌词」那句人话 -->
+                    <LinearLayout
+                        android:id="@+id/ll_music_page_lyric_now"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="64dp"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <com.lykeke.launcher.music.LyricWipeTextView
+                            android:id="@+id/tv_music_page_lyric_current"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:gravity="center"
+                            android:singleLine="true"
+                            android:textColor="#FFFFFF"
+                            android:textSize="@dimen/text_card_title"
+                            android:textStyle="bold" />
+
+                        <!--
+                          歌词为空时的一句人话与出口（早期迭代派单 §1.2 第 4 条）。
+                          默认 GONE：只有在「这首歌确实没有歌词」时才亮出来。
+                        -->
+                        <TextView
+                            android:id="@+id/tv_music_page_lyric_hint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center"
+                            android:text="@string/music_lyric_absent_hint"
+                            android:textColor="@color/muted_fg"
+                            android:textSize="@dimen/text_card_body"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_music_page_lyric_next"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="64dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+
+                    <TextView
+                        android:id="@+id/tv_music_page_lyric_next2"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="64dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:singleLine="true"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!--
+          底部一行：**只剩来源横排**（早期迭代）。
+
+          原来这一行是「来源横排 + 曲库 / 队列 / 投屏 / 分享歌词」，
+          那四个入口在早期迭代搬到了**左侧竖轨**（fl_music_page_rail）——
+          它们原来贴在屏幕最底、正好压在桌面 Dock 那条水平带上，
+          实拍可见「未播放」与「曲库」两行字叠在一起（§8.9.4）。
+
+          **为什么来源横排留在底部**：它不是「换一个地方」，
+          而是「换一个**来源**」（本地文件 / 云盘 / 收音机）——
+          与竖轨那四个「对当前这一首做什么」是两条不同的任务线。
+          它本来就横着、贴底，与 Dock 那条带也**不在同一处**：
+          来源横排在左半屏，四个入口在右半屏，原来就不重叠。
+          搬走四个入口后它独占这一行，冲突彻底消失。
+        -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- 音乐来源切换横排 -->
+            <HorizontalScrollView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ll_music_page_sources"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/tv_music_page_source_hint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="16dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="center_vertical|left"
+                android:singleLine="true"
+                android:text="@string/music_source_bluetooth_hint"
+                android:textColor="@color/muted_fg"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

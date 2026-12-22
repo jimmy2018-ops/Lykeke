@@ -1,0 +1,28 @@
+// Top-level build file
+plugins {
+    id 'com.android.application' version '8.7.2' apply false
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
+
+// ---------------- 发布仓库标识（GitHub OTA 的唯一配置口） ----------------
+// 默认值：jimmy2018-ops / Lykeke（即当前仓库）。
+//
+// 发布者改真名的方式（二选一，都不改源码）：
+//   ① 命令行：  ./gradlew assembleRelease -PgithubOwner=你的账号 -PgithubRepo=你的仓库名
+//   ② 本地文件：在 gradle.properties 追加两行（该文件**入库**，请注意别写成个人隐私）
+// 也可以在 CI 里用环境变量 ORG_GRADLE_PROJECT_githubOwner / ...githubRepo 注入。
+def githubOwner = (findProperty('githubOwner') ?: 'jimmy2018-ops').toString().trim()
+def githubRepo = (findProperty('githubRepo') ?: 'Lykeke').toString().trim()
+if (githubOwner.isEmpty() || githubRepo.isEmpty()) {
+    throw new GradleException('[发布配置] githubOwner / githubRepo 不能为空，'
+            + '否则检查更新会拼出一个不存在的地址')
+}
+if (!(githubOwner ==~ /[A-Za-z0-9][A-Za-z0-9._-]*/) || !(githubRepo ==~ /[A-Za-z0-9._-]+/)) {
+    throw new GradleException("[发布配置] githubOwner/githubRepo 含非法字符："
+            + "owner=${githubOwner} repo=${githubRepo}")
+}
+ext.githubOwnerValue = githubOwner
+ext.githubRepoValue = githubRepo

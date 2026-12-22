@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  工具箱磁贴图标 · ic_toolbox_ambient_light（早期迭代 新增氛围灯入口）。
+
+  设计：线性描边座舱氛围灯带图标（弧形灯带 + 三束向上柔光），
+  线宽 = 边长 × 0.10 = 40 × 0.10 = 4dp，端点与拐角 ROUND；
+  描边色由运行期按日夜档刷成墨色（ToolboxTileView#setSoftGlassLook）。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+
+    <!-- 座舱弧形灯带 -->
+    <path
+        android:pathData="M6,26c4,-6 9,-8 14,-8s10,2 14,8"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 中间光束 -->
+    <path
+        android:pathData="M20,8v4"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 左光束 -->
+    <path
+        android:pathData="M11,11l2,3"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 右光束 -->
+    <path
+        android:pathData="M29,11l-2,3"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 下沿基座线 -->
+    <path
+        android:pathData="M10,32h20"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

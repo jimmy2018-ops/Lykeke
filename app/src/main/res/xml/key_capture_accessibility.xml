@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  方控码值抓取的无障碍能力声明。
+  两个属性缺一不可：
+  - canRequestFilterKeyEvents="true" 授予 CAPABILITY_CAN_REQUEST_FILTER_KEY_EVENTS，
+    漏写是致命且静默的失败：服务能起来、能授权，onKeyEvent 永不回调、无任何报错。
+  - accessibilityFlags="flagRequestFilterKeyEvents" 真正打开键过滤。
+  accessibilityEventTypes 取 typeAllMask：AOSP 该属性是枚举 flags，取值集合里没有任何
+  「按键」专属枚举（键过滤走 AccessibilityInputFilter 通道，不依赖事件类型），
+  故取最大集，避免后续扩展事件类型时再改这份配置。
+  canRetrieveWindowContent="false"：明示不读屏幕内容，授权页才不会出现吓人的描述。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/accessibility_key_capture_desc"
+    android:accessibilityEventTypes="typeAllMask"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagRequestFilterKeyEvents"
+    android:canRequestFilterKeyEvents="true"
+    android:notificationTimeout="100"
+    android:canRetrieveWindowContent="false" />

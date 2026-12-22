@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  驾驶模式页（P7）。
+  本页做的是「开关 + 三条行为说明 + 告警阈值」这一档，
+  不调用任何厂商 SDK。全部复用已有 color / drawable / style / string 资源。
+
+    ① 布局根**不再写** android:background —— 原来写死的 @color/bg / @color/bg_night
+       （100% 不透明）把玻璃整个盖住，早期迭代把它记为「实底（漏）」；
+    ② 玻璃底由代码铺（drive/DriveModePageView → ui/PageGlassBinder）；
+    ③ **页边距挪到内容层**（ll_drive_mode_content）：View.setBackground(drawable) 会把该视图自己的
+       padding 重置成 drawable 的 padding（玻璃底各层 padding 为 0），
+       写在布局根上的 padding 在铺玻璃那一刻就没了，内容会重新贴到屏边
+       （早期迭代踩过两次）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drive_mode_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!--
+      内容层（早期迭代补玻璃）：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_drive_mode_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+
+        <!-- 标题行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/drive_mode_title"
+                android:textColor="@color/fg"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_drive_mode_close"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/task_back" />
+        </LinearLayout>
+
+        <!-- 开关区 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/drive_mode_title"
+                    android:textColor="@color/fg"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_drive_mode_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/drive_mode_off_state"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <Switch
+                android:id="@+id/sw_drive_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:text="" />
+        </LinearLayout>
+
+        <!-- 行为说明区：三条，行车时界面收敛，减少分心 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/drive_mode_behavior"
+                android:textColor="@color/fg"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="@string/drive_mode_anim"
+                android:textColor="@color/fg"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/drive_mode_anim_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="@string/drive_mode_bright"
+                android:textColor="@color/fg"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/drive_mode_bright_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp"
+                android:text="@string/drive_mode_drawer"
+                android:textColor="@color/fg"
+                android:textSize="15sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/drive_mode_drawer_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/drive_mode_key_hint"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 告警阈值区：超速 / 车门未关 / 电量低，均即时落盘 -->
+        <LinearLayout
+            android:id="@+id/warn_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/warn_title"
+                android:textColor="@color/fg"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/warn_speed_title"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp" />
+
+                <SeekBar
+                    android:id="@+id/sb_warn_speed"
+                    android:layout_width="180dp"
+                    android:layout_height="48dp"
+                    android:max="200" />
+
+                <TextView
+                    android:id="@+id/tv_warn_speed_value"
+                    android:layout_width="80dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="@string/warn_speed_default"
+                    android:textColor="@color/accent"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="6dp"
+                android:text="@string/warn_speed_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/warn_door_title"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp" />
+
+                <Switch
+                    android:id="@+id/sw_warn_door"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="6dp"
+                android:text="@string/warn_door_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingTop="6dp"
+                android:paddingBottom="6dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/warn_battery_title"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp" />
+
+                <SeekBar
+                    android:id="@+id/sb_warn_battery"
+                    android:layout_width="180dp"
+                    android:layout_height="48dp"
+                    android:max="50" />
+
+                <TextView
+                    android:id="@+id/tv_warn_battery_value"
+                    android:layout_width="80dp"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:text="@string/warn_battery_default"
+                    android:textColor="@color/accent"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="6dp"
+                android:text="@string/warn_battery_sum"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/warn_local_only"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</LinearLayout>

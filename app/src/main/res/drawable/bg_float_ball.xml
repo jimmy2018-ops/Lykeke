@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球常态背景：半透明白色圆点（早期迭代）。
+
+  早期迭代改动（用户原话「悬浮球能从蓝色方形点换成半透明小白点造型吗」）：
+  - 形状：oval 不变，配合 layout_float_ball.xml 的 @dimen/float_ball_size（正方形尺寸）
+    渲染出来是**正圆**，不再是椭圆；
+  - 填充：裸色值 #2638BDF8（饱和蓝 15%）→ 既有令牌 @color/app_icon_plate_stroke
+    （#66FFFFFF，40% 白）。选它而不是 @color/glass_fill_day（70% 白）有两个原因：
+    ① 验收要求「半透明、透出底下壁纸」，40% 白才透得出来；
+    ② 同一个 drawable 还被 view_nav_mini_card.xml 的关闭按钮复用，那个按钮上面是**白色 X**，
+       70% 白底会把白 X 吞掉；40% 白压在深色小卡面板上，白 X 的对比度仍在 4:1 以上；
+  - 描边：2dp 蓝色 @color/focus_border → 1dp @color/wallpaper_text_shadow（#80000000，50% 黑）。
+    实拍验证过：40% 白点在浅色壁纸上几乎看不见（壁纸 222 灰 vs 点 235 灰，只差 13 级），
+    把描边换成纯白同样救不回来。浅/深两种壁纸都要看得清，唯一的办法是给这圈轮廓一个
+    **能压过浅底**的深色，所以用这条既有的「壁纸上的文字阴影」令牌——它就是为
+    「亮底暗底都要读得清」而存在的，语义正好。没有任何新增颜色令牌；
+  - 尺寸：外框 36dp 是**触摸区**，真正画出来的点内缩 6dp = 24dp，
+    比原来的「26dp 图标 + 描边」更小，既满足「比现在小」，又不牺牲可点面积；
+  - 中间不再放网格图标（原 ic_apps_grid）：小白点就该是个素净的点。
+    那颗图标只被悬浮球引用，去掉引用后就成死资源，已随本轮删除。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:bottom="@dimen/float_ball_dot_inset_normal"
+        android:left="@dimen/float_ball_dot_inset_normal"
+        android:right="@dimen/float_ball_dot_inset_normal"
+        android:top="@dimen/float_ball_dot_inset_normal">
+        <shape android:shape="oval">
+            <solid android:color="@color/app_icon_plate_stroke" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/wallpaper_text_shadow" />
+        </shape>
+    </item>
+</layer-list>

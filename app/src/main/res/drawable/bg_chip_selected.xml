@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐页来源 chip 的「选中」背景。
+  选中即主题色；旋钮 / 方向键聚到 chip 上时盖一层焦点描边，
+  与 bg_task_app_selected 同一套视觉语言——无屏车机靠它确认当前在哪一项。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_item_focused" />
+    <item android:drawable="@drawable/btn_primary" />
+</selector>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  柔和玻璃 磨砂玻璃卡 · **夜间档**（早期迭代）。
+
+  与日间档（bg_sg_card_glass_a.xml）**层结构完全相同**，只是底色与发丝边换成夜间那一支：
+
+    ① 底：sg_main_glass_night（**黑 10%**，0x1A —— 近透明）
+    ② 顶高光：顶部 30% 一条 sg_glass_sheen_night（白 6%，极弱）渐变
+    ③ 边：1dp sg_main_edge_night（**白 12%**）——近透明面上的唯一轮廓
+
+  都是透明底或者透明度非常低的」。早期迭代那张 90% 不透明的深底与用户看到的
+  柔和玻璃 不一样，已整块换掉。边界靠 1dp 发丝边交代，不靠一块压死的底。
+
+  **可读性靠什么保证**：不再靠「底色压死」，而是靠
+  「文字档（主黑/白）+ 焦点框双层画法（墨色 2dp 环 + 反向 20% 内侧底）」，
+  外加桌面底上那层同档蒙层。实测见 .gbtmp/contrast_dual_tier.py。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_main_glass_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_main_edge_night" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  1×1 小磁贴的日间档底：焦点 / 按下时走 2dp 描边档，其余走既有大卡常态底。
+  两个分支都复用工程既有 drawable 与色值，只把「聚焦态更实」这一档单独拎出来——
+  1dp 的 bg_card_light_focused 在大卡上够用，1×1 小格上离远了看不清焦点。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_tile_light_focused" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_tile_light_focused" />
+    <item android:drawable="@drawable/bg_card_light_normal" />
+</selector>

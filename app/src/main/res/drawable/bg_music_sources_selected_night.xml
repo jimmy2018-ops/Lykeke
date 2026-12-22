@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **选中的片（类型三选一 / 认证方式二选一）** · 夜间档（早期迭代）。
+
+  与日间档（bg_music_sources_selected_day.xml）同一形状：选中但没获焦 → 强调底；
+  选中且获焦 → 强调底 + 焦点框 + 环外反向亮带。
+
+  夜间档换四支：亮带 sg_focus_halo_night（黑 20%）/ 焦点环 sg_focus_ring_night（纯白）/
+  强调底 sg_accent_soft_night（白 12%）/ 发丝边 sg_nav_edge_night（白 12%）。
+
+  配色全部走 sg_* 双档令牌，**零新增色值**。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_sources_selected_focus_night" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_sources_selected_focus_night" />
+    <item android:drawable="@drawable/bg_music_library_selected_night" />
+</selector>

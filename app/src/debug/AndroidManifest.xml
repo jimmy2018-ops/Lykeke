@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  仅 debug 构建生效：注册 TLS 1.2 专项探针、HUD 路况色带探针、胎压徽章取证页、
+  Dock 车控读数取证页四个 Activity。release 构建不带此文件，探针不会进正式包。
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 定位：与 src/main 同一份语义，只为让 debug 变体的 lint 权限表取到这两条 -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <application>
+        <activity
+            android:name="com.lykeke.launcher.TlsProbeActivity"
+            android:exported="true"
+            android:label="TLS 1.2 探针"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <activity
+            android:name="com.lykeke.launcher.hud.TmcProbeActivity"
+            android:exported="true"
+            android:label="HUD 路况色带探针"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <activity
+            android:name="com.lykeke.launcher.desktop.TireBadgeProbeActivity"
+            android:exported="true"
+            android:label="胎压徽章取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <activity
+            android:name="com.lykeke.launcher.dockoverlay.DockOverlayClimateProbeActivity"
+            android:exported="true"
+            android:label="Dock 车控读数取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <activity
+            android:name="com.lykeke.launcher.lan.LanTokenProbeActivity"
+            android:exported="true"
+            android:label="局域网口令取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <activity
+            android:name="com.lykeke.launcher.dockoverlay.DockOverlayMediaProbeActivity"
+            android:exported="true"
+            android:label="Dock 播放控制取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <!--
+          这两态在正常操作下几乎遇不到（读的都是本地偏好 / 本地值对象），
+          没有这张取证页就永远验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicCollectionStateProbeActivity"
+            android:exported="true"
+            android:label="收藏/歌单/队列 五态取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.AppCompat" />
+        <!--
+与最近播放页的取证页。
+          模拟器上扫不出曲库，这四屏在真机之外
+          进不去——没有这张取证页就永远验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicDetailProbeActivity"
+            android:exported="true"
+            android:label="详情页/最近页 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          的取证页。模拟器上扫不出曲库，列表态验不了——没有这张页就验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicLibraryProbeActivity"
+            android:exported="true"
+            android:label="曲库页 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+的取证页。
+          模拟器上扫不出曲库，这四屏都需要「有多首歌」才看得见——没有这张页就验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicP3ProbeActivity"
+            android:exported="true"
+            android:label="P3 四件事 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+的取证页。
+          这一页在生产路径上是「曲库页 → 音乐服务器入口」两步才到的，
+          没有这张取证页就拍不到它的空态与列表态。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicSourcesProbeActivity"
+            android:exported="true"
+            android:label="添加来源页 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+的液态玻璃取证页。
+          这四块磁贴出厂 GONE，用户没在设计器里开就永远看不见——
+          没有这张页，「小组件在可见状态下是不是玻璃」从来验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.desktop.WidgetTileProbeActivity"
+            android:exported="true"
+            android:label="小组件液态玻璃取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          左边关掉折射层（走、右边开真折射，
+          两块压着完全相同的壁纸区域、同一个 alpha、同一个日夜档。
+          唯一变量就是那一层有没有开，于是两张图的像素差只来自折射本身。
+          启动时多带一个 budget 参数（纳秒）可把单帧预算调到 1ms，
+          一秒复现「连续超预算就自动退回渐变模拟」那条降级路径。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.desktop.GlassRefractionProbeActivity"
+            android:exported="true"
+            android:label="液态玻璃折射取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          与「投屏设备」浮层三态的取证页。
+          这两块在生产路径上分别要「曲库页 → 本机行 → 改标签」与
+          「音乐页 → 投屏」才到得了，而模拟器上扫不出曲库、同网段没有 DLNA 渲染器——
+          没有这张页就拍不到它们。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicTagProbeActivity"
+            android:exported="true"
+            android:label="编辑标签页/投屏浮层 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          这七屏在生产路径上分别藏在工具箱里 / 设置里 / Dock 浮层里，
+          而音乐页的「有歌 + 有歌词」那一态在模拟器上验不了（扫不出曲库）——
+          没有这张页就拍不到它们，也量不到左右内边距。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.GlassProbeActivity"
+            android:exported="true"
+            android:label="七屏玻璃/音乐分栏 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          三批混在一起的队列要用户真的走一遍「点曲库某一行 → 专辑详情 → 加入队列」
+          才做得出来，而模拟器上曲库扫不出来——
+          没有这张页，「队列分组长什么样」就永远验不实。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.MusicQueueGroupProbeActivity"
+            android:exported="true"
+            android:label="队列分组 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          这一页走的是真实数据链路（TireModel.applyReadings → TireAlertSource.sample
+          → AlertAggregator.refresh → AlertBandView.bind），不伪造视图内部状态；
+          带的位置用 AlertBandGeometry 按 Dock 的实测矩形算，与生产同一份几何。
+          带此前只有几何单测、零像素证据——没有这一页就量不到带在车机上的真实几何。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.desktop.AlertBandProbeActivity"
+            android:exported="true"
+            android:label="告警带取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          生产路径上这个浮层要「音乐页 → 分享歌词」或「最近任务页 → 清空列表」
+          两步才点得到，而模拟器上曲库扫不出歌，那两条路都走不通——
+          没有这张页就拍不到改后的两枚按钮。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.ui.GlassDialogProbeActivity"
+            android:exported="true"
+            android:label="玻璃浮层按钮层级 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+的取证页。
+          生产路径上它只挂在仪表盘副屏上，而副屏判定（ClusterDisplayFinder#eligible）
+          显式排除 TYPE_OVERLAY——模拟器「模拟次要显示屏」造出来的正是 overlay 类型，
+          面板挂不上去；真车仪表盘才是 built-in。于是本机拍不到这块面板，
+          没有这张页就量不到它在「有歌词 / 无歌词」两态下铺了多少底。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.cluster.ClusterLyricPanelProbeActivity"
+            android:exported="true"
+            android:label="仪表歌词面板 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          （定位 / 海拔 / 大气压计 / 传感器清单 / 网络 / 投屏发现 / 签名 / 内存存储）。
+          **仅 debug 源集**：release 构建不编这批源码，页面也不进正式包。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.probe.SelfCheckActivity"
+            android:exported="true"
+            android:label="真机自检"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+          只记日志、不做任何动作；priority 与生产 GlobalKeyReceiver 同档，
+          量到的就是生产那条通道的真实行为。
+        -->
+        <receiver
+            android:name="com.lykeke.launcher.keys.MediaKeyProbeReceiver"
+            android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+        <!--
+          发一条广播就把运行期现状（enabled / 已降级 / 建了几层折射 / 弯了几帧 /
+          每帧玻璃成本分布）打成一行固定格式的日志。
+
+          **为什么需要它**：用户报「看着只是模糊 + 半玻璃」时，
+          「压根没建出折射层」与「建了但位移太弱」在实拍图上长得一模一样——
+          只有读得出运行期状态才分得开。走日志通道不占任何像素，
+          不会像调试浮层那样混进实拍图。
+
+          用法：
+            adb shell am broadcast -a com.lykeke.launcher.GLASS_STATE \
+                -n com.lykeke.launcher/.ui.GlassStateProbeReceiver
+            adb logcat -d -s GlassProbe
+        -->
+        <receiver
+            android:name="com.lykeke.launcher.ui.GlassStateProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.lykeke.launcher.GLASS_STATE" />
+            </intent-filter>
+        </receiver>
+    </application>
+
+</manifest>

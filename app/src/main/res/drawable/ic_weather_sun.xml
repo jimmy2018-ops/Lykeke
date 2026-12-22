@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  天气卡图标：橙色同心双环（外环 + 内实心圆）表示太阳。
+  本工程只有这一个天气图标，没有「WMO 码 → 图标」的映射，因此天空未知时卡片会整块隐掉它
+  （见 WeatherCardView.applyWeatherIcon），不让它替任何天气代言。
+
+  早期迭代 C3：外环的内填色由不透明的深灰 #2A2F3D 改为透明。
+  原因：这个 layer-list 的内缩是固定 8dp，磁贴形态把视图放大到 64dp 时内圆不会跟着放，
+  那块不透明深灰就成了一枚压在卡上的深色圆盘，实拍像「坏掉的色块」。
+  改为透明后图标在任何底色上都只是一圈橙环 + 一个橙点，不依赖卡片底色。
+  只改这一处填充，没有新增颜色值（用框架自带的 transparent）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="2dp" android:color="#F59E0B" />
+        </shape>
+    </item>
+    <item android:top="14dp" android:bottom="14dp" android:left="14dp" android:right="14dp">
+        <shape android:shape="oval">
+            <solid android:color="#F59E0B" />
+        </shape>
+    </item>
+</layer-list>

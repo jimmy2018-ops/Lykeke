@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「设为默认桌面」引导页（早期迭代，差距表 #6；早期迭代补第 3 / 4 段）。
+
+  为什么要有这一页：AndroidManifest 早就声明了 HOME + DEFAULT 类别（核实过），
+  但全工程没有一处告诉用户「你得去系统设置里把它选成桌面」。差距表 #6 记的
+  「靠 HOME category 生效，无独立开机自启开关」说的就是这段空白。
+
+  入口放在设置页（工具箱里的磁贴），不做开机弹窗——老车机开机弹一层会挡住启动路径。
+
+  版式照 page_car_model_settings.xml 的范式：标题行 + 可滚区（四段）+ 常驻状态行 + 按键提示，
+  全部经 PageOverlay 弹层承载，不新增 Activity、不新增组件、不新增权限。
+
+  无触摸屏：五个动作都是可聚焦按钮，方向键逐项、确认键执行。
+  配色一律取既有令牌（fg / muted_fg），零新增色值；文案全部在 strings.xml，本文件不内联中文。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/home_guide_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/home_guide_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_home_guide_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 第一段：当前状态（是 / 不是 / 查不到，三句各不相同） -->
+            <LinearLayout
+                android:id="@+id/home_guide_section_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_home_guide_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_guide_current_unknown"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp" />
+
+                <Button
+                    android:id="@+id/btn_home_guide_action"
+                    style="@style/Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/home_guide_action" />
+
+                <!--
+                  手动路径：跳不过去时唯一保证有效的一段。
+                  默认就可见（不是「失败才出现」）——它本来就是给「我知道该去哪」的人看的，
+                  藏起来反而多一次「点了没反应」的猜测。
+                -->
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="10dp"
+                    android:text="@string/home_guide_manual_title"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_home_guide_manual"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/home_guide_manual"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 第二段：开机自启开关（RECEIVE_BOOT_COMPLETED 早已声明，这里接的是它） -->
+            <LinearLayout
+                android:id="@+id/home_guide_section_autostart"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/home_guide_section_autostart"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_home_guide_autostart"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/home_guide_autostart_on" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/home_guide_autostart_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tv_home_guide_autostart_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!--
+              第三段（早期迭代，早期迭代 P1）：按 HOME 回哪个界面。
+              本段只提供「本桌面三个模式页 + 交给系统」四档——不能代设系统默认桌面，
+              这一点写在第四段的限制说明里，不在这里假装能做到。
+            -->
+            <LinearLayout
+                android:id="@+id/home_guide_section_target"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/home_guide_section_target"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_home_guide_target"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/home_guide_target_default" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_home_guide_target_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/home_guide_target_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/home_guide_section_limit"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_guide_limit_title"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/home_guide_limit_body"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 按键提示：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_home_guide_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/home_guide_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

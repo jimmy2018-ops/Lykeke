@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:focusable="true"
+    android:padding="@dimen/card_padding">
+
+    <!-- 顶部状态栏：超大转向图标 + 大号路名 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- 64dp 超大转向图标 -->
+        <ImageView
+            android:id="@+id/iv_turn_icon"
+            android:layout_width="@dimen/nav_turn_icon_size"
+            android:layout_height="@dimen/nav_turn_icon_size"
+            android:src="@drawable/ic_nav_turn_big"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="12dp"
+            android:orientation="vertical">
+
+            <!-- 大号下一路名 -->
+            <TextView
+                android:id="@+id/tv_next_road"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="进入导航查看路线"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_title"
+                android:textStyle="bold"
+                android:singleLine="true" />
+
+            <!-- 当前路名 -->
+            <TextView
+                android:id="@+id/tv_cur_road"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="高德地图车机版联动中"
+                android:textColor="@color/text_secondary_light"
+                android:textSize="@dimen/text_card_body"
+                android:singleLine="true" />
+        </LinearLayout>
+
+        <!--
+          巡航红绿灯（早期迭代）：灯态大圆 + 读秒，贴着转向图标与路名这一行的右端。
+          为什么挂在这一行：它与「下一转弯」是同一件事的两半——路口在哪儿、现在什么灯。
+          并排放，眼睛不用在卡内上下扫；圆的直径与转向图标同档（traffic_light_size 与
+          nav_turn_icon_size 在三个 dimens 档里同值或同比例），两个圆视觉上一边高。
+          无信号时本视图 GONE（判据见 navi/TrafficLightSource#shouldShow），
+          这一行右边的空间自动回到路名，不留白、不留空壳。
+        -->
+        <com.lykeke.launcher.navi.TrafficLightView
+            android:id="@+id/traffic_light_card"
+            android:layout_width="@dimen/traffic_light_size"
+            android:layout_height="@dimen/traffic_light_size"
+            android:layout_marginLeft="12dp" />
+    </LinearLayout>
+
+    <!-- 中间：车道线指示容器（支持推荐车道绿色高光胶囊） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center_vertical"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/tv_lane_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="车道指引"
+            android:textColor="@color/text_muted_light"
+            android:textSize="@dimen/text_card_body"
+            android:layout_marginBottom="6dp" />
+
+        <LinearLayout
+            android:id="@+id/ll_lanes_container"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/lane_height"
+            android:orientation="horizontal"
+            android:gravity="center_vertical" />
+    </LinearLayout>
+
+    <!-- 底部：剩余里程与剩余时间胶囊徽章 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <!-- 剩余里程胶囊 Badge -->
+        <LinearLayout
+            android:id="@+id/ll_remain_dist_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_badge_capsule"
+            android:paddingLeft="12dp"
+            android:paddingTop="4dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_remain_dist_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="剩余 "
+                android:textColor="@color/text_muted_light"
+                android:textSize="@dimen/text_card_body" />
+
+            <TextView
+                android:id="@+id/tv_remain_dist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="-- km"
+                android:textColor="@color/accent"
+                android:textSize="@dimen/text_number_main"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 剩余时间胶囊 Badge -->
+        <LinearLayout
+            android:id="@+id/ll_remain_time_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_badge_capsule"
+            android:paddingLeft="12dp"
+            android:paddingTop="4dp"
+            android:paddingRight="12dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_remain_time_label"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="预计 "
+                android:textColor="@color/text_muted_light"
+                android:textSize="@dimen/text_card_body" />
+
+            <TextView
+                android:id="@+id/tv_remain_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="-- 分钟"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_number_main"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

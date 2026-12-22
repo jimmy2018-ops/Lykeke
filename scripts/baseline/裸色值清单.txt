@@ -1,0 +1,86 @@
+# 改动前裸色值基线（第 34 轮开工时实测）
+
+采样方式：在动第一行代码之前，对 `app/src/main/java/` 全量扫描
+`0xFF[0-9A-Fa-f]{6}`，逐行落盘。这是本轮「搬走了什么」的原始证据。
+
+**为什么不能用 `git show HEAD:` 当基线**：本仓库工作区里带着第 33 轮尚未提交的
+改动（`git status` 有 30+ 个 M 文件），`HEAD` 是第 22 轮的快照，
+拿它比对会把「第 23~33 轮的正常演进」误报成「本轮漏搬」。基线必须取
+**本轮开工那一刻的真实工作区**。
+
+范围：`theme/ThemeColors.java` 按项目约定豁免，不在本清单内。
+
+## 清单（文件 : 行 : 内容）
+
+```
+MusicSearchHelper.java:26:    private static final int COLOR_MUTED = 0xFF9AA0B4;
+MusicSearchHelper.java:27:    private static final int COLOR_FG = 0xFFF8FAFC;
+MusicSearchHelper.java:28:    private static final int COLOR_FG_ALT = 0xFFB9BED0;
+MusicSearchHelper.java:29:    private static final int COLOR_WARN = 0xFFF59E0B;
+climate/FanLevelView.java:27:    private static final int COLOR_OFF = 0xFF2A3340;
+climate/FanLevelView.java:28:    private static final int COLOR_ON = 0xFF22C55E;
+climate/FanLevelView.java:29:    private static final int COLOR_LABEL = 0xFF9AA0B4;
+climate/FanLevelView.java:30:    private static final int COLOR_TEXT = 0xFFF8FAFC;
+climate/SeatLevelView.java:25:    private static final int COLOR_OFF = 0xFF2A3340;
+climate/SeatLevelView.java:26:    private static final int COLOR_ON = 0xFFF59E0B;
+climate/SeatLevelView.java:27:    private static final int COLOR_TEXT = 0xFFF8FAFC;
+climate/SeatLevelView.java:28:    private static final int COLOR_LABEL = 0xFF9AA0B4;
+climate/SeatLevelView.java:35:    private static final int COLOR_ON_VENT = 0xFF38BDF8;
+climate/TempDialView.java:37:    private static final int COLOR_TRACK = 0xFF2A3340;
+climate/TempDialView.java:38:    private static final int COLOR_TICK = 0xFF5A6472;
+climate/TempDialView.java:39:    private static final int COLOR_TICK_ACTIVE = 0xFF22C55E;
+climate/TempDialView.java:40:    private static final int COLOR_TEXT = 0xFFF8FAFC;
+climate/TempDialView.java:41:    private static final int COLOR_LABEL = 0xFF9AA0B4;
+desktop/CardStateMapper.java:81:    public static final int COLOR_TIRE_NORMAL = 0xFF00D68F;
+desktop/CardStateMapper.java:84:    public static final int COLOR_TIRE_WARN = 0xFFFFB800;
+desktop/CardStateMapper.java:87:    public static final int COLOR_TIRE_DANGER = 0xFFFF3333;
+desktop/CardStateMapper.java:90:    public static final int COLOR_TIRE_OFFLINE = 0xFF808080;
+desktop/DockFanBarView.java:224:            numberPaint.setColor(lit && active ? 0xFF0A0D14 : colorNumberOff);
+desktop/MapBackdropView.java:24:    private static final int DAY_BG = 0xFFF2F4F7;
+desktop/MapBackdropView.java:25:    private static final int DAY_BLOCK = 0xFFE3E8EF;
+desktop/MapBackdropView.java:26:    private static final int DAY_BLOCK_EDGE = 0xFFD8DFE8;
+desktop/MapBackdropView.java:27:    private static final int DAY_ROAD_MINOR = 0xFFFFFFFF;
+desktop/MapBackdropView.java:28:    private static final int DAY_ROAD_MAJOR = 0xFFFFF7E0;
+desktop/MapBackdropView.java:29:    private static final int DAY_ROAD_STROKE = 0xFFDCE2EA;
+desktop/MapBackdropView.java:30:    private static final int DAY_WATER = 0xFFCFE3F5;
+desktop/MapBackdropView.java:31:    private static final int DAY_PARK = 0xFFD6EBD8;
+desktop/MapBackdropView.java:34:    private static final int NIGHT_BG = 0xFF0E1420;
+desktop/MapBackdropView.java:35:    private static final int NIGHT_BLOCK = 0xFF151C2A;
+desktop/MapBackdropView.java:36:    private static final int NIGHT_BLOCK_EDGE = 0xFF1D2635;
+desktop/MapBackdropView.java:37:    private static final int NIGHT_ROAD_MINOR = 0xFF2A3548;
+desktop/MapBackdropView.java:38:    private static final int NIGHT_ROAD_MAJOR = 0xFF37455C;
+desktop/MapBackdropView.java:39:    private static final int NIGHT_ROAD_STROKE = 0xFF1C2534;
+desktop/MapBackdropView.java:40:    private static final int NIGHT_WATER = 0xFF16263C;
+desktop/MapBackdropView.java:41:    private static final int NIGHT_PARK = 0xFF172A1E;
+desktop/TireTopView.java:37:    private static final int WHEEL_NAME_COLOR_DAY = 0xFF6B7280;
+desktop/TireTopView.java:46:    private static final int WHEEL_NAME_COLOR_NIGHT = 0xFFCBD5E1;
+hud/HudHelper.java:31:    private static final int COLOR_MUTED = 0xFF9AA0B4;
+hud/HudHelper.java:32:    private static final int COLOR_WARN = 0xFFF59E0B;
+hud/HudHelper.java:33:    private static final int COLOR_OK = 0xFF22C55E;
+hud/Lane.java:140:        p.setColor(0xFF0F0F23);
+hud/Lane.java:143:        p.setColor(0xFF27273B);
+hud/Lane.java:152:        p.setColor(0xFF22C55E);
+hud/Tmc.java:42:    private static final int COLOR_CLEAR = 0xFF22C55E;
+hud/Tmc.java:43:    private static final int COLOR_SLOW = 0xFFF59E0B;
+hud/Tmc.java:44:    private static final int COLOR_JAM = 0xFFF97316;
+hud/Tmc.java:45:    private static final int COLOR_BLOCKED = 0xFFDC2626;
+hud/Tmc.java:46:    private static final int COLOR_UNKNOWN = 0xFF9AA0B4;
+hud/Tmc.java:48:    private static final int COLOR_GAP = 0xFF0F0F23;
+music/LyricWipeTextView.java:33:    private int litColor = 0xFFFFFFFF;
+ui/CoverGlowPainter.java:40:    private static final int OPAQUE = 0xFF000000;
+wallpaper/WallpaperBackdropPainter.java:23:    private static final int COLOR_BG_TOP = 0xFF1A202C;
+wallpaper/WallpaperBackdropPainter.java:24:    private static final int COLOR_BG_MID = 0xFF161B26;
+wallpaper/WallpaperBackdropPainter.java:25:    private static final int COLOR_BG_BOTTOM = 0xFF0A0D14;
+wallpaper/WallpaperDimOverlay.java:23:    private static final int DIM_COLOR = 0xFF000000;
+wallpaper/WallpaperThumbView.java:24:            {0xFF1A202C, 0xFF0A0D14, 0xFF22C55E},
+wallpaper/WallpaperThumbView.java:25:            {0xFF161B26, 0xFF0F0F23, 0xFF3B82F6},
+wallpaper/WallpaperThumbView.java:26:            {0xFF0A0D14, 0xFF1A202C, 0xFF06B6D4},
+wallpaper/WallpaperThumbView.java:27:            {0xFF242E42, 0xFF0F1420, 0xFF38BDF8},
+wallpaper/WallpaperThumbView.java:28:            {0xFF141923, 0xFF0A0D14, 0xFF22C55E},
+wallpaper/WallpaperThumbView.java:29:            {0xFF1E2738, 0xFF0B0E14, 0xFF3B82F6},
+wallpaper/WallpaperThumbView.java:30:            {0xFF0F1420, 0xFF161B26, 0xFFF59E0B},
+wallpaper/WallpaperThumbView.java:31:            {0xFF232B3E, 0xFF0A0D14, 0xFF06B6D4},
+wallpaper/WallpaperThumbView.java:32:            {0xFF161B26, 0xFF1A202C, 0xFF38BDF8},
+```
+
+合计 **16 个文件 / 70 处**，与派单给的台账一致。

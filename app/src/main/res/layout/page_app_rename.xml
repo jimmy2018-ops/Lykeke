@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用重命名页（早期迭代 U-2）。
+  顶部只读当前应用名 → 输入行 → 三个可聚焦动作行（保存 / 恢复原名 / 取消）。
+  走 PageOverlay 弹层承载，不新增 Activity；返回键即取消，一个字都不改。
+  无触摸屏：输入框与三个按钮都在焦点遍历里，方向键可达，确认键执行。
+  文案全部在 strings.xml，本文件不内联中文。
+
+  版面：圆角 / 内边距 / 段间距 / 半透明档一律由 PagePanelStyle 统一刷，
+  分段容器不写 background / padding / layout_marginTop，根容器不写 padding。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/app_rename_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/app_rename_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_rename_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 当前应用名：只读，给用户一个「改的是哪一个」的落点 -->
+            <LinearLayout
+                android:id="@+id/app_rename_section_current"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/app_rename_current_label"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_rename_current"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/accent"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 输入行：复用工具箱检索框那套 input drawable 与字号 -->
+            <LinearLayout
+                android:id="@+id/app_rename_section_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/app_rename_input_label"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/et_rename_alias"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/input"
+                    android:hint="@string/app_rename_input_hint"
+                    android:imeOptions="actionDone"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <!-- 三个可聚焦动作行 -->
+            <LinearLayout
+                android:id="@+id/app_rename_section_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/btn_rename_save"
+                    style="@style/Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/app_rename_save" />
+
+                <Button
+                    android:id="@+id/btn_rename_restore"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/app_rename_restore" />
+
+                <Button
+                    android:id="@+id/btn_rename_cancel"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/app_action_cancel" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行：保存失败 / 名字为空时给人话，不静默 -->
+    <TextView
+        android:id="@+id/tv_rename_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/app_rename_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

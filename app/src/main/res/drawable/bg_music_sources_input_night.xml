@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **输入框底** · 夜间档（早期迭代 P4，界面规范.md §8.14.7）。
+
+  与日间档同一族三层，只换色：
+    ① 底：sg_nav_glass_night（黑 10%，近透明）
+    ② 顶高光：sg_glass_sheen_night（白 6%，极弱）
+    ③ 边：1dp sg_nav_edge_night（白 12%）
+
+  聚焦态：bg_music_library_focus_night（2dp 墨色环 = 纯白 + 环外 2dp 反向亮带 = 黑 20%）。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_night" />
+    <item android:drawable="@drawable/bg_music_library_chip_night" />
+</selector>

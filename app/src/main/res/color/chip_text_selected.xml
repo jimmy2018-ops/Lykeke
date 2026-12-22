@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  选中 chip 的文字色。平时暗字压在主题色底上；聚焦时背景换成半透明蓝的
+  焦点层（底下是页面深底色），暗字会糊，所以聚焦切回亮字 fg，
+  与非选中 chip 聚焦态统一——四种组合下文字始终清晰。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="@color/fg" />
+    <item android:color="@color/bg" />
+</selector>

@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  HUD 设置页（P2-1）。
+  两件事：选一台已配对的 HUD 设备并记住，开关桌面自动连接。
+  全部经 PageOverlay 弹层承载，不新增 Activity；设备来自系统已配对列表，
+  没有文本输入框 —— 无触摸屏车机上方向键逐项聚焦、确认键执行即可走完。
+  配色与控件复用已有 color / drawable / style，文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hud_settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/hudset_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_hud_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!--
+              早期迭代卡点 4：HUD 是缩写，第一次出现（本页第一屏）就用一句话讲清它是什么，
+              并告诉没有这个设备的车主「不用管这一页」。这句话在首屏常驻，不做折叠。
+            -->
+            <TextView
+                android:id="@+id/tv_hud_settings_intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="10dp"
+                android:text="@string/hudset_intro"
+                android:textColor="@color/muted_fg"
+                android:textSize="13sp" />
+
+            <!-- 连接方式：一台 HUD 只走一条通道 -->
+            <LinearLayout
+                android:id="@+id/hud_settings_section_channel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/hudset_channel_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_hud_settings_channel_spp"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/hudset_channel_spp" />
+
+                    <Button
+                        android:id="@+id/btn_hud_settings_channel_ble"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/hudset_channel_ble" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_hud_settings_channel_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/hudset_channel_hint_spp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 设备列表：系统已配对，点一下即选中 -->
+            <LinearLayout
+                android:id="@+id/hud_settings_section_devices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/hudset_devices_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_hud_settings_devices_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/hudset_devices_empty"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/ll_hud_settings_devices"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/hudset_devices_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <!--
+                  早期迭代（差距表 #86）：主动搜索入口。原来这里只有「已配对设备」，
+                  空列表时用户得不到任何解释 —— 是没配对、没上电，还是没权限？
+                  点这里进 view_hud_scan 那层弹层，四态各有文案、可取消、会超时。
+                -->
+                <Button
+                    android:id="@+id/btn_hud_settings_scan"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/hudset_scan_entry" />
+            </LinearLayout>
+
+            <!-- 桌面自动连接 -->
+            <LinearLayout
+                android:id="@+id/hud_settings_section_auto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/hudset_auto_title"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_hud_settings_auto"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:text="@string/hudset_auto_on" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/hudset_auto_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!--
+              可调项（早期迭代，差距表 #85）：亮度 / 限速校正 / 扩展项。
+              内容由 ui/HudTuningSection 装进来（它即时落盘，与上面「选完再保存」分开）。
+              这里只留一个空容器，让段间距与面板形态走 PagePanelStyle 同一套。
+            -->
+            <LinearLayout
+                android:id="@+id/hud_settings_section_tuning"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 保存 / 清除：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_hud_settings_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/hudset_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_hud_settings_clear"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/hudset_clear" />
+
+        <Button
+            android:id="@+id/btn_hud_settings_save"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:text="@string/hudset_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/hudset_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

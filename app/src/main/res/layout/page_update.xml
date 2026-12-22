@@ -1,0 +1,263 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用自更新页（P12）。
+  结构对齐 page_lan_transfer.xml：标题行 + 状态卡 + 说明卡 + 操作按钮行。
+  全部按钮可聚焦，方向键 + 确认键即可走完全流程；文案见 values/strings_update.xml。
+
+    ① 布局根**不再写** android:background —— 原来写死的 @color/bg / @color/bg_night
+       （100% 不透明）把玻璃整个盖住，早期迭代把它记为「实底（漏）」；
+    ② 玻璃底由代码铺（desktop/UpdatePageView → ui/PageGlassBinder）；
+    ③ **页边距挪到内容层**（ll_update_content）：View.setBackground(drawable) 会把该视图自己的
+       padding 重置成 drawable 的 padding（玻璃底各层 padding 为 0），
+       写在布局根上的 padding 在铺玻璃那一刻就没了，内容会重新贴到屏边
+       （早期迭代踩过两次）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/update_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!--
+      内容层（早期迭代补玻璃）：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_update_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+
+        <!-- 标题行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/update_title"
+                android:textColor="@color/fg"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_update_close"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/page_back" />
+        </LinearLayout>
+
+        <!--
+          版本状态卡（早期迭代：**底不再写在 XML 里**）。
+
+          改前是 `android:background="@drawable/card"`——那支 drawable 是
+          `<solid android:color="@color/card" />`，**实色**，不是玻璃：
+          没有 10% 的玻璃着色、没有边缘折射、没有 1dp 发丝边，
+          与同屏其它卡片（走 ui/CardGlassBackdrop.plate）根本不是一种材质。
+
+          现在底由 desktop/UpdateCardGlass 在代码里挂（与同屏玻璃同一套令牌
+          sg_card_glass_* / sg_card_edge_* / sg_card_sheen_*），
+          并且随日夜档重挂。**padding 仍写在这里**，代码挂底时会原样补回去
+          （View.setBackground 会把该视图的 padding 重置成 drawable 的 padding，
+          见 page_music_full.xml 第 25 行那条注释——本项目踩过两次）。
+        -->
+        <LinearLayout
+            android:id="@+id/card_update_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tv_update_current"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/muted_fg"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tv_update_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/accent"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_update_meta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/fg_secondary"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_update_error"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/warn"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tv_update_no_apk"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/update_no_apk"
+                android:textColor="@color/warn"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+            <!--
+              早期迭代 #133：安装结果段。
+              这一段回答的是「上次装成了没有」——Android 不给安装结果回调，
+              所以只能靠「装前记一笔 lastUpdateTime、之后比一次」判定（见 update/InstallOutcome）。
+              两行：标题（结论）+ 下一步建议（失败时才有）。成功时不出现第二行。
+            -->
+            <LinearLayout
+                android:id="@+id/update_outcome_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_update_outcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_update_outcome_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!--
+          更新说明卡（早期迭代：底同样改由代码挂玻璃，理由见上面版本状态卡那段）。
+          每行一个可聚焦的 TextView，方向键能滚到长说明的后面。
+        -->
+        <LinearLayout
+            android:id="@+id/card_update_notes"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:text="@string/update_notes_label"
+                android:textColor="@color/fg"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:scrollbarStyle="outsideOverlay">
+
+                <LinearLayout
+                    android:id="@+id/update_notes_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- 操作按钮行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_update_check"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/update_check" />
+
+            <Button
+                android:id="@+id/btn_update_download"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@string/update_download" />
+
+            <Button
+                android:id="@+id/btn_update_install"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@string/update_install" />
+
+            <Button
+                android:id="@+id/btn_update_dismiss"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginLeft="10dp"
+                android:layout_weight="1"
+                android:text="@string/update_dismiss" />
+        </LinearLayout>
+
+        <!-- 底部说明 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/update_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tv_update_footer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="@string/update_key_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+</LinearLayout>

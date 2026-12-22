@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮 Dock 设置页（早期迭代）。
+  四段：开关 / 底样式三档 / 展开态预览 / 状态行。
+  由 ui/PageOverlay 弹层承载，不新增 Activity；配色与控件复用已有 color / drawable / style，
+  文案全部在 strings.xml（本项目自拟）。
+
+  预览段用一个 dockoverlay.DockOverlayPlate 占位：它本身就是展开态那一行的底，
+  页面在 Java 侧把同一个 DockOverlayRow 塞进去，预览与真实悬浮窗长得一模一样。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dock_overlay_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/dock_overlay_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_dock_overlay_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 开关 -->
+            <LinearLayout
+                android:id="@+id/dock_overlay_section_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/dock_overlay_title"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_dock_overlay_switch"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/dock_overlay_switch_off" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_dock_overlay_switch_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/dock_overlay_switch_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/fly_screen_section"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/fly_screen_title"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btn_fly_screen_switch"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/fly_screen_switch_off" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_fly_screen_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/fly_screen_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 底样式三档 -->
+            <LinearLayout
+                android:id="@+id/dock_overlay_section_style"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/dock_overlay_style_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_dock_overlay_style_transparent"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/dock_overlay_style_transparent" />
+
+                    <Button
+                        android:id="@+id/btn_dock_overlay_style_semi"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/dock_overlay_style_semi" />
+
+                    <Button
+                        android:id="@+id/btn_dock_overlay_style_gradient"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="10dp"
+                        android:layout_weight="1"
+                        android:text="@string/dock_overlay_style_gradient" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/dock_overlay_style_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 展开态预览 -->
+            <LinearLayout
+                android:id="@+id/dock_overlay_section_preview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/dock_overlay_preview_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <com.lykeke.launcher.dockoverlay.DockOverlayPlate
+                    android:id="@+id/dock_overlay_preview_plate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/dock_overlay_min_height" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/dock_overlay_preview_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!--
+              早期迭代 #39：按应用隐藏。独立成 include，页面的 Java 侧只接线、不重排版面。
+              段之间由 PagePanelStyle.applySection 统一切间距，本文件不写 margin。
+
+              **不得给这个 include 写 android:id**：`<include>` 上的 id 会*替换*被包含布局
+              根节点自己的 android:id（AOSP 的行为，不是叠加）。写了之后 `dock_hide_section`
+              在视图树里根本不存在，`DockHideSectionBinder.bind()` 拿到 null 静默跳过——
+              界面看着完好，开关、选应用、状态行三样全都不响应（早期迭代实测复现）。
+              段间距直接按被包含布局自己的 id 取，与下面那一段同一个写法。
+            -->
+            <include layout="@layout/page_dock_hide_section" />
+
+            <!--
+              早期迭代 #39 后半段：隐藏状态栏（immersive.status）。
+              与上一段是**两个独立开关**，故独立成 include；版面与上一段逐项一致。
+              同上：**不加 android:id**，否则 `status_hide_section` 会被覆盖成找不到。
+            -->
+            <include layout="@layout/page_status_hide_section" />
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行：开没开、有没有授权 -->
+    <TextView
+        android:id="@+id/tv_dock_overlay_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/dock_overlay_status_disabled"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/dock_overlay_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  小部件选择弹层的单行（早期迭代 F2）：挂载标记 + 名称 + 提供方包名 + 状态。
+  行根 focusable / clickable：无触摸屏车机靠方向键落焦点、确认键选定。
+  小部件图标不走 ImageView：系统给的 icon 可能没有，本行按「名字为准」排，
+  与既有 item_dock_picker_app.xml 保持同一套行高与内边距。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="60dp"
+    android:background="@drawable/bg_item_selector"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp">
+
+    <TextView
+        android:id="@+id/tv_widget_picker_check"
+        android:layout_width="46dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_widget_picker_label"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dp"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/fg"
+        android:textSize="15sp" />
+
+    <TextView
+        android:id="@+id/tv_widget_picker_pkg"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="10dp"
+        android:ellipsize="end"
+        android:singleLine="true"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

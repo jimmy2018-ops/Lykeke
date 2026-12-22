@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **输入框底** · 日间档（早期迭代 P4，界面规范.md §8.14.7）。
+
+  三层结构，与曲库页的行底同一族：
+    ① 底：sg_nav_glass_day（白 10%，近透明）
+    ② 顶高光：sg_glass_sheen_day（白 6%，极弱）
+    ③ 边：1dp sg_nav_edge_day（黑 12%）——近透明面上的唯一轮廓
+
+  聚焦态另有一张 bg_music_library_focus_day：墨色 2dp 焦点环 + 环外反向亮带
+  （与 §6.1 同一条链路：亮带画在环外，垫在 fill 之下会退化成 4px 细线、只有 2.51:1）。
+
+  **为什么不用既有的 @drawable/input**：那一族用的是老色板（@color/muted =
+  #FF27273B 深紫），压在日间的白底上是一条**深色实心条**——既违反 §1「只用
+  sg_* 双档令牌」，也让输入框看着像一块贴上去的胶布。
+  这一族是 §7「近透明表面」的正规做法：近透明 + 1dp 发丝边 + 极弱顶高光。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:drawable="@drawable/bg_music_library_chip_day" />
+</selector>

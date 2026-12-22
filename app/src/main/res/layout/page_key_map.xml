@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  方向盘按键映射设置页（早期迭代 B 组）。
+  补的缺口：方控码值诊断页只读，用户改不了任何一个键的动作；本页把写口接上。
+
+  结构照 page_hud_settings.xml：标题行 + 上下两段面板 + 常驻底部状态行。
+  - 上半「已配置的键」：一列可聚焦按钮，方向键上下遍历；确认键进入该键的动作选择。
+  - 下半「可选动作」：同样是一列可聚焦按钮，只列已接线的动作。
+  - 没有文本输入框、没有下拉框：无触摸屏车机方向键 + 确认键可以走完。
+  配色与控件全部复用已有 color / drawable / style，文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/key_map_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/key_map_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_key_map_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/page_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!--
+              早期迭代：全局方控段。
+              放在最上面，因为它是「这些映射在别处生不生效」的总开关，
+              用户改任何键之前先看到它。开关是一个可聚焦按钮（无触摸屏车机方向键可达）。
+            -->
+            <LinearLayout
+                android:id="@+id/key_map_section_global"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/key_map_global_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_key_map_global_toggle"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="@string/key_map_global_off" />
+
+                <TextView
+                    android:id="@+id/tv_key_map_global_status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/key_map_global_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tv_key_map_global_channels"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:text="@string/key_map_global_status_media"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <!--
+                  早期迭代 #102：媒体键接收器优先级在本机到底生不生效。
+                  这一行是「如实标注」的落点——普通安装（数据分区、非系统应用）时
+                  系统档位 1000 不作承诺，这里就写「本机不生效」，而不是「已置顶」。
+                -->
+                <TextView
+                    android:id="@+id/tv_key_map_global_priority"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/key_map_global_passthrough"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="4dp"
+                    android:text="@string/key_map_global_protected"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 已配置的键 -->
+            <LinearLayout
+                android:id="@+id/key_map_section_keys"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/key_map_keys_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_key_map_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/key_map_keys_empty"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/ll_key_map_keys"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/key_map_keys_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!--
+              早期迭代 #99/#100：触发方式段。
+              一个键可以同时绑三档（单击回主页 / 双击切 360 / 长按静音），
+              所以是三个各自可聚焦的按钮，不是一个循环切换的按钮。
+              选中的那一档决定下面「可选动作」写到哪里；先按这个段，再选动作。
+            -->
+            <LinearLayout
+                android:id="@+id/key_map_section_trigger"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/key_map_trigger_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_key_map_trigger_single"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="@string/key_map_trigger_single" />
+
+                <Button
+                    android:id="@+id/btn_key_map_trigger_double"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="@string/key_map_trigger_double" />
+
+                <Button
+                    android:id="@+id/btn_key_map_trigger_long"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="@string/key_map_trigger_long" />
+
+                <Button
+                    android:id="@+id/btn_key_map_immediate_single"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:text="@string/key_map_immediate_off" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/key_map_trigger_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            <!-- 可选动作：只列已接线的，不列出来但点了没反应的 -->
+            <LinearLayout
+                android:id="@+id/key_map_section_actions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_key_map_actions_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/key_map_actions_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/ll_key_map_actions"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <!-- 未支持动作的说明：不列出来必须给理由，且理由要具体 -->
+                <TextView
+                    android:id="@+id/tv_key_map_unsupported"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="4dp"
+                    android:text="@string/key_map_unsupported"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <!--
+                  早期迭代：探测不通过的动作以「置灰行 + 具体原因」显示。
+                  规则不变——它们不进上面的可选清单（列出来就必须能执行），
+                  但用户有权看到本机为什么做不到。行由 Java 运行期 addView，不可聚焦。
+                -->
+                <LinearLayout
+                    android:id="@+id/ll_key_map_unavailable"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行：常驻底部，改完就地反馈「已保存 / 回读不一致」 -->
+    <TextView
+        android:id="@+id/tv_key_map_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/key_map_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/key_map_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

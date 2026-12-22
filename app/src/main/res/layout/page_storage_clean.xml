@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  存储清理页（早期迭代，差距表 #3）。
+
+  三段：① 扫描（按钮 + 状态行）② 候选清单（逐条可聚焦行，确认键勾选 / 取消勾选）
+        ③ 删除（常驻在底部的「删除勾选项」按钮 + 上一次结果）
+
+  版面照 page_bug_report.xml 的范式（标题行 + 可滚区 + 常驻状态行 + 主按钮 + 按键提示），
+  全部经 PageOverlay 弹层承载，不新增 Activity。
+  无触摸屏车机上方向键逐行聚焦、确认键勾选即可走完；清单本身在 ScrollView 里，
+  但每一条都是可聚焦按钮，所以焦点不会丢在滚动容器上（FocusChain 显式钉死）。
+  配色一个色值都没新写，全部复用已有 color / drawable / style。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/page_storage_clean_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/clean_page_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_storage_clean_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/clean_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- ① 扫描：两个按钮一行，扫描期间「停止」才出现 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_storage_clean_scan"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1"
+            android:text="@string/clean_scan" />
+
+        <Button
+            android:id="@+id/btn_storage_clean_stop"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:visibility="gone"
+            android:text="@string/clean_cancel" />
+    </LinearLayout>
+
+    <!-- ② 候选清单：逐条行由 Java 建（每条一个可聚焦按钮） -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_weight="1"
+        android:descendantFocusability="afterDescendants"
+        android:focusable="false"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/storage_clean_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- ③ 状态行：扫描结果 / 删除结果 -->
+    <TextView
+        android:id="@+id/tv_storage_clean_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/clean_status_idle"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- 上一次清理的记录（断电重进后仍看得见） -->
+    <TextView
+        android:id="@+id/tv_storage_clean_last"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:text="@string/clean_last_none"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+
+    <Button
+        android:id="@+id/btn_storage_clean_delete"
+        style="@style/Button.Primary"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:enabled="false"
+        android:text="@string/clean_delete" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/clean_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

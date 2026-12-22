@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  定时任务目标应用条目（P7）。
+  纯文字磁贴：不放应用图标，避免在老车机主线程上逐个解码位图；
+  选中态由适配器直接换背景，方控也能看清当前选中的是哪一个。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:clickable="true"
+    android:focusable="true"
+    android:paddingLeft="8dp"
+    android:paddingTop="12dp"
+    android:paddingRight="8dp"
+    android:paddingBottom="12dp">
+
+    <TextView
+        android:id="@+id/tv_task_app_label"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="@color/fg"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tv_task_app_pkg"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:gravity="center"
+        android:singleLine="true"
+        android:ellipsize="end"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+
+</LinearLayout>

@@ -1,0 +1,442 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  空调面板布局（P4，早期迭代加滚动区与退出钮，早期迭代整体收小）。
+
+  用户原话「现在的空调面板太大了」。外框比例在
+  `climate/HvacPanelManager.SizePolicy` 里从「屏宽 9/10 + 560dp 上限 / 屏高 80%」
+  收到「屏宽 64% + 520dp 上限 / 屏高 66%」；本文件把所有写死的 200dp / 88dp / 48dp
+  换成本轮新增的 `@dimen/hvac_*`（values/dimens.xml），按 0.8 倍同比收敛。
+  **不许只改外框**：外框缩了而拨盘还是 200dp，就是「小窗里塞大件」，
+  一屏只看得见一只拨盘，比原来更糟。
+
+  **为什么内件尺寸只写在 values/dimens.xml 一档**：面板是固定尺寸浮窗
+  （宽度被 `MAX_WIDTH_DP` 封顶），三档屏上物理大小相同；写进 w700dp / w900dp
+  会让宽档屏上的内件按 1.4 倍膨胀，等于把收回去的尺寸又还回去。
+
+  **结构一句话**：固定标题栏（标题 + 总开关 + 退出钮）+ 可滚动内容区
+  （双区拨盘 + 数值复述 + 六个功能键 + 吹风 + 四座椅档位 + 演示提示）。
+  滚动区上限 = 屏高 × 66%，由 `ClimatePanelView` 运行时下发
+  （ScrollView 不认 `android:maxHeight`，必须重写 onMeasure，见 MaxHeightScrollView）。
+  收小之后内容必然超高，全部靠滚动可达——**一个控件都不裁**。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hvacPanelRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!--
+      早期迭代 P0-⑥：**这一层不写 background**。
+      改前写的是 `@color/card`，但这个布局是 `inflate(..., this, true)` 挂进
+      `ClimatePanelView` 的——XML 根成了**子视图**，底画在子视图上，
+      而 `ClimatePanelView` 自己没有底。于是铺满内容区之后壁纸从空隙里透出来，
+      工具箱的磁贴网格也一起露了出来（读作两层页面叠在一起）。
+      现在**底由 Java 侧铺在 ClimatePanelView 本体上**（不透明规范底 + 玻璃），
+      这一层留空——它只是内容容器。
+    -->
+
+    <!--
+      固定标题栏：标题 + 总开关 + 退出钮，永远在屏内。
+      退出钮是本页自己的出口——Dock 空调格弹出的窗口没有 Activity 的返回键可依赖
+      （它是 WindowManager 独立窗口，BACK 键到不了这里），没有它就只剩「等 8 秒自动消失」
+      一条路，那是用户明确反馈过的问题。
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/hvac_panel_padding"
+        android:paddingRight="@dimen/hvac_panel_padding"
+        android:paddingTop="@dimen/hvac_panel_padding">
+
+        <TextView
+            android:id="@+id/tvHvacTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="@string/hvac_title"
+            android:textColor="@color/fg"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- 两个按钮各占一半：等宽才不会互相压，也不会把标题挤没 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/hvac_key_height"
+            android:layout_marginTop="@dimen/hvac_gap_row"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btnPower"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/hvac_key_height"
+                android:layout_weight="1"
+                android:paddingLeft="@dimen/hvac_gap_tight"
+                android:paddingRight="@dimen/hvac_gap_tight"
+                android:text="@string/hvac_power_turn_off" />
+
+            <Button
+                android:id="@+id/btnMiniToggle"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/hvac_key_height"
+                android:layout_marginLeft="@dimen/hvac_gap_tight"
+                android:layout_weight="1"
+                android:paddingLeft="@dimen/hvac_gap_tight"
+                android:paddingRight="@dimen/hvac_gap_tight"
+                android:text="@string/hvac_switch_mini" />
+
+            <!-- 退出钮：与全站页面「返回」同尺寸档，位置固定在右侧 -->
+            <Button
+                android:id="@+id/btnHvacClose"
+                style="@style/Button.Small"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/hvac_key_height"
+                android:layout_marginLeft="@dimen/hvac_gap_row"
+                android:layout_weight="1"
+                android:paddingLeft="@dimen/hvac_gap_tight"
+                android:paddingRight="@dimen/hvac_gap_tight"
+                android:text="@string/hvac_close" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!--
+      可滚动内容区：温度 / 数值 / 功能键 / 吹风 / 座椅 / 提示。
+      高度上限由 ClimatePanelView 构造时按屏高 × 66% 下发
+      （与窗口比例同一条来源：HvacPanelManager.SizePolicy.contentMaxHeightPx）。
+    -->
+    <com.lykeke.launcher.desktop.MaxHeightScrollView
+        android:id="@+id/hvacScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:paddingLeft="@dimen/hvac_panel_padding"
+        android:paddingRight="@dimen/hvac_panel_padding"
+        android:paddingTop="@dimen/hvac_gap_row"
+        android:paddingBottom="@dimen/hvac_panel_padding"
+        android:scrollbarStyle="insideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 温度区：主驾 / 副驾两个旋钮 + 中间风扇档位 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <com.lykeke.launcher.climate.TempDialView
+                    android:id="@+id/dialDriver"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_dial_height"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_driver_dial" />
+
+                <com.lykeke.launcher.climate.FanLevelView
+                    android:id="@+id/fanLevel"
+                    android:layout_width="@dimen/hvac_fan_width"
+                    android:layout_height="@dimen/hvac_dial_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_row"
+                    android:layout_marginRight="@dimen/hvac_gap_row"
+                    android:contentDescription="@string/hvac_fan_level" />
+
+                <com.lykeke.launcher.climate.TempDialView
+                    android:id="@+id/dialPassenger"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_dial_height"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_passenger_dial" />
+            </LinearLayout>
+
+            <!-- 数值区：把双区温度与风量档位以文字复述一遍，方控场景可盲操确认 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/hvac_value_row_height"
+                android:layout_marginTop="@dimen/hvac_gap_row"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvDriverValue"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@color/fg"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvFanValue"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@color/fg_secondary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tvPassengerValue"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:textColor="@color/fg"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!--
+              功能键一排：AC / AUTO / 同步 / 循环 / 前除霜 / 后除霜。
+
+              面板收到 410dp（1280×768@320dpi 那档）之后每格只有约 61dp，
+              14+14 的留白会吃掉 28dp，「前除霜」三个字（14sp ≈ 42dp）当场被挤成两行。
+              这里把左右内边距压到 4dp（同一组 `hvac_gap_tight`），文字才有 53dp 可用。
+              字号不动——收小面板不是收小字，14sp 是本工程正文下限。
+            -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_section"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnAc"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_ac" />
+
+                <Button
+                    android:id="@+id/btnAuto"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_auto" />
+
+                <Button
+                    android:id="@+id/btnSync"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_sync" />
+
+                <Button
+                    android:id="@+id/btnCirculation"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_circulation" />
+
+                <Button
+                    android:id="@+id/btnDefrostFront"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_defrost_front" />
+
+                <Button
+                    android:id="@+id/btnDefrostRear"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_defrost_rear" />
+            </LinearLayout>
+
+            <!-- 吹风模式：单键循环切档，无触摸屏车机聚焦后按确认键即可逐档走完 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_row"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnBlowing"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/hvac_blowing_height"
+                    android:text="@string/hvac_blowing_face" />
+            </LinearLayout>
+
+            <!--
+              早期迭代：节能 / 最大制冷两档。
+              两者互斥，规则在 ClimateState 的构造期（开 A 自动关 B），界面不重复判定。
+              厂商写方法不在位时两个按钮置灰但**不隐藏**——藏起来会让用户以为本工程没做，
+              置灰 + 下方一行「该车型不支持」才是如实回答。
+            -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_row"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnHvacEco"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_eco" />
+
+                <Button
+                    android:id="@+id/btnHvacMaxAc"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_key_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:paddingLeft="@dimen/hvac_gap_tight"
+                    android:paddingRight="@dimen/hvac_gap_tight"
+                    android:text="@string/hvac_max_ac" />
+            </LinearLayout>
+
+            <!-- 三个新档位的可用性说明：可用时整行隐藏，不可用时写明是哪一档、为什么 -->
+            <TextView
+                android:id="@+id/tvHvacPartHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_tight"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- 四座椅档位：加热 / 通风 各主驾副驾 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_section"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <com.lykeke.launcher.climate.SeatLevelView
+                    android:id="@+id/seatHeatDriver"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_seat_height"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_seat_heat_driver" />
+
+                <com.lykeke.launcher.climate.SeatLevelView
+                    android:id="@+id/seatVentDriver"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_seat_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_seat_vent_driver" />
+
+                <com.lykeke.launcher.climate.SeatLevelView
+                    android:id="@+id/seatHeatPassenger"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_seat_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_seat_heat_passenger" />
+
+                <com.lykeke.launcher.climate.SeatLevelView
+                    android:id="@+id/seatVentPassenger"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_seat_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:contentDescription="@string/hvac_seat_vent_passenger" />
+            </LinearLayout>
+
+            <!-- 演示态提示：无真实车辆信号时的说明 -->
+            <TextView
+                android:id="@+id/tvHvacHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_row"
+                android:text="@string/hvac_demo_hint"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+
+            <!--
+              早期迭代 #90：下车 / 锁车副作用（差距表 #90）。
+              三档策略按钮 + 一行状态；本机读不到下车信号时由 ClimatePanelView 整体置灰
+              并写明原因（控件与已存的选择都保留，不删、不假装支持）。
+              可用性来自 climate/ParkExitSignalSource，判定归 climate/ParkExitPolicy。
+            -->
+            <TextView
+                android:id="@+id/tvHvacParkExitTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_section"
+                android:text="@string/hvac_park_exit_title"
+                android:textColor="@color/fg"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_row"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnHvacParkKeep"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_blowing_height"
+                    android:layout_weight="1"
+                    android:text="@string/hvac_park_exit_keep" />
+
+                <Button
+                    android:id="@+id/btnHvacParkOff"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_blowing_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:text="@string/hvac_park_exit_off" />
+
+                <Button
+                    android:id="@+id/btnHvacParkRemind"
+                    style="@style/Button.Small"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/hvac_blowing_height"
+                    android:layout_marginLeft="@dimen/hvac_gap_tight"
+                    android:layout_weight="1"
+                    android:text="@string/hvac_park_exit_remind" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvHvacParkExitStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/hvac_gap_tight"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </com.lykeke.launcher.desktop.MaxHeightScrollView>
+</LinearLayout>

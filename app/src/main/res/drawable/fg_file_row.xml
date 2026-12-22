@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  文件管理页的行底（早期迭代）。
+
+  为什么需要它：原先直接用 @drawable/input——那是一块纯色 shape，没有 state_focused
+  分支。实测（API 19 模拟器）方向键确实在行间移动（uiautomator dump 里 focused=true
+  从第 1 行走到第 3 行再走回来），但屏幕上**一点都看不出来**：无触摸屏车机上
+  等于「方向键失灵」。
+
+  只复用既有令牌，不新增色值：
+    · 常态底   @color/muted          （与 @drawable/input 完全一致）
+    · 焦点底   @color/muted + 焦点描边 @color/focus_border
+    · 描边宽度 @dimen/glass_focus_width（全站焦点环的唯一宽度口径）
+  日间档的对比度偏离（focus_border 压浅底）是已登记项，见 仓库校验闸门
+  的 KNOWN-DEV 清单——本文件与 bg_item_focused 同一档，没有引入新的偏离。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/muted" />
+            <corners android:radius="8dp" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/focus_border" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/muted" />
+            <corners android:radius="8dp" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/focus_border" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/muted" />
+            <corners android:radius="8dp" />
+        </shape>
+    </item>
+</selector>

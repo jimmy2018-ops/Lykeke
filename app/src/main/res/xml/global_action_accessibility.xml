@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  全局导航动作（返回 / 回桌面 / 最近任务）的无障碍能力声明。
+
+  最小能力集，逐条说明「为什么只有这些」：
+  - accessibilityEventTypes="typeWindowStateChanged"：只订阅窗口切换这一个最普通的事件类型。
+    本服务不读事件内容（GlobalActionService.onAccessibilityEvent 是空实现），
+    取单一类型而不取 typeAllMask，是为了让授权页展示的能力面尽可能小。
+  - accessibilityFeedbackType="feedbackGeneric"：不做语音、不做触觉反馈，取通用值。
+  - canPerformGestures="false"：不派发手势（不是「滑动替代按键」那套）。三个导航动作
+    走的是 performGlobalAction，与手势能力无关，明示关掉可减少授权页的能力描述。
+  - canRetrieveWindowContent="false"：明示不读屏幕内容。
+  - 不写 canRequestFilterKeyEvents / flagRequestFilterKeyEvents：本服务不抓、不拦按键，
+    键过滤是 ui/KeyCaptureService 的职责，两者能力面刻意不重叠。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/accessibility_global_action_desc"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:canPerformGestures="false"
+    android:canRetrieveWindowContent="false"
+    android:notificationTimeout="100" />

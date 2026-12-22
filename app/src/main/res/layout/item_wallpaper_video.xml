@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  壁纸页「视频壁纸清单」段的单行（早期迭代 P10 内嵌）。
+
+  形态按界面规范.md §12B.1 的「子视图」那一档：行自己**不铺纯色底**，
+  用的是全站可聚焦行同一套 `bg_item_selector`（焦点框就是「现在停在哪一行」的信号）。
+  行根 focusable / clickable：方控方向键上下走、确认键选定。
+
+  版面与既有的 item_dock_picker_app.xml / item_widget_picker.xml 同一套：
+  左侧 46dp 标记列（这里放「当前」二字，标出正在生效的那条视频）+ 名称 + 行高与页内可聚焦行同档。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/page_row_height"
+    android:background="@drawable/bg_item_selector"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="12dp"
+    android:paddingRight="12dp">
+
+    <TextView
+        android:id="@+id/tv_wallpaper_video_flag"
+        android:layout_width="46dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/accent"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_wallpaper_video_name"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dp"
+        android:layout_weight="1"
+        android:ellipsize="middle"
+        android:singleLine="true"
+        android:textColor="@color/fg"
+        android:textSize="15sp" />
+</LinearLayout>

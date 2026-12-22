@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面：三模式容器（壁纸 / 车辆 / 地图）+ 应用抽屉 overlay + 快捷菜单。
+  根节点不设背景，页面底色由代码按主题设在根上；
+  半透明规则：模式底（壁纸/地图自绘）→ 磁贴卡片 → 遮罩（抽屉 scrim / 快捷菜单 scrim）。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/fl_launcher_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 模式容器：三模式横向并排，scrollTo 定位当前页；
+         只有当前页 VISIBLE，其余 INVISIBLE（仍参与布局，不绘制、不抢焦点）。
+         边缘滑的触摸检测也挂在这一层。 -->
+    <com.lykeke.launcher.desktop.ModeSwipeContainer
+        android:id="@+id/fl_mode_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <com.lykeke.launcher.desktop.WallpaperModeView
+            android:id="@+id/view_mode_wallpaper"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <com.lykeke.launcher.desktop.VehicleModeView
+            android:id="@+id/view_mode_vehicle"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="invisible" />
+
+        <com.lykeke.launcher.desktop.MapModeView
+            android:id="@+id/view_mode_map"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="invisible" />
+    </com.lykeke.launcher.desktop.ModeSwipeContainer>
+
+    <!--
+      Dock 栏（早期迭代一格一值模型）：8 格 = 快捷 ×3 ｜ 应用槽 ×2 ｜ 空调组合格 ×2 ｜ 媒体宽格 ×1。
+      宽度由 DockRowLayout 按「一格吃剩余 + 其余固定」分配，子视图全部代码装配（本文件不含子节点）。
+      高度 = 一格宽（三档 dimens 各自给值），保证格子是正方的、触摸目标不小于 48dp。
+
+      早期迭代（柔和玻璃）：底栏背景**不在 XML 里写死**——磨砂玻璃胶囊在
+      DockBarView#setSoftGlassLook 里按当前高度现造（圆角要跟高度档走）。
+      XML 里那层 bg_nav_bar 是**旧底栏**的胶囊，柔和玻璃 外观不用它。
+    -->
+    <com.lykeke.launcher.desktop.DockBarView
+        android:id="@+id/view_dock_bar"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/nav_bar_height"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="@dimen/nav_bar_margin"
+        android:layout_marginLeft="12dp"
+        android:layout_marginRight="12dp"
+        android:paddingLeft="8dp"
+        android:paddingRight="8dp" />
+
+    <!--
+      桌面首启 / 悬浮球授权提示条挂载点（早期迭代）：
+      放在桌面与 Dock 之上、所有全屏浮层（全屏页 / 应用抽屉 / 快捷菜单）之下。
+      改前两条提示直接 addView 到 fl_launcher_root 末尾，开抽屉时仍压在抽屉上，
+      与抽屉底部提示条（fl_drawer_hint_host）叠在一起并切掉下方的「知道了」按钮。
+    -->
+    <FrameLayout
+        android:id="@+id/fl_desktop_hint_host"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- 全屏页容器（内置音乐页等）：无背景，空时不拦触摸 -->
+    <FrameLayout
+        android:id="@+id/fl_page_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- 应用抽屉 overlay -->
+    <FrameLayout
+        android:id="@+id/fl_drawer_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/drawer_scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@color/overlay_scrim"
+            android:clickable="true"
+            android:focusable="true" />
+
+        <com.lykeke.launcher.desktop.AppDrawerView
+            android:id="@+id/app_drawer_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </FrameLayout>
+
+    <!-- 桌面快捷菜单（顶层） -->
+    <com.lykeke.launcher.desktop.QuickMenuView
+        android:id="@+id/view_quick_menu"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!--
+      崩溃安全模式提示条的容器（早期迭代，差距表 #4）。
+      容器常态是空的高度 0，提示条只有在真的进了安全模式时才由
+      safety/SafeModeBanner 装进来（内容见 view_safe_mode_banner.xml）。
+      放在快捷菜单之后、返回钮之前：它在最上层看得见，但不遮返回钮。
+    -->
+    <LinearLayout
+        android:id="@+id/fl_safe_mode_host"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical" />
+
+    <!--
+      主机内嵌整屏壳（早期迭代）：把第三方应用的画面嵌在桌面里显示。
+
+      为什么是整屏而不是一张卡片：虚拟屏按整屏尺寸建（PrivilegedEmbedder 取
+      getDisplayMetrics()），目标应用在这块屏上按整屏排布；容器小于整屏就会裁掉大半。
+
+      **声明顺序有意义**：本壳必须写在 view_back_button **之前**——FrameLayout 后声明的
+      子节点画在上面。内嵌态本身也是一层「可收的层」，右上角返回钮会因此显出来；
+      壳若压在它上面，就会出现「返回钮亮了却看不见、点不到」（早期迭代那条
+      「按钮亮着按了没反应」的老问题换了个形态）。放在前面，返回钮留在最上层，
+      于是退出有<b>三个</b>入口：壳里的「返回桌面」、右上角返回钮、实体返回键。
+
+      两层结构：
+        ① fl_host_embed_stage  画面容器 —— PrivilegedEmbedder 往这里 addView(SurfaceView)；
+                               内边距留给底栏，画面不会被「返回桌面」条压住
+        ② fl_host_embed_bar    退出条 —— 写明「返回桌面」，按钮 btn_host_embed_exit，
+                               同时是可聚焦目标（无触摸屏时确认键要能走到它）
+
+      壳根节点 clickable=true + 不透明底：盖在桌面上却不收事件的 FrameLayout 会让手指
+      穿透到底下的磁贴——用户以为在操作内嵌画面，实际点到了后面那张卡。底色取夜间页根
+      （bg_night），这样目标应用画面没铺满时露出来的是深底而不是桌面壁纸。
+      画面本身的底色仍由目标应用决定，这里只是兜底。
+
+      **刻意不盖住底栏 Dock**：壳的底边抬到 Dock 之上（host_embed_shell_bottom =
+      Dock 高 + Dock 下边距，三档屏幕各一份）。内嵌时底栏仍然看得见、按得到，
+      于是退出有<b>四个</b>入口：壳里的「返回桌面」、底栏「主页」、右上角返回钮、
+      实体返回键——全部落到同一个 hide()。盖住 Dock 就等于把派单点名的那条出口删了。
+      内层画面容器的下沿再抬一条 nav_bar_height，让「返回桌面」条不压住画面。
+
+      显隐与退出动作全部在 pip/EmbedCardHost（早期迭代起内嵌本体就是它）：
+      常态 GONE，嵌成功才 VISIBLE。
+    -->
+    <FrameLayout
+        android:id="@+id/fl_host_embed"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="@dimen/host_embed_shell_bottom"
+        android:background="@color/bg_night"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:id="@+id/fl_host_embed_stage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="@dimen/nav_bar_height" />
+
+        <LinearLayout
+            android:id="@+id/fl_host_embed_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/nav_bar_height"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_nav_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp">
+
+            <TextView
+                android:id="@+id/tv_host_embed_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/host_embed_bar_title"
+                android:textColor="@color/fg_night"
+                android:textSize="@dimen/text_card_body" />
+
+            <Button
+                android:id="@+id/btn_host_embed_exit"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="@drawable/input"
+                android:paddingLeft="18dp"
+                android:paddingRight="18dp"
+                android:text="@string/host_embed_exit"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!--
+      右上角悬浮返回钮（早期迭代引入，早期迭代改为「车机模式」）：
+      单击返回上一层、长按回桌面。
+
+      车机规范要求返回走返回键 / 按钮、不依赖边缘滑动，所以：
+      ①早期迭代删掉了底部那个透明手势区（左滑返回 / 右滑回桌面），返回只剩这一个入口；
+      ②本钮常态 GONE —— 主屏上没有可收的层时它不该占位，浮层一开才由
+        desktop/NavTouchHost.syncVisibility() 显出来（判据由宿主注入，不看系统版本）。
+      宽高由 NavTouchHost 按 BackButton 的自绘几何常量下发（48dp），
+      与按钮里那个圆底、箭头的比例同源；位置固定在右上角，不随模式切换移动。
+
+      **必须声明在内嵌壳之后**：它是全屏最上层的返回入口，内嵌态也要能按到它
+      （见上面内嵌壳那段说明）。
+    -->
+    <com.lykeke.launcher.desktop.BackButton
+        android:id="@+id/view_back_button"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:visibility="gone" />
+
+</FrameLayout>

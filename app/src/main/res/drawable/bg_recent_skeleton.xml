@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  最近任务页的加载骨架横条（早期迭代补 §8.18.2 的加载态）。
+
+  底色走**强调底** `sg_accent_soft_*`（黑 12% / 白 12%）——
+  那是既有令牌里最接近「一块淡色横条」的一支，不新增色值、不新增 alpha。
+  圆角取 `card_radius` 的一半量级：小圆角档（§4 的 8dp），
+  与行高 24dp 一起读作「一根横条」而不是「一块卡片」。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_accent_soft_night" />
+    <corners android:radius="8dp" />
+</shape>

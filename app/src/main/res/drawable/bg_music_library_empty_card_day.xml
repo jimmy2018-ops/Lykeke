@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · **空态描边卡** · 日间档（早期迭代，界面规范.md §8.11）。
+
+  形态（派单 §1.2）：**圆角描边大卡**——
+    · 圆角 20dp（§4 的「卡片圆角」那一档）
+    · 1dp 发丝边（sg_main_edge_day = 黑 12%）
+    · 近透明底（sg_main_glass_day = 白 10%）
+    · 顶部 30% 一条极弱顶高光（sg_glass_sheen_day = 白 6%）
+
+  **零新增色值**：四层全部是既有的 sg_* 双档令牌。
+
+  **为什么是选择器**：这张卡是**空态里唯一能落焦的东西**（页签行按 DOWN 落在这儿），
+  焦点框必须看得见（§6 硬指标「焦点框始终可见」）。
+  常态走 bg_music_library_empty_card_surface_day；
+  聚焦 / 按下走 bg_music_library_focus_day——那是既有那张
+  「2dp 墨环 + 环外 2dp 反向亮带」的焦点框，与全站焦点框同一张脸。
+
+  夜间档另有一张 bg_music_library_empty_card_night（只换色）。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:drawable="@drawable/bg_music_library_empty_card_surface_day" />
+</selector>

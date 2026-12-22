@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  定时任务编辑器页（P7）。
+  定时任务由后台服务提供，
+  本页只做延迟秒数（SeekBar 0~60）+ 目标应用选择（已启动器应用）+ 保存/删除。
+  全部复用已有 color / drawable / style / string 资源，不新增图片资源。
+
+  1280×768 横屏高度预算（根区可用高约 323dp）：
+    标题行 44（Button.Small minHeight 44）
+  + 已保存任务横排条 51（高度恒定，不随任务条数增长）
+  + 延迟区 / 目标应用区 左右并排，占满剩余高度
+  + 操作区 48（Button.Primary minHeight 48）
+  并排设计保证目标应用 GridView 在横屏下至少有约一整行磁贴的高度
+  （有任务约 100dp，无任务约 170dp），不再被固定内容挤成 0 高度。
+  页面不引入整体滚动容器：GridView 自己滚动，任务条用横向单行滚动，均非嵌套滚动。
+
+    ① 布局根**不再写** android:background —— 原来写死的 @color/bg / @color/bg_night
+       （100% 不透明）把玻璃整个盖住，早期迭代把它记为「实底（漏）」；
+    ② 玻璃底由代码铺（task/TaskEditorView → ui/PageGlassBinder）；
+    ③ **页边距挪到内容层**（ll_task_editor_content）：View.setBackground(drawable) 会把该视图自己的
+       padding 重置成 drawable 的 padding（玻璃底各层 padding 为 0），
+       写在布局根上的 padding 在铺玻璃那一刻就没了，内容会重新贴到屏边
+       （早期迭代踩过两次）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/task_editor_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!--
+      内容层（早期迭代补玻璃）：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_task_editor_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+
+        <!-- 标题行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:id="@+id/tv_task_editor_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/task_title"
+                android:textColor="@color/fg"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_task_editor_close"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/task_back" />
+        </LinearLayout>
+
+        <!-- 已保存任务列表：横排单行条，高度恒定；动态填充，不挤压目标应用区 -->
+        <HorizontalScrollView
+            android:id="@+id/task_list_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/card"
+            android:padding="10dp"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/task_list_box"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+
+        <!--
+          任务类型选择（P7 扩展）：打开应用 / 热点开关 / 日夜切换。
+          每个类型是一个可获焦的 chip，无触摸屏车机用旋钮 / 方向键遍历 + CENTER 选中。
+          不支持的类型（如 API 26+ 的热点）由 CapabilityGate 判定后置灰并给出提示，
+          界面保留入口而不是隐藏——用户需要知道有这个功能、只是他的车机用不了。
+        -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/task_type_label"
+                android:textColor="@color/fg"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_task_type_launch"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:text="@string/task_type_launch" />
+
+            <Button
+                android:id="@+id/btn_task_type_hotspot"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/task_type_hotspot" />
+
+            <Button
+                android:id="@+id/btn_task_type_daynight"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/task_type_daynight" />
+
+            <Button
+                android:id="@+id/btn_task_type_open_url"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/task_type_open_url" />
+
+            <!-- 动作选择：仅热点 / 日夜任务显示（打开-关闭 / 夜间-日间） -->
+            <LinearLayout
+                android:id="@+id/task_action_box"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <Button
+                    android:id="@+id/btn_task_action_on"
+                    style="@style/Button.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:text="@string/task_hotspot_on" />
+
+                <Button
+                    android:id="@+id/btn_task_action_off"
+                    style="@style/Button.Small"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="8dp"
+                    android:text="@string/task_hotspot_off" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!--
+          早期迭代 #129：网址输入区。只在「打开网址」类型显示，独占整行宽度——
+          车机上打字本来就慢，把输入框塞进左侧 2/5 的窄列会让长网址只能看到尾巴。
+          高度固定 44dp（EditText 单行），出现时挤压下方并排区，不新增滚动容器。
+        -->
+        <LinearLayout
+            android:id="@+id/task_url_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/card"
+            android:orientation="vertical"
+            android:padding="10dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/task_url_label"
+                android:textColor="@color/fg"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/et_task_url"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/input"
+                android:gravity="center_vertical"
+                android:hint="@string/task_url_placeholder"
+                android:imeOptions="actionDone"
+                android:inputType="textUri"
+                android:paddingLeft="10dp"
+                android:paddingRight="10dp"
+                android:singleLine="true"
+                android:textColor="@color/fg"
+                android:textColorHint="@color/muted_fg"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/task_url_hint"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!--
+          早期迭代 #130：触发时机（定时 / 开机后）。放在延时区<b>上方</b>——延时秒数
+          对两档都成立（开机后也按它等），而「什么时候算到点」是先决定的事。
+          样式与上面「任务类型」那一行逐项一致：同一个 card 底 + 同一套 Button.Small chip，
+          选中态在 Java 里换 bg_task_app_selected（与类型 chip 同一个 styleChip 方法）。
+          全部 chip 可获焦，旋钮 / 方向键走到即可切换。
+        -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/task_trigger_label"
+                android:textColor="@color/fg"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_task_trigger_timer"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="10dp"
+                android:text="@string/task_trigger_timer" />
+
+            <Button
+                android:id="@+id/btn_task_trigger_boot"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:text="@string/task_trigger_boot" />
+
+            <TextView
+                android:id="@+id/tv_task_trigger_hint"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:singleLine="true"
+                android:text="@string/task_trigger_timer_hint"
+                android:textColor="@color/muted_fg"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 延迟区 + 目标应用区：左右并排，占满剩余高度 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- 延迟秒数区：SeekBar 0~60 + 实时读数 -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="2"
+                android:background="@drawable/card"
+                android:gravity="center_vertical"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/task_delay"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_task_delay_value"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/task_delay_value"
+                    android:textColor="@color/accent"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <SeekBar
+                    android:id="@+id/sb_task_delay"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp"
+                    android:max="60" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/task_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 目标应用区：列出已启动器应用，横屏 3 列 -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="3"
+                android:background="@drawable/card"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/task_target"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_task_target_empty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/task_no_apps"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <GridView
+                    android:id="@+id/gv_task_targets"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:horizontalSpacing="6dp"
+                    android:numColumns="3"
+                    android:scrollbars="none"
+                    android:verticalSpacing="6dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 操作区：保存 / 删除 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/btn_task_save"
+                style="@style/Button.Primary"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="@string/task_save" />
+
+            <Button
+                android:id="@+id/btn_task_delete"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="10dp"
+                android:text="@string/task_delete" />
+        </LinearLayout>
+
+    </LinearLayout>
+</LinearLayout>

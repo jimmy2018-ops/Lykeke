@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐按键 / 抽屉搜索键（早期迭代 V-1）：三档都去掉写死的青色描边。
+  ① 常态：深底 + 1dp 内发光边（glass_edge），不再是 1dp 的 #3338BDF8 硬框；
+  ② 焦点：2dp 焦点描边（glass_focus_width + focus_border），描边宽度只增不减；
+  ③ 按下：强调色描边（accent_blue）。
+  焦点填充沿用既有命名色 badge_bg_normal，不再写 #3338BDF8 魔数。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="#4D38BDF8" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/accent_blue" />
+        </shape>
+    </item>
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/badge_bg_normal" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_focus_width" android:color="@color/focus_border" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#261E2838" />
+            <corners android:radius="12dp" />
+            <stroke android:width="@dimen/glass_edge_width" android:color="@color/glass_edge" />
+        </shape>
+    </item>
+</selector>

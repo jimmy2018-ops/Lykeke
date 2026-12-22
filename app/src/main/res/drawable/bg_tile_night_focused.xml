@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  小磁贴（1×1 档）聚焦态（夜间档，早期迭代 P1）：玻璃底 + 2dp 焦点描边。
+  底与顶高光同夜间大卡常态（与 bg_card_night_normal 同一套玻璃三层），只把边换成焦点描边；
+  焦点色与日间档同一个 @color/focus_border（焦点色不分昼夜，与 bg_item_focused 一致），
+  底色换夜间玻璃档 @color/glass_fill_night，不新造颜色；描边宽度取 dimens 的 glass_focus_width。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/focus_border" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  可聚焦行的**焦点底**（早期迭代按 §6.2 改焦点色）。
+
+  **焦点色改成墨色（`sg_focus_ring_day` = 纯黑）**：
+  改前这里取的是旧的 `focus_border`（#38BDF8，高饱和蓝）——那是本工程
+  早期的「全局强调色」令牌，早期迭代起全站已改成**纯黑白日夜双档**
+  （用户口径「领克主题色要么黑要么白」），§6.2 明写
+  「焦点框色 = sg_focus_ring_*（日间纯黑 / 夜间纯白），**不用**旧的 focus_border」。
+
+  早期迭代实拍抓到两处漏网：桌面快捷菜单与悬浮球菜单的焦点框像素是
+  **#38BDF8 = (56,189,248)**——在纯黑白双档里夹着一支高饱和蓝，
+  是全站最显眼的破例（对比度数值虽然过 3:1，**色相违规**）。
+
+  **底色也一并改成反向内侧底**（`sg_focus_halo_day` = 白 20%）：
+  §6.1 的焦点框口径是「2dp 墨环 + **反向** 20% 内侧底（环外那一圈）」，
+  旧写法是「蓝 15% 底 + 蓝 2dp 环」——两处都不合现行口径。
+
+  **这一份是日间档的静态兜底**：运行时由各页按档切；
+  夜间档由 `bg_item_focused_night.xml` 那一份承担。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_focus_halo_day" />
+    <corners android:radius="6dp" />
+    <stroke android:width="2dp" android:color="@color/sg_focus_ring_day" />
+</shape>

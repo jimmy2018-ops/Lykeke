@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胎压卡的**单位标签**底板（夜间档，早期迭代 P1-4）。
+
+  与日间档（bg_unit_chip_day.xml）层结构相同，只换两支：
+    ① 底：sg_accent_soft_night（白 12%）——深色面上的一块浅色底；
+    ② 边：sg_main_edge_night（白 12%）——近透明面上的唯一轮廓。
+  字色走 sg_text_primary_night（纯白），由 TireCardView 按档刷。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_accent_soft_night" />
+    <corners android:radius="@dimen/badge_capsule_radius" />
+    <stroke
+        android:width="@dimen/glass_edge_width"
+        android:color="@color/sg_main_edge_night" />
+</shape>

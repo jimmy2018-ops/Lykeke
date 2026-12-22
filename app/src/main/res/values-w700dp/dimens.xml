@@ -1,0 +1,388 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      尺寸与字号的唯一来源：docs/新版式设计方向.md §9.1「尺寸落地口径」。
+      目标屏 1024×600 / density 160，1dp = 1px。改「太大 / 太小」只动这一份，
+      布局与代码里不许再出现散落的 sp / dp 魔数。
+    -->
+
+    <!-- ========== 字号档（§4 红线 3：文字 ≥ 16sp） ========== -->
+    <!--
+      卡片标题：比正文高一档。
+      早期迭代：基准档 18sp → 20sp（柔和玻璃 的卡片标题明显高一档）。
+      本中档同步抬到 16sp——**必须高于本档正文的 14sp**，否则标题与正文同号，
+      层级就塌了（这正是「界面不像 柔和玻璃」的另一半原因）。
+    -->
+    <dimen name="text_card_title">16sp</dimen>
+    <!-- 卡片正文 / 行标签 / 读数 / Dock 标签 -->
+    <dimen name="text_card_body">14sp</dimen>
+    <!-- 主数字：温度 / 时间 / 胎压 / 里程，驾驶员远距离扫读 -->
+    <dimen name="text_number_main">21.8sp</dimen>
+    <!-- 壁纸模式大字时间 -->
+    <dimen name="text_number_hero">40.6sp</dimen>
+
+    <!-- 天气图标：整卡形态紧凑档 / 壁纸磁贴形态主视觉档 -->
+    <dimen name="ic_weather_compact">36dp</dimen>
+    <dimen name="ic_weather_hero">64dp</dimen>
+
+    <!-- ========== 卡片规范 ========== -->
+    <dimen name="card_radius">15.6dp</dimen>
+    <dimen name="card_stroke_width">1.5dp</dimen>
+    <!-- 放大字号后需要呼吸位（§9.1：10dp → 14dp） -->
+    <dimen name="card_padding">10.9dp</dimen>
+    <!-- §3 留白（§9.1：6dp → 10dp） -->
+    <dimen name="card_spacing">7.8dp</dimen>
+
+    <!-- 玻璃边：1dp 内发光，取代卡片常态的 1.5dp 青色硬描边 -->
+    <dimen name="glass_edge_width">1dp</dimen>
+    <!-- 顶高光高度占卡片高度的比例口径见 GlassSheenPainter；这里只给渐变起点用的圆角内缩 -->
+    <dimen name="glass_sheen_height">23.4dp</dimen>
+    <!-- 焦点描边宽度：§3.4「焦点描边宽 2dp（不改）」，《新版式设计方向》§4 红线 2 -->
+    <dimen name="glass_focus_width">1.6dp</dimen>
+
+    <!-- 车身轮廓线宽 / 轮位框线宽 / 轮位框与车身的圆角 / 轮轴连接线宽 -->
+    <dimen name="tire_body_stroke_width">1.5dp</dimen>
+    <dimen name="tire_wheel_stroke_width">2dp</dimen>
+    <dimen name="tire_wheel_radius">6.2dp</dimen>
+    <dimen name="tire_axle_width">1.2dp</dimen>
+
+    <!--
+      胎压圆形仪表的环宽（早期迭代，界面规范.md §8.8「2dp 描边」）：
+      仪表环是「量程刻度」，不是焦点框，窄屏档也必须看得见是只仪表，
+      因此三档都取 2dp（不随直径缩放）。焦点框另走 glass_focus_width。
+    -->
+    <dimen name="sg_gauge_ring_width">2dp</dimen>
+
+    <dimen name="dock_slot_width">51.6dp</dimen>
+    <dimen name="dock_slot_icon_size">31.2dp</dimen>
+    <!-- 栏高 = 一格宽：56dp 仍高于 48dp 触摸下限，格子在宽档是正方的 -->
+    <dimen name="nav_bar_height">56dp</dimen>
+    <!--
+      早期迭代 #46：Dock 高度三档。标准档就是上面那条 nav_bar_height（出厂值、零迁移），
+      紧凑 / 宽松两档各比它低 / 高一档（一档 = 8dp），三档在三个屏幕宽度档里同步取值。
+      下限 40dp 仍高于「一眼能看清、方向键选中看得见」的实测底线；上限 72dp 不超过一格宽 + 一格。
+    -->
+    <dimen name="nav_bar_height_compact">48dp</dimen>
+    <dimen name="nav_bar_height_roomy">64dp</dimen>
+    <dimen name="nav_bar_margin">12.5dp</dimen>
+    <dimen name="host_embed_shell_bottom">72dp</dimen>
+    <!--
+      桌面快捷方式的槽位宽（早期迭代 V-4）：Dock 里 72dp 是为了塞满 4 个应用槽，
+      但快捷方式那一行铺在壁纸上、最多 8 格，可用宽度有 996dp——沿用 72dp 会把
+      「Calculator」截成「Calculat…」，用户看到的就是「半截被裁的字」。
+      110dp 在 16sp 下能整词放下常见应用名，8 格 + 间距共 922dp，仍在内容区以内。
+    -->
+    <dimen name="desktop_shortcut_slot_width">85.8dp</dimen>
+
+    <!--
+      Dock 一格宽 / 组合格宽（早期迭代）。一份 = dock_cell_width，组合格恒为两份。
+      700dp 档：内容宽 660dp（扣左右外边距 24 + 内边距 16），固定 9 份 × 56 = 504dp，
+      媒体宽格拿走剩下的约 156dp。三档都落在 8dp 栅格上，全部为本工程自定值。
+    -->
+    <dimen name="dock_cell_width">56dp</dimen>
+    <dimen name="dock_cell_combo_width">112dp</dimen>
+    <!-- 组合格之间的竖分隔线：纯装饰，不参与焦点遍历（悬浮 Dock 行也用它） -->
+    <!--
+      底栏格内标签的两侧留白：算「整条放得下才显示」时从可用宽里扣掉两侧各一份。
+      700dp 档一格 56dp：留白跟着放大一档。
+    -->
+    <dimen name="dock_cell_label_margin">4dp</dimen>
+    <dimen name="dock_segment_divider_width">1dp</dimen>
+    <dimen name="dock_segment_divider_margin">1.6dp</dimen>
+    <dimen name="dock_segment_divider_height">31.2dp</dimen>
+
+    <!-- 车规大尺寸触控元素与图标规范 -->
+    <dimen name="app_icon_size">39dp</dimen>
+    <dimen name="lane_height">21.8dp</dimen>
+    <dimen name="nav_turn_icon_size">49.9dp</dimen>
+    <dimen name="badge_capsule_radius">10.9dp</dimen>
+
+    <dimen name="traffic_light_size">49.9dp</dimen>
+    <dimen name="traffic_light_seconds_text">21.8sp</dimen>
+
+    <!--
+      悬浮球（早期迭代）：36dp 是**触摸区外框**，也是正圆的唯一尺寸来源。
+      取 36dp 的理由：派单给的范围是 32~40dp，取中间值 —— 32dp 圆偏小、40dp 又回到
+      「像个按钮」的体积；36dp 在 1024×600 / 160dpi 上是 36px、1280×720 / 240dpi 上是 54px，
+      手指点的中，看着仍是角落里一个点。
+    -->
+    <dimen name="float_ball_size">28.1dp</dimen>
+    <dimen name="float_ball_touch_size">48dp</dimen>
+    <dimen name="status_dot_size">4dp</dimen>
+    <!--
+      常态白点的内缩：外框 36dp 里真正画出来的点 = 36 − 2×6 = 24dp，
+      比改动前那颗「26dp 图标 + 2dp 描边 = 30dp 椭圆」小一圈，满足「比现在小」；
+      留出的 6dp 是透明的触摸余量，球看着小、按着好按。
+    -->
+    <dimen name="float_ball_dot_inset_normal">4.7dp</dimen>
+    <!-- 聚焦 / 按下时点略放大到 36 − 2×4 = 28dp，与常态差 4dp，看得见但不算跳。 -->
+    <dimen name="float_ball_dot_inset_focused">3.1dp</dimen>
+    <dimen name="float_ball_dot_inset_volume">3.1dp</dimen>
+    <dimen name="float_ball_size_glow">28.1dp</dimen>
+
+    <!-- 导航悬浮小窗：画中画在 API 19 不可用，统一降级为 WindowManager 浮窗 -->
+    <dimen name="nav_mini_card_width">202.8dp</dimen>
+    <dimen name="nav_mini_card_height">71.8dp</dimen>
+    <dimen name="nav_mini_turn_icon_size">34.3dp</dimen>
+    <dimen name="nav_mini_close_size">23.4dp</dimen>
+    <dimen name="nav_mini_close_touch_size">48dp</dimen>
+
+    <!-- 导航条胶囊槽位条 -->
+    <dimen name="nav_bar_radius">10.9dp</dimen>
+    <dimen name="nav_bar_slot_margin">4.3dp</dimen>
+    <!-- 模式内容底边让位：Dock 栏高 72 + 外边距 16 + 14dp 呼吸位 -->
+    <dimen name="nav_bar_content_inset">79.6dp</dimen>
+
+    <!--
+      三模式页面留白与行高：1024×600 横矮屏的适配口径收在这里一处。
+      改「组件太大」这类问题时只动这一组，不必逐个 layout 改。
+    -->
+    <dimen name="mode_content_padding_horizontal">10.9dp</dimen>
+    <dimen name="mode_content_padding_top">9.4dp</dimen>
+    <!-- 壁纸模式上排：大字时间块宽度（给时钟与日期留够横向空间） -->
+    <dimen name="mode_wallpaper_clock_width">195dp</dimen>
+    <!-- 壁纸模式上排音乐卡高度：装得下 16sp 歌词行 + 44dp 按键行 -->
+    <dimen name="mode_wallpaper_music_height">160dp</dimen>
+    <!-- 壁纸模式下排磁贴行最小高度：小卡行隐藏时大卡由 layout_weight 撑满，这里只保证下限 -->
+    <dimen name="mode_wallpaper_tiles_min_height">117dp</dimen>
+    <!-- 地图模式内容留白：单块导航卡居中，四边等距 -->
+    <dimen name="mode_map_padding">10.9dp</dimen>
+
+    <!--
+      工具箱磁贴（docs/新版式设计方向.md §5.2 + §9.1）：
+      最小高度 128dp 是 §4 红线 1 对无触摸屏车机的下限，不许再往下压；
+      图标 40dp 与 Dock 图标同档，旋钮/方向键选中时看得清。
+    -->
+    <dimen name="toolbox_tile_min_height">99.8dp</dimen>
+    <dimen name="toolbox_tile_icon_size">31.2dp</dimen>
+    <dimen name="toolbox_tile_icon_gap">9.4dp</dimen>
+    <dimen name="toolbox_tile_content_gap">6.2dp</dimen>
+
+    <!--
+      全屏页版面（docs/新版式设计方向.md §5.3「大圆角面板 + 半透明 + 栅格留白」）。
+      这四项的唯一真相来源是 `ui/PagePanelStyle`（由 PagePanelStyleTest 锁值），
+      页内不许写死数字。能复用的复用：圆角取 card_radius、段间距取 card_spacing、
+      内边距取 card_padding；只有「页边距」是新的。
+      半透明档 0.90 见 values/fractions.xml 的 fraction/page_panel_alpha，
+      不写成 dimen——dimen 会乘 density，同一份 0.90 在高密度屏上会变成 1.8。
+    -->
+    <!-- 全屏页四周留白：600px 高的车机上，横向 20dp 是标题与按钮的呼吸位 -->
+    <dimen name="page_inset">15.6dp</dimen>
+    <!-- 全屏页上下留白：比横向更紧，否则 1024×600 上内容区不够 -->
+    <dimen name="page_inset_vertical">10.9dp</dimen>
+    <!--
+      页内可聚焦行高（早期迭代）：48dp，项目约定 §1 的触摸下限。
+      720dp 档原来按 0.78 缩到 37.4dp，同样低于 48dp——行高是触摸目标，不是版面留白，
+      不跟宽度档缩；放不下就加滚动，不把行压回去。
+    -->
+    <dimen name="page_row_height">48dp</dimen>
+    <!-- 页内行间距：行与行之间的呼吸位 -->
+    <dimen name="page_row_gap">6.2dp</dimen>
+
+    <!--
+      局域网页二维码边长（早期迭代）：版本 2 / 纠错 M 的码是 25 模块，两侧各加 4 模块静区
+      = 33 模块；取 132dp 时每格正好 4dp，600px 高的车机上扫码距离内足够稳。
+      放这里而不是写进布局：布局里写死数字，将来改尺寸要翻 XML 找。
+    -->
+    <dimen name="lan_qr_size">103dp</dimen>
+
+    <!--
+      悬浮 Dock（早期迭代）：收起态细横条与展开态一行。
+      横条 72dp × 8dp 是本项目自定档位——1024 宽屏上 72dp 约 7% 屏宽，
+      远看是一条「下面有东西」的提示，近看才够点；比它更宽会盖住下面应用的底栏，
+      更窄则在 1280×720 / 240dpi 的车机上按不准。
+      高 8dp 而不是 4dp：横条外面还有一圈深色外壳（见 dock_overlay_handle.xml），
+      4dp 高的外壳会把内层浅色棒压成一条线，白底上仍然认不出那是可点区域。
+      离底边 8dp：CS11 车机导航栏为 0（全屏应用），但 E03 / 820A 可能带系统导航栏，
+      贴死底边会压在系统手势区上。
+    -->
+    <dimen name="dock_overlay_handle_width">56.2dp</dimen>
+    <dimen name="dock_overlay_handle_height">6.2dp</dimen>
+    <dimen name="dock_overlay_strip_height">12.5dp</dimen>
+    <dimen name="dock_overlay_bottom_gap">6.2dp</dimen>
+    <!-- 展开态一行里每个应用格子的上下留白：图标 40dp + 一行应用名，总高约 76dp -->
+    <dimen name="dock_overlay_slot_padding_v">3.1dp</dimen>
+
+    <!--
+      悬浮 Dock 展开态播放控制三键（早期迭代）。
+      可点区域 48dp 是项目约定 §1 的下限：目标车机全部有触摸屏，但用户可能戴手套，
+      比 48dp 更小的方块在颠簸车里按不准。
+      图标相对可点区域的比例**不是尺寸资源**，而是自绘几何常量
+      （见 DockOverlayMediaControls 里的 ICON_RATIO）：`<item format="float" type="dimen">`
+      在 API 19 上用 getDimension() 读会抛 Resources$NotFoundException（本轮模拟器实测），
+      而比例本身也不是版面尺寸，放 Java 里更合适。
+    -->
+    <dimen name="dock_overlay_media_touch">48dp</dimen>
+
+         加上标题与内边距接近 700dp。目标车机竖屏逻辑高度是 384dp（1280×768@320dpi）
+         或 600dp（1080×600@160dpi），不限高就会把「装载小部件」及以下裁到屏幕外。
+         取 346dp：384dp 的九成，上下各留一点让用户看得出这是浮层。
+
+         早期迭代：三段式之后本值是**整块面板**的上限，入口清单再按
+         quick_menu_scroll_max_height 夹一次。两值都进 KEEP_KEYS，不跟宽度档缩。 -->
+    <dimen name="quick_menu_max_height">346dp</dimen>
+
+         剩下的那段，约 222dp，取 4dp 栅格的 224dp。同样不跟宽度档缩。 -->
+    <dimen name="quick_menu_scroll_max_height">224dp</dimen>
+
+    <!-- 网格列数阈值（≥720dp 两列，<720dp 降一列）的唯一真相来源是
+         `ui/ToolboxGrid.TWO_COLUMN_MIN_WIDTH_DP`（由 ToolboxGridTest 锁值）。
+         此处不再重复定义一份 dimens，避免同一个数字写两处。 -->
+
+         一格 96dp 见方不随档缩（派单要求「不小于 96dp 见方」）；
+         宽档只把格间缝与内边距放到 8dp，让一排大图标在宽屏上不挤在一起。 -->
+    <dimen name="hvac_bar_cell">96dp</dimen>
+    <dimen name="hvac_bar_gap">8dp</dimen>
+    <dimen name="hvac_bar_padding">8dp</dimen>
+    <dimen name="hvac_bar_dock_gap">8dp</dimen>
+
+
+         本组令牌是「两套方案共用」的尺寸：两套方案的差别只在色值、圆角档、
+         图标笔触、玻璃透明度四处，**版面尺寸完全一致**。
+
+         全部落在 4dp 栅格上（8dp 基准 / 4dp 半档），由 仓库校验闸门 守。
+    -->
+
+    <!--
+      胎压圆形仪表的中心读数：基准档 44sp，本中档按 0.78 缩到 34.3sp
+      （仍高于 16sp 的正文下限，远看读得出）。
+    -->
+    <dimen name="text_gauge_value">34.3sp</dimen>
+
+    <!-- 桌面卡片之间的间距（卡片行内、卡片带内的横向间隙）。 -->
+    <dimen name="sg_grid_gap">6.2dp</dimen>
+
+    <!-- 三模式页面的左右安全边距：比原来的 8dp 宽一档，卡片不贴屏边。 -->
+    <dimen name="sg_grid_page_inset">12.5dp</dimen>
+
+    <!-- 居中弹层内图标网格的格间距。 -->
+    <dimen name="sg_dialog_gap">6.2dp</dimen>
+
+    <!-- 居中弹层的内边距。 -->
+    <dimen name="sg_dialog_pad">12.5dp</dimen>
+
+    <!-- 居中弹层的最小宽度：基准档 320dp，按 0.78 缩到 249.6dp。 -->
+    <dimen name="sg_dialog_min_width">249.6dp</dimen>
+
+    <!-- 胎压圆形仪表直径：基准档 88dp，本中档缩到 68.6dp。 -->
+    <dimen name="sg_gauge_size">68.6dp</dimen>
+
+    <!--
+      SmartBar 胶囊圆角：= Dock 高度的一半（本档 nav_bar_height 56dp → 28dp）。
+      **不跟屏宽缩**：它跟的是 Dock 高度档，不是屏宽档。
+    -->
+    <dimen name="sg_smartbar_radius">28dp</dimen>
+
+    <!--
+      SmartBar 图标边长：基准档 32dp，本中档缩到 25dp（**取整**，不落 24.96dp）。
+      25dp 仍高于「图标最小可辨 24dp」那条线。
+    -->
+    <dimen name="sg_smartbar_icon">25dp</dimen>
+
+    <!--
+      空调快控格的图标边长：32dp。
+      格是 96dp 见方且**不跟屏宽缩**，图标同理保持 32dp
+      （与 SmartBar / 工具箱图标同档，「图标大小一致」原则）。
+    -->
+    <dimen name="sg_hvac_bar_icon">32dp</dimen>
+
+
+         左侧竖向导航 + 4 个分类页签 + 「全部播放」行 + 圆角描边空态卡。
+
+         **三档同值**：这一组是**字阶与留白**，不是随屏宽缩的版面尺寸。
+         目标车机全是窄屏（533~675dp 逻辑宽），按比例缩会把标题压到 13.9sp、
+         页签压到 10.4sp，远看分不出层级。口径见 values/dimens.xml 同名令牌处的注释。
+    -->
+    <dimen name="music_page_title_text">24sp</dimen>
+    <dimen name="music_category_tab_text">18sp</dimen>
+    <dimen name="music_nav_label_text">16sp</dimen>
+    <dimen name="music_content_inset">32dp</dimen>
+    <dimen name="music_section_gap">24dp</dimen>
+    <dimen name="music_nav_rail_width">96dp</dimen>
+    <dimen name="music_nav_item_height">64dp</dimen>
+    <dimen name="music_nav_icon_size">24dp</dimen>
+    <dimen name="music_nav_bar_width">3dp</dimen>
+    <!-- 「添加来源」页的页边距（左右 24dp / 上下 16dp）；口径见 values/dimens.xml 同名令牌 -->
+    <dimen name="music_sources_inset_h">24dp</dimen>
+    <dimen name="music_sources_inset_v">16dp</dimen>
+
+    <!--
+      ========== 音乐全屏页（早期迭代改左右分栏） ==========
+
+      三档同值：这一组是**页边距与主视觉尺寸**，不是随屏宽缩的版面尺寸。
+      按比例缩会把封面压到看不清、把左右内边距缩到 24dp 以下
+      （早期迭代派单硬要求 ≥24dp）。口径见 values/dimens.xml 同名令牌处的注释。
+    -->
+    <dimen name="music_page_inset_h">24dp</dimen>
+    <dimen name="music_page_inset_v">16dp</dimen>
+    <dimen name="music_page_column_gap">24dp</dimen>
+    <dimen name="music_page_cover_size">200dp</dimen>
+    <dimen name="music_page_wave_height">56dp</dimen>
+
+    <!--
+      ========== 音乐页左侧竖排导航轨（早期迭代，界面规范.md §8.9.4） ==========
+
+      三档同值：字阶与留白不随屏宽缩（口径见 values/dimens.xml 同族注释）。
+    -->
+    <dimen name="music_page_rail_width">96dp</dimen>
+    <dimen name="music_page_rail_item_height">64dp</dimen>
+    <dimen name="music_page_rail_icon_size">24dp</dimen>
+    <dimen name="music_page_rail_gap">4dp</dimen>
+    <!-- 上边让位：让开桌面左上角那两行时间 / 日期（口径见 values/dimens.xml 同名令牌）。 -->
+    <dimen name="music_page_rail_top_inset">112dp</dimen>
+    <!--
+      下边让位：= 本档 Dock 高（56dp）+ Dock 下边距（12.5dp）= 68.5dp，
+      向上取到 4dp 栅格 = 72dp。口径见 values/dimens.xml 同名令牌。
+    -->
+    <dimen name="music_page_rail_bottom_inset">72dp</dimen>
+
+    <!--
+      ========== 应用抽屉顶行（早期迭代 P0-1） ==========
+
+      顶行右侧要让开桌面那颗自绘返回箭头（48dp + 12dp 边距，固定占住右上角）。
+      实测两个节点 bounds 相交 44×40px（「返回」两个字被圆箭头盖掉一半）。
+      取值 56dp（三档同值：这是位置，不随屏宽缩）。口径见 values/dimens.xml 同名令牌。
+    -->
+    <dimen name="drawer_top_row_right_inset">56dp</dimen>
+
+    <!-- 安全模式顶条右让位：48dp + 12dp + 12dp = 72dp（三档同值，口径见 values/dimens.xml）。 -->
+    <dimen name="safe_mode_banner_right_inset">72dp</dimen>
+
+    <dimen name="tire_card_compact_height">124dp</dimen>
+    <dimen name="cabin_flow_compact_height">116dp</dimen>
+    <dimen name="cabin_flow_compact_width">460dp</dimen>
+
+    <dimen name="dock_overlay_min_height">48dp</dimen>
+    <dimen name="dock_overlay_slot_icon">24dp</dimen>
+    <dimen name="dock_overlay_home_icon">24dp</dimen>
+    <dimen name="dock_overlay_media_max_width">120dp</dimen>
+
+    <dimen name="vehicle_control_strip_height">48dp</dimen>
+    <dimen name="vehicle_control_icon_size">24dp</dimen>
+
+    <dimen name="app_container_bar_height">64dp</dimen>
+    <dimen name="app_container_bar_header_width">72dp</dimen>
+    <dimen name="app_container_bar_expand_width">84dp</dimen>
+    <dimen name="app_container_bar_slot_min_width">80dp</dimen>
+    <dimen name="app_container_bar_slot_height">52dp</dimen>
+    <dimen name="app_container_bar_icon_size">36dp</dimen>
+    <dimen name="app_container_float_height">312dp</dimen>
+    <dimen name="app_container_float_bottom_margin">80dp</dimen>
+    <dimen name="app_container_float_header_height">48dp</dimen>
+    <dimen name="app_container_page_btn_width">48dp</dimen>
+    <dimen name="app_container_grid_cell_min_height">92dp</dimen>
+    <dimen name="app_container_page_indicator_height">32dp</dimen>
+    <dimen name="app_container_dot_active_width">20dp</dimen>
+    <dimen name="app_container_dot_size">6dp</dimen>
+    <dimen name="app_container_dot_gap">6dp</dimen>
+    <dimen name="app_container_empty_icon_collapsed">24dp</dimen>
+    <dimen name="app_container_empty_icon_expanded">40dp</dimen>
+    <dimen name="app_container_cell_radius">8dp</dimen>
+    <dimen name="app_container_cell_inset">6dp</dimen>
+    <dimen name="app_container_cell_inset_expanded">6dp</dimen>
+    <dimen name="app_container_cell_scroll_edge">6dp</dimen>
+    <dimen name="app_container_label_gap">2dp</dimen>
+    <dimen name="app_container_label_gap_expanded">6dp</dimen>
+    <dimen name="app_container_expand_glyph">16dp</dimen>
+    <dimen name="app_container_collapse_glyph">20dp</dimen>
+</resources>

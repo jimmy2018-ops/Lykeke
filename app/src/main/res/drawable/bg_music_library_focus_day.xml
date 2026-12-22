@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · 聚焦态 · **日间档**（早期迭代）。
+
+  与常态（bg_music_library_chip_day.xml）层结构相同，只把「边」换成焦点框：
+  2dp 墨色环（sg_focus_ring_day = 纯黑）+ 一圈**反向亮带**
+  （sg_focus_halo_day = 白 20%）。
+
+  垫在 fill 之下时那层 20% 的反向底几乎透不出来，焦点态只剩一条 4px 的线，
+  实测对卡内壁只有 2.51:1，低于 3:1 的硬指标。画成「墨环外侧的一圈带」之后，
+  「暗线 + 亮边」这一对在任何亮度的底上都分得开。
+
+  描边宽度取 glass_focus_width（2dp，w900dp 档），是项目约定 §4 红线 2。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① 最外：反向亮带（白 20%），作为墨环外侧的一圈亮带 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+    <!-- ② 中间：2dp 墨色焦点框 + 白 10% 的卡面（③ 内里） -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_nav_glass_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

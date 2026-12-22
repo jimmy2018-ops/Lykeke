@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面音乐磁贴（卡片高 160dp，减去上下 14dp 内边距后可用 132dp）。
+  结构：黑胶封面 + 歌名/歌手（弹性 1）→ 当前歌词行 → 三键播放控制。
+  歌词就在桌面上，不必进全屏页才看得到；点封面/歌名仍可进全屏页看三行大歌词。
+  垂直预算：歌词 24+6、按键 48+6，合计 84；封面行得剩下的 48dp。
+  ★ 早期迭代修正：原预算写「封面行拿 36dp」，但歌名 18sp 行高实测 25dp、歌手 16sp 行高实测 22dp，
+  合计 47dp 装不进 36dp，歌手行被纵向裁掉下半截（实机 uiautomator 实测 tv_music_artist 高仅 10dp）。
+  卡片高度因此从 148dp 提到 160dp，封面行得 48dp——这不是为文案让路的松版面，是原预算算错了。
+  字号按 §9.1：歌名 18sp、歌手 / 歌词 / 按键 16sp。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:focusable="true"
+    android:padding="@dimen/card_padding">
+
+    <!-- 上半部：黑胶唱片音符封面 + 歌曲信息，点击进入音乐全屏页 -->
+    <LinearLayout
+        android:id="@+id/btn_music_open_full"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true"
+        android:background="@drawable/bg_item_selector"
+        android:contentDescription="@string/music_open_full_hint">
+
+        <!--
+          黑胶封面（早期迭代 #25）：换成会转的 `ui/VinylCoverView`，播放时匀速转、暂停即停。
+          为什么不自己画一个：这一格原本就是 ImageView，改成子类之后
+          `setImageBitmap` / `setImageResource` / `scaleType` 的调用方一行都不用动。
+          转速与降级口径见 `motion/VinylSpin` 与 `ui/VinylCoverView` 的类注释。
+        -->
+        <com.lykeke.launcher.ui.VinylCoverView
+            android:id="@+id/iv_music_cover"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:src="@drawable/ic_vinyl_cover"
+            android:contentDescription="@null" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginLeft="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_music_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="暂无正在播放音乐"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_title"
+                android:textStyle="bold"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/tv_music_artist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="启动音乐应用后同步"
+                android:textColor="@color/text_secondary_light"
+                android:textSize="@dimen/text_card_body"
+                android:singleLine="true"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <!--
+          早期迭代 #73：来源切换片。
+          为什么是「点一下循环」而不是一排 chip 或弹选择层：见 music/CardSourceCycle 的类注释
+          （卡片 160dp 的垂直预算已被封面行 / 歌词行 / 三键行用尽）。
+          尺寸取 24dp 高的窄片，放在封面行右端与歌名竖排之间，不新增任何一行高度；
+          方向键从歌名区 RIGHT 一格即到，确认键触发，触摸点按同样有效。
+        -->
+        <TextView
+            android:id="@+id/tv_music_card_source"
+            android:layout_width="wrap_content"
+            android:layout_height="24dp"
+            android:layout_marginLeft="8dp"
+            android:background="@drawable/bg_chip_normal"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingLeft="10dp"
+            android:paddingRight="10dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text="@string/music_card_source_switch"
+            android:textColor="@color/fg"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 当前歌词行：桌面磁贴自带，不必进全屏页 -->
+    <com.lykeke.launcher.music.LyricWipeTextView
+        android:id="@+id/tv_music_card_lyric"
+        android:layout_width="match_parent"
+        android:layout_height="24dp"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:singleLine="true"
+        android:text="暂无歌词"
+        android:textColor="@color/text_secondary_light"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 下半部：大尺寸上一曲 / 播放暂停 / 下一曲大触控按钮与图标 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="6dp">
+
+        <!-- 上一曲大触控按钮 -->
+        <LinearLayout
+            android:id="@+id/btn_music_prev"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/bg_music_btn_selector"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_music_prev"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_music_prev"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tv_btn_prev"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:text="上一首"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+
+        <!-- 播放/暂停突出大触控胶囊按钮 -->
+        <LinearLayout
+            android:id="@+id/btn_music_play"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1.2"
+            android:layout_marginLeft="6dp"
+            android:layout_marginRight="6dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/bg_music_play_btn_selector"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/iv_music_play_icon"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:src="@drawable/ic_music_play"
+                android:contentDescription="@null" />
+
+            <TextView
+                android:id="@+id/tv_btn_play"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:text="播放"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_body"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 下一曲大触控按钮 -->
+        <LinearLayout
+            android:id="@+id/btn_music_next"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:background="@drawable/bg_music_btn_selector"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tv_btn_next"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="5dp"
+                android:text="下一首"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_body" />
+
+            <ImageView
+                android:id="@+id/iv_music_next"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/ic_music_next"
+                android:contentDescription="@null" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

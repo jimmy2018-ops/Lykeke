@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Mini 空调布局（早期迭代）。
+
+  供桌面小卡片位置使用的**紧凑档**空调面板：只放「开关 / 温度 ± / 风量档位」三件事，
+  不带温度旋钮、不带出风动效。控制逻辑不新写一套——温度与风量的步进复用
+  HvacBarMath 的唯一换算，写入走 IHvacController 的既有通路。
+
+  结构：标题行 + 总开关 + 温度行（− 值 +）+ 风量行（− 值 +）。
+  无滚动容器：内容固定四行，任何一档屏上都不超，不需要滚。
+
+  原来这里写死 `@color/card`（不透明深板）——这一段是**子视图**，
+  宿主（空调面板 / 桌面小卡）自己铺底，子视图再铺一块不透明纯色，
+  就是「玻璃被一块深板整个盖住」。子视图的底由**宿主**铺，本布局不写。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/hvac_panel_padding"
+    android:paddingRight="@dimen/hvac_panel_padding"
+    android:paddingTop="@dimen/hvac_panel_padding"
+    android:paddingBottom="@dimen/hvac_panel_padding">
+
+    <TextView
+        android:id="@+id/tvMiniClimateTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:singleLine="true"
+        android:text="@string/hvac_mini_title"
+        android:textColor="@color/fg"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <Button
+        android:id="@+id/btnMiniPower"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_key_height"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:text="@string/hvac_power_turn_off" />
+
+    <!-- 温度行：− 当前值 +，方控左右键在两键间移动、上下键改值 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_value_row_height"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnMiniTempMinus"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/hvac_key_height"
+            android:layout_weight="1"
+            android:contentDescription="@string/hvac_mini_temp_minus"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight"
+            android:text="−" />
+
+        <TextView
+            android:id="@+id/tvMiniTemp"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnMiniTempPlus"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/hvac_key_height"
+            android:layout_weight="1"
+            android:contentDescription="@string/hvac_mini_temp_plus"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight"
+            android:text="+" />
+    </LinearLayout>
+
+    <!-- 风量行：− 当前档 +，步进不循环，越界钳制 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/hvac_value_row_height"
+        android:layout_marginTop="@dimen/hvac_gap_tight"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnMiniFanMinus"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/hvac_key_height"
+            android:layout_weight="1"
+            android:contentDescription="@string/hvac_mini_fan_minus"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight"
+            android:text="−" />
+
+        <TextView
+            android:id="@+id/tvMiniFan"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="2"
+            android:gravity="center"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnMiniFanPlus"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/hvac_key_height"
+            android:layout_weight="1"
+            android:contentDescription="@string/hvac_mini_fan_plus"
+            android:paddingLeft="@dimen/hvac_gap_tight"
+            android:paddingRight="@dimen/hvac_gap_tight"
+            android:text="+" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvMiniClimateHint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/hvac_gap_row"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp"
+        android:visibility="gone" />
+</LinearLayout>

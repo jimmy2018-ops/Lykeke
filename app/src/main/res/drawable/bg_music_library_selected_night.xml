@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · **选中的分类片** · 夜间档（早期迭代）。
+
+  与日间档（bg_music_library_selected_day.xml）层结构相同，只换三支：
+    ① 底：sg_accent_soft_night（**白 12%** 墨色）
+    ② 边：1dp sg_nav_edge_night（白 12%）
+    ③ 顶高光：sg_glass_sheen_night（白 6%，极弱）
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_nav_edge_night" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

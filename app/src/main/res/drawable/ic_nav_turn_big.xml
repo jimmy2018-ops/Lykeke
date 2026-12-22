@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- 外层微光圆盘底衬 -->
+    <path
+        android:fillColor="#2622C55E"
+        android:pathData="M24,4C12.95,4 4,12.95 4,24s8.95,20 20,20 20,-8.95 20,-20S35.05,4 24,4z"/>
+    <!-- 转向粗箭头指示 -->
+    <path
+        android:fillColor="#FF22C55E"
+        android:pathData="M24,12l10,10h-6v12h-8V22h-6l10,-10z"/>
+</vector>

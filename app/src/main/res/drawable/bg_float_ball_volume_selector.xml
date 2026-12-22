@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球 · 方向一「体积感」背景 selector（早期迭代）。
+
+  结构与 @drawable/bg_float_ball_selector 完全一致：聚焦 / 按下换更重的一支，
+  常态用 bg_float_ball_volume。
+  **这个 selector 不许被别处复用**——它对应的是「方向一」这一档造型，
+  与现状那颗（bg_float_ball_selector）是两套画法。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_float_ball_volume_focused" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_float_ball_volume_focused" />
+    <item android:drawable="@drawable/bg_float_ball_volume" />
+</selector>

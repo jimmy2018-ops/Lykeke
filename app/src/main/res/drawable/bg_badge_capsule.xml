@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胶囊徽章（空调段 / 天气卡标签 / 胎压状态 / 抽屉标题）：半透明填充 + 1dp 内发光边。
+  早期迭代 V-1：原先这里也是 1dp 的青色硬描边（card_border_glow_night），
+  实拍就是一圈小号青框；改成与卡片同一套玻璃边后，徽章与卡片是同一个语言。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/badge_bg_normal" />
+    <corners android:radius="@dimen/badge_capsule_radius" />
+    <stroke
+        android:width="@dimen/glass_edge_width"
+        android:color="@color/glass_edge" />
+</shape>

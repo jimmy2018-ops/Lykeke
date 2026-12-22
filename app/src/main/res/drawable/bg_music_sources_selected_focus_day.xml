@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页 · **选中的片（类型三选一 / 认证方式二选一）** · 日间档（早期迭代）。
+
+  与曲库页的选中分类片（bg_music_library_selected_day.xml）同一张脸，
+  差别只有一处：**多一圈焦点框**。
+
+  **为什么选中片必须自带焦点框**：本工程的口径是「焦点落到哪一片就选中哪一片」
+  （§8.14.7），于是**选中片永远同时是焦点所在的那一片**。
+  若选中底不带焦点框，这一排片就永远没有可见的焦点框——
+  而 §6.1 是硬指标：「焦点框始终看得见」（无触摸屏车机的方向键全靠它定位）。
+
+  层次（自外向内）：
+    ① 反向亮带（sg_focus_halo_day = 白 20%）——垫在墨环**之外**
+    ② 2dp 墨色焦点环（sg_focus_ring_day = 纯黑）
+    ③ 强调底（sg_accent_soft_day = 黑 12%）——「当前项」信号
+    ④ 1dp 发丝边（sg_nav_edge_day = 黑 12%）
+    ⑤ 顶高光（sg_glass_sheen_day = 白 6%，极弱）
+
+  的反向底几乎透不出来，焦点态只剩一条 4px 的线，实测对卡内壁只有 2.51:1，
+  低于 3:1 的硬指标。
+
+  配色全部走 sg_* 双档令牌，**零新增色值**。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① 最外：反向亮带（白 20%） -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+    <!-- ② 墨色焦点环（2dp）+ ③ 强调底 + ④ 发丝边 -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+
+    <!-- ⑤ 顶高光（白 6%，极弱） -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

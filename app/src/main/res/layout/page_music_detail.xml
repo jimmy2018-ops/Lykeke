@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  分组详情页（专辑 / 艺人 / 文件夹）版式（早期迭代新增，界面规范.md §8.13）。
+
+  三个详情页共用这一份版式——它们的信息结构相同
+  （顶部标题 + 副标题 + 曲目列表 + 底部动作），差别只在标题与副标题写什么、
+  专辑页多一块封面位。
+
+    ┌──────────────────────────────────────────────────────────────┐
+    │  ┌────┐  叶惠美                                             │  ← 标题（20sp 粗）
+    │  │封面│  周杰伦 · 12 首                                      │  ← 副标题（16sp 次文字）
+    │  └────┘                                                      │
+    │  ──────────────────────────────────────────────────────────  │  ← 1dp 分隔线
+    │  晴天                 周杰伦 – 叶惠美              3:05        │  ← 曲目行（48dp）
+    │  夜曲                 周杰伦 – 十一月的萧邦        4:12        │
+    │  ──────────────────────────────────────────────────────────  │
+    │  [ 播放 ] [ 加入队列 ] [ 收藏 ]                               │  ← 底部动作条（44dp）
+    └──────────────────────────────────────────────────────────────┘
+
+  **为什么沿用 page_music_collection.xml 的那组 view id**：
+  本页复用 MusicCollectionPageView 的骨架（配色 / 五态 / 焦点链 / 日夜档），
+  基类按 id 捡视图。两份版式共用同一组 id，基类一行都不用改——
+  也就不会有「两个页面各自捡一次视图」的第二份真相。
+
+  **配色全部走 sg_* 双档令牌**，本布局不写死任何色值；
+  行底由代码按档换 drawable（bg_music_library_row_day / _night）。
+
+  原来这里写死 `@color/sg_page_bg_day`（纯白）——写死的实底会把玻璃整个盖住，
+  日间档因此读作「一块白板」而不是一块玻璃。玻璃由代码铺
+  （`music/MusicCollectionPageView#applyPalette` → `ui/PageGlassSurface.apply`，
+  页根与布局根两层都铺）。
+
+  **五态**：正常 / 空 / 错误 / 加载。空态与错误态共用 ll_music_collection_state
+  这一块（标题 + 人话原因两行），由代码判显隐。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingLeft="20dp"
+    android:paddingRight="20dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp">
+
+    <!--
+      顶部标题块：封面位（只有专辑页用，其余两种隐藏）+ 标题 + 副标题。
+      封面 88dp 见方（与胎压仪表同档，见界面规范 §5）。
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- 专辑封面位：只有专辑详情页显示，艺人 / 文件夹页隐藏 -->
+        <ImageView
+            android:id="@+id/iv_music_detail_cover"
+            android:layout_width="88dp"
+            android:layout_height="88dp"
+            android:layout_marginRight="16dp"
+            android:contentDescription="@string/music_detail_album_cover_desc"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_vinyl_cover"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- 标题（专辑名 / 艺人名 / 文件夹名）：文案由代码填 -->
+            <TextView
+                android:id="@+id/tv_music_collection_title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/sg_text_primary_day"
+                android:textSize="@dimen/text_card_title"
+                android:textStyle="bold" />
+
+            <!-- 副标题（艺人名 / 文件夹路径 / 曲目数）：16sp 次文字档 -->
+            <TextView
+                android:id="@+id/tv_music_detail_subtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/sg_text_secondary_day"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- 1dp 分隔线：把标题区与内容区分开 -->
+    <View
+        android:id="@+id/v_music_collection_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:background="@color/sg_divider_day" />
+
+    <!--
+      内容区：列表（正常态）与状态块（空 / 错误 / 加载）互斥显示。
+      两者放在同一个 FrameLayout 里，切换时只改显隐，版面不跳。
+    -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="4dp"
+        android:layout_weight="1">
+
+        <ScrollView
+            android:id="@+id/sv_music_collection_list"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:fillViewport="true"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/ll_music_collection_rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
+        <!-- 状态块：空态 / 错误态 / 加载态共用。两行：一句状态 + 一句人话原因。 -->
+        <LinearLayout
+            android:id="@+id/ll_music_collection_state"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_music_collection_state_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/sg_text_primary_day"
+                android:textSize="@dimen/text_card_title" />
+
+            <TextView
+                android:id="@+id/tv_music_collection_state_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:textColor="@color/sg_text_muted_day"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!--
+      底部动作条：播放 / 加入队列 / 收藏。
+      由代码造（每页动作不同），这里只留一个空容器。
+      动作条在**底部**（与收藏 / 歌单 / 队列三页的顶部动作条相反）：
+      详情页的动作是「对这一组做什么」，放在列表下面更顺手，
+      上下方向键的走法是「列表 → 底部动作条 → 列表」。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_collection_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal" />
+
+</LinearLayout>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  一次性就地提示条（早期迭代 B；早期迭代改真玻璃）：桌面首启「还不是默认桌面」、
+  应用抽屉「长按图标」、工具箱「方向键能选」三处共用这一条，
+  宿主决定挂在哪、什么时候显（详见 ui/HintBar 类注释）。
+
+  为什么是「一条 + 一个按钮」而不是整屏：用户上车是要干活的；提示长在要做的那个位置、
+  看完按一下就走，不拦任何一层。
+
+  （#CC05080E，80% 深色纯色板）——无折射、无高光、与同屏玻璃卡片割裂。
+  现在底由 ui/HintBar#applyGlass 在代码里挂上：与桌面卡片同一套
+  sg_card_glass_* + sg_card_edge_* + sg_card_sheen_* 令牌，
+  外加 GlassSpecularDrawable 那三层（边缘折射 / 上边一道短高光 / 内描边）。
+  **本文件从此不写任何色值**，避免出现「XML 一份、代码一份」的第二份配色真相。
+
+  常态 GONE：attach 后才可见，关掉即 GONE，正常路径上一行都不多。
+  文案一律由宿主经 strings.xml 注入，本布局不内联中文。
+-->
+<com.lykeke.launcher.ui.HintBar xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/view_hint_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="16dp"
+    android:paddingTop="10dp"
+    android:paddingRight="16dp"
+    android:paddingBottom="10dp"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/tv_hint_message"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:focusable="true"
+        android:clickable="true"
+        android:textColor="@color/fg"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_hint_action"
+        style="@style/Button.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="12dp"
+        android:visibility="gone" />
+
+    <Button
+        android:id="@+id/btn_hint_acknowledge"
+        style="@style/Button.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="12dp"
+        android:text="@string/hint_acknowledge" />
+</com.lykeke.launcher.ui.HintBar>

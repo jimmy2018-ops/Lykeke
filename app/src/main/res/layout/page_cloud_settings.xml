@@ -1,0 +1,378 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  云盘设置页（早期迭代 P0 建立；早期迭代卡点 2 / 卡点 4 重排首屏）。
+
+  补的是这一段缺口：cloud/CloudCredentialStore 的 saveConnection / savePassword 早已写好，
+  但全仓零 UI 调用方 —— 用户装上包后没有任何办法配置云盘。
+
+  早期迭代改了什么（术语太多，普通用户读不懂）：
+    ① 顶部两段白话：**这是什么** + **没有 NAS 或云盘怎么办**（明确退路：插 U 盘，本页不用填）；
+    ② 主路径只留 地址 / 用户名 / 密码 / 测试连接 / 保存；
+    ③ 协议（改叫「连接方式」）、起始目录、证书三项收进「高级」可折叠区，默认不展示。
+
+  高级区默认折叠并不等于「藏起来不给用」：折叠标题是一个 focusable + clickable 的按钮，
+  方向键走过去按确认键就展开，展开后三个输入区才 getVisibility(VISIBLE)——
+  在此之前它们是 GONE，连焦点都不占（见 CloudSettingsPage#setAdvancedExpanded）。
+
+  版式照 page_camera360_settings.xml / page_app_rename.xml 的范式
+  （标题行 + 可滚区 + 常驻状态行 + 保存行 + 按键提示），全部经 PageOverlay 弹层承载，
+  不新增 Activity、不新增组件、不新增权限。
+
+  配色一律取既有令牌（fg / muted_fg / accent / bg / input），零新增色值。
+  文案全部在 strings.xml，本文件不内联中文。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/cloud_settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/cloud_settings_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_cloud_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- ===== 白话说明：这是什么 ===== -->
+            <LinearLayout
+                android:id="@+id/cloud_settings_section_intro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/cloud_settings_intro_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cloud_settings_intro_body"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ===== 白话说明：没有 NAS 或云盘的退路 ===== -->
+            <LinearLayout
+                android:id="@+id/cloud_settings_section_fallback"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="6dp"
+                    android:text="@string/cloud_settings_fallback_title"
+                    android:textColor="@color/accent"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cloud_settings_fallback_body"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- ===== 主路径：地址 ===== -->
+            <LinearLayout
+                android:id="@+id/cloud_settings_section_address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/cloud_settings_address_label"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/et_cloud_settings_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/input"
+                    android:hint="@string/cloud_settings_address_hint"
+                    android:imeOptions="actionNext"
+                    android:inputType="textUri"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/cloud_settings_address_hint_note"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- ===== 主路径：账号 ===== -->
+            <LinearLayout
+                android:id="@+id/cloud_settings_section_account"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <EditText
+                    android:id="@+id/et_cloud_settings_user"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:background="@drawable/input"
+                    android:hint="@string/cloud_settings_user_hint"
+                    android:imeOptions="actionNext"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+
+                <!--
+                  密码框：掩码由 inputType=textPassword 提供，刻意不提供「显示密码」开关
+                  （docs/WebDAV 密码存储方案.md §2.5 已裁决：车机是公共空间，肩窥风险高于便利性）。
+                -->
+                <EditText
+                    android:id="@+id/et_cloud_settings_password"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/input"
+                    android:hint="@string/cloud_settings_password_hint"
+                    android:imeOptions="actionNext"
+                    android:inputType="textPassword"
+                    android:maxLines="1"
+                    android:paddingLeft="14dp"
+                    android:paddingRight="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textColorHint="@color/muted_fg"
+                    android:textSize="@dimen/text_card_body" />
+            </LinearLayout>
+
+            <!--
+              ===== 高级（默认折叠）=====
+              折叠标题是一个 focusable + clickable 的按钮：方向键走到这里按确认键展开，
+              展开后下面三段才 VISIBLE。默认 GONE 的三段不占焦点，也不会把首屏撑长。
+            -->
+            <Button
+                android:id="@+id/btn_cloud_settings_advanced"
+                style="@style/Button.Small"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center_vertical"
+                android:text="@string/cloud_settings_section_advanced" />
+
+            <LinearLayout
+                android:id="@+id/cloud_settings_advanced_group"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:text="@string/cloud_settings_section_advanced_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <!-- 连接方式：https / http 二选一。两个可聚焦按钮，选中态用主题色底。 -->
+                <LinearLayout
+                    android:id="@+id/cloud_settings_section_scheme"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="8dp"
+                        android:text="@string/cloud_settings_scheme_label"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/btn_cloud_settings_https"
+                            style="@style/Button.Small"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_weight="1"
+                            android:text="@string/cloud_settings_scheme_https" />
+
+                        <Button
+                            android:id="@+id/btn_cloud_settings_http"
+                            style="@style/Button.Small"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginLeft="10dp"
+                            android:layout_weight="1"
+                            android:text="@string/cloud_settings_scheme_http" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="8dp"
+                        android:text="@string/cloud_settings_scheme_hint"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 证书：只在高级区出现，且第一次出现就把「自签证书」讲成人话 -->
+                <LinearLayout
+                    android:id="@+id/cloud_settings_section_cert"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="6dp"
+                        android:text="@string/cloud_settings_cert_label"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cloud_settings_cert_note"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- 起始目录 -->
+                <LinearLayout
+                    android:id="@+id/cloud_settings_section_root"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingBottom="8dp"
+                        android:text="@string/cloud_settings_root_label"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/et_cloud_settings_root"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:background="@drawable/input"
+                        android:hint="@string/cloud_settings_root_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textUri"
+                        android:maxLines="1"
+                        android:paddingLeft="14dp"
+                        android:paddingRight="14dp"
+                        android:singleLine="true"
+                        android:textColor="@color/fg"
+                        android:textColorHint="@color/muted_fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行：保存成功 / 地址格式非法 / 保存失败，一律给一句人话 -->
+    <TextView
+        android:id="@+id/tv_cloud_settings_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/cloud_settings_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_cloud_settings_test"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/cloud_settings_test" />
+
+        <Button
+            android:id="@+id/btn_cloud_settings_save"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:text="@string/cloud_settings_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/cloud_settings_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

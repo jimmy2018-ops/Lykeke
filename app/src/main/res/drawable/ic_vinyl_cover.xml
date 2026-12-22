@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  黑胶封面占位图（早期迭代重做）。
+
+  但日间档整页是白底，这块深蓝圆盘压上去非常突兀，且蓝芯是**第三种彩色**——
+  与用户定的「主题色要么黑要么白」冲突（实拍 .gbtmp/vinyl.png）。
+
+  早期迭代曾试着拆成日/夜两张，但新写法在 scaleType=centerCrop 下放大溢出
+  （整张唱片撑到 2 倍、只露左上角），试了三种写法都没稳住，早期迭代回退了。
+
+  **本轮的写法**：只留一张，**纯灰阶、无蓝芯**，靠明度差表达层次：
+  外盘最深、同心环逐层提亮、中心标签最亮。灰阶图在日夜两档都成立
+  （日间白底上是一块中灰盘，夜间黑底上是一块浅灰盘），不需要分档，
+  也就绕开了「两张图 + centerCrop」那套会溢出的组合。
+
+  **关键约束**：`<size>` 必须给足。没有它，`layer-list` 里的 `shape oval`
+  没有固有尺寸，`centerCrop` 会按容器比例硬拉，导致放大溢出。
+  这里给 160dp（比页面上的展示尺寸略大，留裁切余量），
+  保证任何容器下都按这个固有尺寸等比缩放，不溢出。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <size android:width="160dp" android:height="160dp" />
+            <solid android:color="#FF3A3A3A" />
+            <stroke android:width="2dp" android:color="#FF4A4A4A" />
+        </shape>
+    </item>
+    <item android:top="7dp" android:bottom="7dp" android:left="7dp" android:right="7dp">
+        <shape android:shape="oval">
+            <size android:width="146dp" android:height="146dp" />
+            <solid android:color="#FF454545" />
+            <stroke android:width="1dp" android:color="#FF565656" />
+        </shape>
+    </item>
+    <item android:top="14dp" android:bottom="14dp" android:left="14dp" android:right="14dp">
+        <shape android:shape="oval">
+            <size android:width="132dp" android:height="132dp" />
+            <solid android:color="#FF505050" />
+            <stroke android:width="1dp" android:color="#FF616161" />
+        </shape>
+    </item>
+    <item android:top="22dp" android:bottom="22dp" android:left="22dp" android:right="22dp">
+        <shape android:shape="oval">
+            <size android:width="116dp" android:height="116dp" />
+            <solid android:color="#FF5C5C5C" />
+            <stroke android:width="1dp" android:color="#FF6E6E6E" />
+        </shape>
+    </item>
+    <!-- 中心标签：最亮一档，纯灰阶，无彩色 -->
+    <item android:top="32dp" android:bottom="32dp" android:left="32dp" android:right="32dp">
+        <shape android:shape="oval">
+            <size android:width="96dp" android:height="96dp" />
+            <solid android:color="#FF7A7A7A" />
+            <stroke android:width="2dp" android:color="#FF8E8E8E" />
+        </shape>
+    </item>
+    <!-- 轴心孔：最深一档，把「中心」交代清楚 -->
+    <item android:top="68dp" android:bottom="68dp" android:left="68dp" android:right="68dp">
+        <shape android:shape="oval">
+            <size android:width="24dp" android:height="24dp" />
+            <solid android:color="#FF2A2A2A" />
+        </shape>
+    </item>
+</layer-list>

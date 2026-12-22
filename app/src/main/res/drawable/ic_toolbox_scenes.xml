@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  工具箱磁贴图标 · **ic_toolbox_scenes**（早期迭代 新增动效场景）。
+
+  **设计**：线性描边场景图标（三个交错的矩形代表场景预设），线宽 = 边长 × 0.10 = 40 × 0.10 = **4dp**，
+  端点与拐角 ROUND；描边色由运行期按日夜档刷成墨色
+  （ui/ToolboxTileView#setSoftGlassLook → SoftGlassScheme.ROLE_TEXT_PRIMARY：
+  日间纯黑 / 夜间纯白），与同一块磁贴上的标题文字同一条色链。
+  资源里的颜色只是占位，被 setColorFilter 整体盖掉。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+
+    <!-- 场景条 1 -->
+    <path
+        android:pathData="M8,10h24v6a2,2 0 0,1 -2,2h-20a2,2 0 0,1 -2,-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 场景条 2 -->
+    <path
+        android:pathData="M8,17h20v6a2,2 0 0,1 -2,2h-16a2,2 0 0,1 -2,-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 场景条 3 -->
+    <path
+        android:pathData="M8,24h16v6a2,2 0 0,1 -2,2h-12a2,2 0 0,1 -2,-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

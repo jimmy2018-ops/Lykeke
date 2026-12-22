@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  柔和玻璃 磨砂玻璃卡 · 聚焦态 · **夜间档**（早期迭代补修）。
+
+  与日间档（bg_sg_card_focused_a.xml）层结构完全相同，只换三支：
+    ① 最外的反向内侧底：sg_focus_halo_night（**黑 20%**）——墨环外侧的一圈暗带；
+    ② 中间的焦点框：sg_focus_ring_night（**纯白**）2dp；
+    ③ 内里的卡面：sg_main_glass_night（**黑 10%**）。
+
+  旧写法下 fill 只有 10% 不透明，那层 20% 的反向底几乎透不出来，
+  焦点态在实拍里只剩一条 4px 的线，量出来对卡内壁只有 2.51:1（日间档），
+  低于界面规范.md §6 的 3:1 硬指标。
+
+  改成「暗线 + 外侧暗带」之后，夜间档是白线压黑带，两者在任何底色上都分得开。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- ① 最外：反向内侧底（黑 20%），作为白环外侧的一圈暗带 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_focus_halo_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+    <!-- ② 中间：2dp 白色焦点框 + 黑 10% 的卡面（③ 内里） -->
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_main_glass_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_night" />
+        </shape>
+    </item>
+
+    <item
+        android:left="@dimen/sg_focus_halo_width"
+        android:top="@dimen/sg_focus_halo_width"
+        android:right="@dimen/sg_focus_halo_width"
+        android:bottom="@dimen/sg_focus_halo_width">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/sg_glass_sheen_night" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

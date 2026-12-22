@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  浮层面板底（日间档）：与 bg_drawer_panel（夜间档）同一套玻璃三层，只换底色。
+  早期迭代新增：快捷菜单面板原来复用桌面磁贴的玻璃底（55% 不透明），
+  压在遮罩上时底下卡片文字会与本菜单行标题串在一起读不清。
+  浮层面板用 95% 不透明，与应用抽屉同一个口径。
+  日间底色取「近白玻璃」：白 95% 不透明，在深色壁纸上仍读得清，又不至于纯白刺眼。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/drawer_bg_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge_day" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen_day" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

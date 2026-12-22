@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胶囊徽章 · 柔和玻璃 档（**日间档**，早期迭代补修）。
+
+  **为什么要换掉旧底 `bg_badge_capsule`**：
+  旧底的填充是 @color/badge_bg_normal（#2638BDF8，**蓝 15%**）。
+  实拍（1280×768 / API 19）量到徽章底像素是 (223,244,254)——
+  相对同处壁纸 (195,198,197) 明显偏蓝（蓝通道高 57）。
+  那是早期迭代之前的「蓝强调」体系残留；早期迭代定案「主题面纯黑白」，
+  派单 §2.4 明写「除此之外不许再出现第三个彩色」。
+
+  **本张的层结构**（与卡片 / Dock 同一档）：
+    ① 底：sg_accent_soft_day（**黑 12%**，0x1F —— 强调底，不偏色）
+    ② 边：1dp sg_main_edge_day（**黑 12%**）——近透明面上的唯一轮廓
+
+  夜间档那张见 bg_sg_badge_capsule_a_night.xml（底换成白 12%、边换成白 12%）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_soft_day" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_main_edge_day" />
+        </shape>
+    </item>
+
+</layer-list>

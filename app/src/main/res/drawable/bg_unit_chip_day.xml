@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  胎压卡的**单位标签**底板（日间档，早期迭代 P1-4）。
+
+  **为什么单位要自带一块底**：改前单位是「右上角一串裸文字」，
+  与左边的「离线」徽章并排——两串同号同重的文字排在一起，
+  读起来像「又一条标签」，而不是「下面那些数字的单位」（派单 P1-4）。
+
+  **这一块底把它认成「一个小徽章」**：单位标签是**它自己的一小块底**，
+  不再是卡面上的一块裸字。层级于是分成三层：
+    标题（16sp 粗） > 状态徽章（14sp 粗） > 单位标签（11sp 细）。
+
+  **取值**：淡底 + 深字。
+    底：sg_accent_soft_day（黑 12%）——与卡片是同一套玻璃语言；
+    字：sg_text_primary_day（纯黑）——压在自己的浅底上，两档都 ≥ 4.5:1。
+  夜间档那张见 bg_unit_chip_night.xml。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_accent_soft_day" />
+    <corners android:radius="@dimen/badge_capsule_radius" />
+    <stroke
+        android:width="@dimen/glass_edge_width"
+        android:color="@color/sg_main_edge_day" />
+</shape>

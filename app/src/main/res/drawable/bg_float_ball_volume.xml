@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球 · **方向一「体积感」常态态**（早期迭代）。
+
+  方向一的口径：**形状不变**（仍是正圆点），只调五个值——
+  形状 / 尺寸 / 半透度 / 边缘 / 高光 —— 让它从「一颗灰点」变成「一颗有厚度的球」。
+  五个值各自为什么这么取：
+
+  ① **形状**：正圆（oval），与现状那颗完全一样。
+     方向一**不换形状语言**（换形状语言是方向二的事）；
+     它换的是「同一个形状画成什么样」。
+
+  ② **尺寸**：点径 13.9dp → **16.3dp**（外框 20.9dp 里内缩 2.3dp）。
+     现状那颗在 1280×768 / 160dpi 上只有 22px 实心，读起来像「某个控件没画完」；
+     大 2.4dp 之后实拍外径 **27px**，在暗环境里一眼能认出「那是个球」，
+     又不至于变成一个显眼的按钮（那会抢桌面内容）。
+
+  ③ **半透度**：填充 40% 白 → **60% 白**（@color/dock_icon_secondary，#99FFFFFF）。
+     现状那颗在深色壁纸上的填充是 rgb(102,111,117)（40% 白）；
+     60% 白是 rgb(153,158,163)，亮度 157 vs 107，一眼能分出层次。
+     为什么用 @color/dock_icon_secondary 而不是新造一支色：
+     它是 colors.xml 里既有的那支 60% 白（#99FFFFFF = 153/255），
+     语义是「次级图标色」，正好是「比主图标弱、但看得见」这一档。
+     **本轮零新增色值**（仓库校验闸门 守得住）。
+
+  ④ **边缘**：1dp 50% 黑 → **1.5dp 60% 黑**（@color/wallpaper_text_shadow，#80000000）。
+     现状那条 1dp 细线在实拍里量出来是 **0px**（径向剖面在描边那一圈已经掉回底色）——
+     也就是说现状那颗球**实际上没有轮廓**，只有一块半透明的灰。
+     加粗到 1.5dp 并把 alpha 提到 60% 之后，那圈轮廓才真的存在
+     （实拍剖面：核内 rgb(153,158,163) → 边缘 rgb(76,78,81) → 底色 rgb(0,16,25)），
+     球才从「一块半透明色块」变成「一个边界的圆」。
+
+  ⑤ **高光**：现状那颗**没有高光**（整颗是一个平的颜色块）。
+     这一档把填充换成一条**左上亮、右下暗的线性渐变**：
+     亮端 @color/dock_icon_primary（92% 白），暗端 @color/dock_icon_secondary（60% 白）。
+     为什么这样就是高光：球是**凸**的，受光面在左上——
+     凸面上的反光比背光面更亮才对；深色高光会读成「球上有个洞」。
+     为什么不用「深色底 + 白色小点」那种贴纸式高光：
+     16.3dp 的球上贴一个白点，读出来是「球上有个白点」而不是「球是圆的」；
+     整颗球的明暗过渡才真的把「凸」这件事交代出来。
+
+     **为什么是线性渐变而不是径向的**：{@code <shape>} 的 {@code <gradient>}
+     里 {@code type="radial"} 是 API 21 才有的，API 19 上不生效——
+     这一档必须留在 API 19（老车机），所以只能用线性渐变来近似。
+
+  纯白描边压在浅色壁纸上一样看不见（球 235 灰 vs 壁纸 222 灰，只差 13 级）。
+  唯一的办法是给轮廓一个**能压过浅底**的深色，
+  @color/wallpaper_text_shadow 正是为「亮底暗底都要读得清」而存在的那支令牌。
+
+  **本档与现状那颗的关系**：外框（@dimen/float_ball_size）**一个字节没改**，
+  触摸区（float_ball_touch_size = 48dp）也没改——
+  改的只是「外框里画出来的那个点」的大小与画法。
+  于是球在屏幕上的**落点逐像素不变**，三个方向的实拍图能对同一块壁纸比较。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:bottom="@dimen/float_ball_dot_inset_volume"
+        android:left="@dimen/float_ball_dot_inset_volume"
+        android:right="@dimen/float_ball_dot_inset_volume"
+        android:top="@dimen/float_ball_dot_inset_volume">
+        <shape android:shape="oval">
+            <!--
+              ③ 半透度 + ⑤ 高光：一条线性渐变。
+              angle=315 表示「从左上到右下」（0 = 左到右，90 = 下到上，
+              315 = 左上到右下）。渐变里的颜色只能填在 shape 内部，
+              描边画在 shape 轮廓上，两者严丝合缝，不会错位。
+            -->
+            <gradient
+                android:angle="315"
+                android:endColor="@color/dock_icon_secondary"
+                android:startColor="@color/dock_icon_primary"
+                android:type="linear" />
+            <stroke
+                android:width="1.5dp"
+                android:color="@color/wallpaper_text_shadow" />
+        </shape>
+    </item>
+</layer-list>

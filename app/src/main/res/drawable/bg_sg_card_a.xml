@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  柔和玻璃 磨砂玻璃卡 · 选择器。
+
+  常态 → bg_sg_card_glass_a（玻璃三层结构）
+  聚焦 / 按下 → bg_sg_card_focused_a（玻璃三层 + 2dp 焦点框 + 同色内侧底）
+
+  **为什么做成 selector 而不是运行时 setState**：焦点态由平台在
+  drawableStateChanged() 里自己把 state_focused 推给背景，本类若再手动
+  setState 反而会和平台抢同一份状态（与既有 bg_card_light_selector 同一口径）。
+
+  描边宽度取 glass_focus_width（2dp），是项目约定 §4 红线 2「焦点描边宽 2dp」。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_sg_card_focused_a" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_sg_card_focused_a" />
+    <item android:drawable="@drawable/bg_sg_card_glass_a" />
+</selector>

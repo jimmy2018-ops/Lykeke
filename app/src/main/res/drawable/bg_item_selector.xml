@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  可聚焦行的底（常态 / 焦点 / 按下）选择器。
+
+  改前焦点支取 `focus_border`（#38BDF8 蓝）——那是本工程早期的「全局强调色」令牌，
+  早期迭代起全站已改成纯黑白日夜双档，这一条没跟上：
+  早期迭代实拍抓到桌面快捷菜单与悬浮球菜单的焦点框像素就是 (56,189,248)。
+
+  **为什么日 / 夜各一份**：焦点色分档（日纯黑 / 夜纯白），
+  而 `values-night/` 在本工程永远不会被激活（见 `daynight/DayNightApplier` 类注释），
+  所以两档各写一张 drawable，由调用方按档切。
+  **默认这一份是日间档**（纯黑）——静态兜底必须自己站得住。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_item_focused" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_item_focused" />
+    <item android:drawable="@drawable/bg_item_normal" />
+</selector>

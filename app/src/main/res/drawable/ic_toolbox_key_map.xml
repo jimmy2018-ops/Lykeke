@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  工具箱磁贴图标 · **ic_toolbox_key_map**（早期迭代 P1-④ 改成线性描边 + 墨色）。
+
+  **改前**：实心彩色（focus_border 蓝 + warn 橙）——与 §8.6「图标 40dp **线性**」、
+  §1.4「全站仅剩状态四色与冷暖色」都不符。
+
+  **改后**：线性描边，线宽 = 边长 × 0.10 = 40 × 0.10 = **4dp**，
+  端点与拐角 ROUND（§5）；描边色由运行期按日夜档刷成**墨色**
+  （`ui/ToolboxTileView#setSoftGlassLook` → `SoftGlassScheme.ROLE_TEXT_PRIMARY`：
+  日间纯黑 / 夜间纯白），与同一块磁贴上的标题文字同一条色链。
+  资源里的颜色只是**占位**，被 `setColorFilter` 整体盖掉。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp"
+    android:height="40dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+
+    <!-- 镜圈上半 -->
+    <path
+        android:pathData="M3,17a10,10 0 0,1 20,0h-3a7,7 0 0,0 -14,0z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 镜圈下半 -->
+    <path
+        android:pathData="M3,17a10,10 0 0,0 20,0h-3a7,7 0 0,1 -14,0z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 镜柄 -->
+    <path
+        android:pathData="M12,19h2v8h-2z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 箭头杆 -->
+    <path
+        android:pathData="M23,18.5h8v3h-8z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- 箭头 -->
+    <path
+        android:pathData="M31,14l6,6l-6,6z"
+        android:strokeColor="#FF1A1A1A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+</vector>

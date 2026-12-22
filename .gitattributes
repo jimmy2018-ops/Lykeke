@@ -1,0 +1,58 @@
+# 统一行尾：文本入库一律 LF，检出交给 git 决定，避免 Windows/Linux 混用造成整文件 diff。
+#
+# Windows 上必须 `git config core.autocrlf false`（本项目已落到 .git/config），
+# 否则 checkout 会吐 CRLF 而 `git status` 因规范化看不出来——行尾问题会静默复发。
+* text=auto
+
+# 明确文本类型
+*.java   text eol=lf
+*.xml    text eol=lf
+*.md     text eol=lf
+*.gradle text eol=lf
+*.properties text eol=lf
+*.pro    text eol=lf
+*.py     text eol=lf
+*.txt    text eol=lf
+*.cfg    text eol=lf
+*.json   text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+# 不写这一条的话它只落 `* text=auto`，检出时按平台原生行尾吐 CRLF，
+*.csv    text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# 脚本必须保持 LF，否则在车机/Linux shell 里执行会报 bad interpreter
+*.sh     text eol=lf
+*.ps1    text eol=lf
+gradlew  text eol=lf
+
+# Windows 批处理用 CRLF
+gradlew.bat text eol=crlf
+
+# 二进制，不做行尾转换，也不做文本 diff
+*.png binary
+*.jpg binary
+*.webp binary
+*.jar binary
+*.aar binary
+*.so binary
+*.apk binary
+
+# 「改动前」基线清单：内容必须与采样那一刻的工作区**逐字节一致**，
+# 它同时被仓库内色值迁移校验脚本当数据源读。
+# 其中 `带alpha字面量清单.txt` 部分行本来就是采样时从 Java 源码
+# 原样带出来的行尾），统一成 LF 就等于**改动了基线内容本身**——基线的全部意义是
+# 「与当时一模一样」，所以这里禁止行尾转换，和上面的许可证全文同理。
+# 注意：这条只影响 `git add` 的规范化，不放松任何代码文件的行尾闸门。
+# 写法必须是「基线目录/**」递归通配，写成目录斜杠结尾的目录模式不递归匹配，是空转。
+scripts/baseline/** -text
+
+# 第三方许可证全文：必须与 third_party/ 逐字节一致（P2-3 关于页随包提供全文），
+# 因此禁止任何行尾转换，入库与检出一律原样字节。
+third_party/LICENSE-*.txt -text
+app/src/main/assets/licenses/LICENSE-*.txt -text
+
+# 仓库根目录的 LICENSE：同样禁止行尾转换，保证任何平台检出后都与
+# third_party/LICENSE-Apache-2.0.txt 逐字节一致。
+LICENSE -text

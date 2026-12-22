@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 悬浮球快捷项容器背景：圆角深色面板，与卡片视觉一致 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/drawer_bg" />
+    <corners android:radius="@dimen/card_radius" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/divider" />
+</shape>

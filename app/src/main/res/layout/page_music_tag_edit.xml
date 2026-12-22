@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「编辑标签」页（早期迭代 P5，界面规范.md §8.15）。
+
+  **输入方式（§8.14.6，硬规矩）**：标题 / 艺术家 / 专辑三栏全是
+  **EditText**，点了弹**系统输入法**（inputType 逐字段设）。
+  没有按钮，只有方控，输入东西调用输入法触摸啊」。
+
+  **封面那一栏不是输入框**：它是「当前封面 + 一枚『换封面』按钮」，
+  换封面走**系统文件选择器**（ACTION_GET_CONTENT，image/*），
+  不在页面里自造选图控件。
+
+  **页面本体走 PageGlassSurface.build()**（§12A 二级窗口那一档），
+  页内**不叠第二块玻璃**——行用近透明三层 + 1dp 发丝边。
+
+  **页边距写在内容层（ll_music_tag_content）上，不写在布局根上**
+  （与「添加来源」页同一口径：布局根只当玻璃载体，玻璃底会把根上的 padding 抹掉）。
+
+  配色一律 sg_* 双档令牌，本布局不写死任何色值。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_tag_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!--
+      内容层：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 setBackground 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_tag_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_sources_inset_h"
+        android:paddingRight="@dimen/music_sources_inset_h"
+        android:paddingTop="@dimen/music_sources_inset_v"
+        android:paddingBottom="@dimen/music_sources_inset_v">
+
+        <!-- 标题行 -->
+        <TextView
+            android:id="@+id/tv_music_tag_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/music_tag_edit_title"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_title"
+            android:textStyle="bold" />
+
+        <!--
+          文件名（哪一首）：弱文字档。它回答「我正在改的是哪一个文件」，
+          不获焦、不可点（纯说明）。
+        -->
+        <TextView
+            android:id="@+id/tv_music_tag_file"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:ellipsize="middle"
+            android:singleLine="true"
+            android:textColor="@color/sg_text_muted_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <!-- 三个文本字段：标题 / 艺术家 / 专辑（全是 EditText，点了弹系统输入法） -->
+        <TextView
+            android:id="@+id/tv_music_tag_label_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/music_tag_field_title"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <EditText
+            android:id="@+id/et_music_tag_title"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_music_sources_input_day"
+            android:hint="@string/music_tag_field_title"
+            android:imeOptions="actionNext"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/sg_text_primary_day"
+            android:textColorHint="@color/sg_text_muted_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <TextView
+            android:id="@+id/tv_music_tag_label_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/music_tag_field_artist"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <EditText
+            android:id="@+id/et_music_tag_artist"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_music_sources_input_day"
+            android:hint="@string/music_tag_field_artist"
+            android:imeOptions="actionNext"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/sg_text_primary_day"
+            android:textColorHint="@color/sg_text_muted_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <TextView
+            android:id="@+id/tv_music_tag_label_album"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/music_tag_field_album"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <EditText
+            android:id="@+id/et_music_tag_album"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_music_sources_input_day"
+            android:hint="@string/music_tag_field_album"
+            android:imeOptions="actionDone"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/sg_text_primary_day"
+            android:textColorHint="@color/sg_text_muted_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <!--
+          封面那一行：左边是当前封面（自绘占位框），右边是「换封面」按钮。
+          换封面走系统文件选择器（见 MusicTagCoverPicker）。
+        -->
+        <LinearLayout
+            android:id="@+id/ll_music_tag_cover"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/iv_music_tag_cover"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:background="@drawable/bg_music_library_chip_day"
+                android:contentDescription="@string/music_tag_cover_desc"
+                android:scaleType="centerCrop" />
+
+            <!--
+              早期迭代：两枚按钮（选封面 / 保存）都去掉 focusableInTouchMode。
+              它们在 MusicTagEditPageView 里挂了 setOnClickListener，是可点条目；
+              带上这一位之后手指第一下只抢焦点、performClick 被跳过
+              （framework：View.onTouchEvent 的 focusTaken 分支），按钮点不动。
+              进页落焦走 requestFocusFromTouch()（见 MusicTagEditPageView#onAttachedToWindow）。
+            -->
+            <TextView
+                android:id="@+id/btn_music_tag_cover_pick"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:background="@drawable/bg_music_library_row_day"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:text="@string/music_tag_cover_pick"
+                android:textColor="@color/sg_text_primary_day"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+
+        <!--
+          状态行（一句人话）：成功 / 失败 / 不支持该格式 / 正在保存。
+          **常驻、不获焦、不可点**（纯说明）；不弹 Toast
+          （Toast 在 600dp 车机上 2 秒就没了、不获焦、行驶中读不到）。
+        -->
+        <TextView
+            android:id="@+id/tv_music_tag_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <!--
+          保存按钮：48dp。**保存中禁用**（写盘是 IO，防连点）。
+          单独一行而不是与别的并排——这一页只有一个动作。
+        -->
+        <TextView
+            android:id="@+id/btn_music_tag_save"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_music_library_row_day"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="160dp"
+            android:paddingLeft="16dp"
+            android:paddingRight="16dp"
+            android:text="@string/music_tag_save"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body" />
+
+    </LinearLayout>
+
+</LinearLayout>

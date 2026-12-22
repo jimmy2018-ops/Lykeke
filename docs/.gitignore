@@ -1,0 +1,10 @@
+# 本目录只收长期有效的工程文档与精选截图。
+# 下列过程产物只留在本地，不入库：
+第*轮*
+派单-*
+裁决-*
+perf/round*/
+screenshots/r[0-9]*
+screenshots/第*轮*
+screenshots/layout/round*/
+screenshots/layout/before*/

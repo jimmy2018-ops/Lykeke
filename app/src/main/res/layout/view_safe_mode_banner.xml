@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  崩溃安全模式的启动页提示条（早期迭代，差距表 #4；早期迭代改真玻璃）。
+
+  为什么是「启动页一行提示 + 一个按钮」而不是通知：目标车机是常驻桌面，
+  用户一上车第一眼就是这一屏；通知要下拉才看得见。而且安全模式是低频状态，
+  为它多养一条通知通路（API 26 起还要渠道）不划算。详见 safety/SafeModeGate 类注释。
+
+  （#CC05080E，80% 深色纯色板）——无折射、无高光，与同屏玻璃卡片割裂。
+  现在底由 safety/SafeModeBanner#applyGlass 在代码里挂上，与桌面卡片同一套
+  sg_card_glass_* + sg_card_edge_* + sg_card_sheen_* 令牌 + GlassSpecularDrawable 三层。
+  **本文件从此不写任何色值。**
+
+  常态 GONE：只有真的进了安全模式才由 LauncherActivity 显示，正常启动一行都不多。
+  左右两个子节点都可聚焦，方向键在两者间来回。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/view_safe_mode_banner"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="top"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="16dp"
+    android:paddingTop="10dp"
+    android:paddingRight="16dp"
+    android:paddingBottom="10dp"
+    android:visibility="gone">
+
+    <TextView
+        android:id="@+id/tv_safe_mode_line"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="@string/safe_mode_line"
+        android:textColor="@color/fg"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_safe_mode_continue"
+        style="@style/Button.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="@dimen/safe_mode_banner_right_inset"
+        android:layout_marginRight="@dimen/safe_mode_banner_right_inset"
+        android:text="@string/safe_mode_continue" />
+</LinearLayout>

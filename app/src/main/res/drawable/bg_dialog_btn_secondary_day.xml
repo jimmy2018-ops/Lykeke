@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  玻璃浮层的**次按钮**（取消 / 安全的那一枚）· **日间档**（早期迭代 P1-⑥ 新增）。
+
+  **层级**：次按钮 = **描边**（1dp 墨色边 + 不透明纯色底）+ 主文字档；
+  主按钮 = **实心**墨色底 + 反白字（见 bg_dialog_btn_primary_day.xml）。
+  两枚同在一张玻璃卡上，主次一眼分得开。
+
+  **为什么次按钮是描边而不是实心**：清空不可逆，**安全的那一枚必须是次要的**——
+  它不许比「执行」那一枚更重（否则用户会下意识按到更显眼的那一枚）。
+  这也是早期迭代就写下的口径（GlassDialog 的类注释「安全的那一枚在左边」）。
+
+  **底为什么是不透明的纯色**：§7 的「轻质感」那一档写的是「**纯色** + 1dp 细描边，
+  无阴影」，按钮就在这一档里——**不是**近透明面。
+  早期迭代 P1-⑥ 的建议原文是「中性：白 12% 反向底 + 1dp 边」，但本轮实拍量到
+  那一支在**日间档**压着亮色车身时只有 **3.66:1**（字 rgb(0,0,0) 对底 rgb(100,102,108)），
+  **不足正文 4.5:1**——12% 白压不住一辆黄车。
+  所以底改成**不透明的规范底**（`sg_page_bg_day` = 纯白），字是纯黑 → **21:1**。
+  这与本工程既有的先例一致（`music/MusicPageInk`：重扫出口走实心
+  `@color/muted`，理由原话是「换成 15% 玻璃，壁纸一花，字压在哪儿就说不准了
+  （API 28 实测 2.99:1）」）。
+
+  **配色走既有令牌，不新增色值**：
+    · 底 = `sg_page_bg_day`（纯白，§1.2 的规范底）；
+    · 边 = `sg_accent_day`（纯黑墨色）1dp；
+    · 字 = `sg_text_primary_day`（纯黑）——主文字档，不是次文字档：
+      按钮文案是**可执行动作**，不是说明。
+
+  **不混玻璃区**：本 drawable 不引用 `sg_*_glass_*` / `sg_*_edge_*`。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 聚焦 / 按下：2dp 墨色焦点框 + 环外反向亮带（§6.1 的两件套） -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_focus_halo_day" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                </shape>
+            </item>
+            <item
+                android:left="@dimen/sg_focus_halo_width"
+                android:top="@dimen/sg_focus_halo_width"
+                android:right="@dimen/sg_focus_halo_width"
+                android:bottom="@dimen/sg_focus_halo_width">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_page_bg_day" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                    <stroke
+                        android:width="@dimen/glass_focus_width"
+                        android:color="@color/sg_focus_ring_day" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_page_bg_day" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+
+    <!-- 常态：不透明纯色底 + 1dp 墨色描边 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_page_bg_day" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_accent_day" />
+        </shape>
+    </item>
+
+</selector>

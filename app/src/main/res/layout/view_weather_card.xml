@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  天气时钟磁贴：主数字（时钟 / 温度）走 28sp，正文与徽章走 16sp（§9.1 数值表）。
+  卡片内部按重量 1 : 1.4 : 1 分三段（日期 / 温度 / 徽章），三段各占一段纵向空间，
+  磁贴形态下也不会只剩中间一行字、上下两大片空白。
+
+  早期迭代 A1：这里一律不放「数据型文案」。时钟 / 日期 / 温度 / 天气 / AQI 五个 TextView
+  的 android:text 全部为空串，真实内容只由 WeatherCardView 在拿到 Weather 之后写进去。
+  原因：车机断网时天气请求会整个失败，布局里写死的假时间、假天气、假 AQI 会原样留在
+  屏幕上冒充真数据，宁可空白，也不能显示编出来的天气。
+  保留的两条是标签而不是数据：城市胶囊的「车载天气」与详情按钮的 @string/weather_detail_open。
+
+  早期迭代 C3：把「空白」填成「设计过的空态」。新增两块都不含任何数据型文案：
+  ① tv_weather_empty —— 中性提示句，只在一条读数都没有时露出（走 strings.xml）；
+  ② tv_weather_age —— 底部小字，只在有数据时露出，写「3 小时前」或「数据已过期」。
+  两者与「有数据」的显示互斥，由 WeatherCardView 一处切换，因此屏幕上永远是
+  「要么有真数据 + 年龄标注，要么空态提示」，不存在空白卡片，也不存在假的读数。
+  零新增颜色 / 尺寸 / drawable：底走既有 @drawable/bg_badge_capsule，字号走
+  @dimen/text_card_body 与 @dimen/text_card_title，色走既有日夜两档色板。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:focusable="true"
+    android:padding="@dimen/card_padding">
+
+    <!-- 第一段：大号数字时钟 + 日期星期（磁贴形态由 setShowClock 只隐藏时钟） -->
+    <LinearLayout
+        android:id="@+id/ll_weather_clock_side"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:gravity="center_vertical">
+
+        <!-- 28sp 数字时钟（文字由 refreshClock 写入，布局里不放假时间） -->
+        <TextView
+            android:id="@+id/tv_clock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_number_main"
+            android:textStyle="bold"
+            android:fontFamily="sans-serif-medium" />
+
+        <!-- 日期星期（同上：真日期只由 refreshClock 写） -->
+        <TextView
+            android:id="@+id/tv_date_week"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=""
+            android:textColor="@color/text_secondary_light"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+
+    <!-- 第二段：天气图标与温度，磁贴形态下整段升为主视觉并居中 -->
+    <LinearLayout
+        android:id="@+id/ll_weather_value"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:orientation="horizontal"
+        android:gravity="center">
+
+        <ImageView
+            android:id="@+id/iv_weather_icon"
+            android:layout_width="@dimen/ic_weather_compact"
+            android:layout_height="@dimen/ic_weather_compact"
+            android:src="@drawable/ic_weather_sun"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tv_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:text=""
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_number_main"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!--
+      空态提示（早期迭代 C3，只在中段没有读数时露出）：图标 + 一句中性说明的组合，
+      让「还没拿到天气」看起来是设计过的一个状态，而不是一块没加载出来的空白。
+      与上面的数值段同一个权重：两者互斥切换，卡片的纵向版式因此不会跳。
+      文案在 strings.xml，本布局只给出结构与显隐初值（默认 GONE，由卡片按有无数据切）。
+      走的是既有 drawable 与既有字号，不新增任何资源。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_weather_empty"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/iv_weather_empty_icon"
+            android:layout_width="@dimen/ic_weather_hero"
+            android:layout_height="@dimen/ic_weather_hero"
+            android:alpha="0.85"
+            android:src="@drawable/ic_toolbox_weather"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/tv_weather_empty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="12dp"
+            android:fontFamily="sans-serif-medium"
+            android:shadowColor="@color/wallpaper_text_shadow"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:text=""
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_card_title" />
+    </LinearLayout>
+
+    <!--
+      第三段：城市与 AQI 状态胶囊徽章。
+
+      早期迭代把这一段从「五件硬排一行」改成「允许压缩」：
+      城市胶囊原本是 wrap_content、天气 capsule 也是 wrap_content，
+      它们合计宽度在窄卡上超过卡片宽度时，整行会被顶出卡外（实测 480dpi 下
+      这一段的 TextView 高度被压到 1px，「车载天气」只剩一条线）。
+      现在它们各自设 layout_weight=0 + maxWidth 不出手，靠 ellipsize 收口；
+      详情按钮 shrinkable 最小宽度也定住，五件仍排一行但不会撑破父容器。
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:baselineAligned="false">
+
+        <!-- 城市胶囊 -->
+        <LinearLayout
+            android:id="@+id/ll_weather_city"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_badge_capsule"
+            android:paddingLeft="10dp"
+            android:paddingTop="4dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_city"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:singleLine="true"
+                android:ellipsize="end"
+                android:text="车载天气"
+                android:textColor="@color/text_primary_light"
+                android:textSize="@dimen/text_card_body"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- 天气与 AQI 胶囊：两个 TextView 都只装真数据，任何一项没取到就留空 -->
+        <LinearLayout
+            android:id="@+id/ll_weather_state"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:background="@drawable/bg_badge_capsule"
+            android:paddingLeft="10dp"
+            android:paddingTop="4dp"
+            android:paddingRight="10dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tv_weather_sky"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textColor="@color/accent_day"
+                android:textSize="@dimen/text_card_body"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_aqi"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="5dp"
+                android:text=""
+                android:textColor="@color/text_muted_light"
+                android:textSize="@dimen/text_card_body" />
+        </LinearLayout>
+
+        <!--
+          相对时间标注（早期迭代 C2）：底部这一行小字写「3 小时前」或「数据已过期」。
+          它永远是「关于这批数据」的说明而不是数据本身，因此即使整卡灰掉也照常显示。
+          文案由 desktop/WeatherAgeText 算好写进来，布局里不写任何时刻数值。
+        -->
+        <TextView
+            android:id="@+id/tv_weather_age"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:text=""
+            android:textColor="@color/text_muted_light"
+            android:textSize="@dimen/text_card_body" />
+
+        <!--
+          详情入口：小按钮贴在本段末尾，打开天气详情页。
+          可聚焦、点得开，但不抢方向键——上下交回父容器、左右由系统焦点遍历自然走，
+          与音乐卡「进全屏页」的按钮同一做法（view_music_card 的 btn_music_open_full）。
+
+          早期迭代补修：文字色从 @color/accent_blue_day 改成 @color/text_primary_light。
+          旧值是深蓝 #1E40AF——那是早期迭代给「浅底上的蓝色强调」准备的令牌，
+          但早期迭代定案「主题面纯黑白、旧强调蓝退出主题用途」，
+          派单 §2.4 明写「焦点、选中、当前项、进度条一律黑或白」。
+          这个按钮在 柔和玻璃 外观下走主文字档（黑），不再是第三支彩色。
+        -->
+        <TextView
+            android:id="@+id/btn_weather_detail"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:paddingLeft="8dp"
+            android:paddingTop="2dp"
+            android:paddingRight="8dp"
+            android:paddingBottom="2dp"
+            android:text="@string/weather_detail_open"
+            android:textColor="@color/text_primary_light"
+            android:textSize="@dimen/text_card_body"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

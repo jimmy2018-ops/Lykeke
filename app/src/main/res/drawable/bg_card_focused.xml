@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  日间卡聚焦态（早期迭代 P1 之前的旧名，bg_card_selector 仍在用）：与 bg_card_light_focused 同一档，
+  焦点描边 2dp 只在 bg_card_light_focused 一处定义，本文件只做一次转发，不复制第二份色值与尺寸。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_card_light_focused" />
+</layer-list>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · 左侧导航「当前项竖条」 · **夜间档**（早期迭代）。
+
+  与日间档同一形状，只换色：sg_accent_night = 纯白墨色。
+  口径见 bg_music_nav_bar_day.xml 的注释。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_accent_night" />
+</shape>

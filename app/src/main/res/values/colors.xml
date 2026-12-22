@@ -1,0 +1,559 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0F0F23</color>
+    <color name="card">#FF161B26</color>
+    <color name="muted">#FF27273B</color>
+    <!-- 日间档输入框 / 内容块底：浅灰，叠在浅玻璃白磁贴上只差一档，不再出现黑白混杂。
+         夜间档继续用 @color/muted 的深底。 -->
+    <color name="input_fill_day">#FFF1F3F7</color>
+    <color name="divider">#FF232B3E</color>
+    <color name="fg">#FFF8FAFC</color>
+    <color name="fg_secondary">#FFB9BED0</color>
+    <!--
+      弱文字（早期迭代 A3 修可读性）：原 #FF9AA0B4 压在 70% 夜间玻璃上只有 3.23:1，
+      低于正文档 4.5:1；抬到 #FFB4C0CE 后 4.56:1，与 muted_fg_night 取同一个值——
+      两个名字各守一档语义（这里守「深底浅字的通用弱文字」，那边守「夜间卡片的弱文字」），
+      值相同是因为它们现在指的是同一档亮度，不是重复定义。
+
+      为什么不再往亮走：#BCC8D4（fg_secondary_night, 4.95:1）是次文字档，
+      弱文字必须比它低一档，否则三档塌成两档（TextContrastTest 有断言守着）。
+      #B4C0CE 是「≥4.5 且 < 次文字」这条窄带里取的中点，余量 0.06。
+    -->
+    <color name="muted_fg">#FFB4C0CE</color>
+    <!--
+      强调色本体（夜间档 / 深底上用）。早期迭代 E3 只改**日间档**的用法，本体一个字节未动：
+      #22C55E 压深底 8.53:1（页根）与 3.68:1（最暗壁纸上的玻璃卡）都还站得住，
+      但压白玻璃只有 1.36:1 —— 它不是「颜色不好看」，是「浅底上的对比不够」。
+      浅底另开 accent_day / accent_blue_day / warn_day 三个深一档的同色相令牌，见下。
+    -->
+    <color name="accent">#FF22C55E</color>
+    <color name="accent_blue">#FF3B82F6</color>
+    <color name="accent_cyan">#FF06B6D4</color>
+    <color name="warn">#FFF59E0B</color>
+    <color name="focus_border">#FF38BDF8</color>
+
+    <!--
+      早期迭代 E3 新增：浅底（日间玻璃卡 / 浅页根 / 浅输入块）上的**强调文字**专用三色。
+      为什么不是改 accent 本体：夜间档 accent 对页根 8.53:1、对最暗玻璃 3.68:1（大字够），
+      一个令牌按下去会把夜间一起改掉，为了修白天弄坏晚上。故按「底」分档，不按「色相」分档。
+      色相与 accent / accent_blue / warn 同族（绿 / 蓝 / 琥珀），只压亮度，不换色相。
+      取值依据：9 张内置壁纸里最暗那张的玻璃底（70% 不透明）上的最坏值。
+    -->
+    <!-- 绿：对最暗玻璃 5.45:1、页根 8.21:1（accent 原值在这两个底上分别是 1.36 / 2.05） -->
+    <color name="accent_day">#FF14532D</color>
+    <!-- 蓝：对最暗玻璃 5.21:1、页根 7.86:1（accent_blue 原值 2.20 / 3.31） -->
+    <color name="accent_blue_day">#FF1E40AF</color>
+
+    <!-- 智能座舱夜间模式 (18:00~06:00 / 高德广播 1: OLED 纯黑、零眩光、护眼防疲劳) -->
+    <color name="bg_night">#FF0A0D14</color>
+    <color name="card_border_glow_night">#3338BDF8</color>
+    <color name="fg_night">#FFE2E8F0</color>
+    <!--
+      次 / 弱两档夜间文字（早期迭代 E3 修对比度）：原 #94A3B8 / #64748B 压在 70% 的夜间
+      玻璃上分别只有 3.27 / 1.76:1。抬到 #BCC8D4 / #B4C0CE 后最坏 4.93 / 4.54:1，
+      对页根 #0A0D14 是 10.7 / 10.5:1 —— 深底本来余量大，抬这两档不刺眼，
+      反倒把「卡上一片糊灰」这个观感问题一起解决了。
+    -->
+    <color name="fg_secondary_night">#FFBCC8D4</color>
+    <color name="muted_fg_night">#FFB4C0CE</color>
+
+    <!-- 桌面首屏浅色档（默认档，本工程自定层级的半透明描边档） -->
+    <color name="bg_card_stroke_light">#40000000</color>
+    <!-- 桌面卡片半透明档（浮于壁纸之上）与聚焦描边 -->
+    <color name="card_bg_light_alpha">#E6FFFFFF</color>
+    <color name="card_bg_night_alpha">#E61A202C</color>
+         对比度 1.0:1，正是 柔和玻璃 被批评「高亮不明显」的同类问题。
+         现值对白卡片 4.09:1（≥3:1），夜间档 card_stroke_focused_night 未动。 -->
+    <color name="card_stroke_focused_light">#FF0284C7</color>
+    <color name="card_stroke_focused_night">#FF22C55E</color>
+    <color name="text_primary_light">#FF1A1A1A</color>
+    <!--
+      次文字（早期迭代 E3 修对比度）：原 #B3B3B3 压在玻璃卡上实测 1.03~1.68:1，正文档读不出来。
+      按「9 张内置壁纸里最暗那张」上的玻璃底反解到 #3F4855：最坏 5.53:1，页根 8.33:1。
+      日间档的三档文字（主 / 次 / 弱）现在都是「深字压浅底」，不再有半透明参与。
+    -->
+    <color name="text_secondary_light">#FF3F4855</color>
+    <!--
+      弱文字（早期迭代 E3 修对比度）：原 #8A8A8A 最坏只有 1.52:1（页根 3.11:1）。
+      改 #4B5563 后最坏 4.52:1、页根 6.81:1，正文档也够用，
+      因此不必再立「只许 ≥18sp 大字」这条补丁——少一条特例，就少一处日后被误用。
+    -->
+    <color name="text_muted_light">#FF4B5563</color>
+    <!--
+      弹层页日间档文字：弹层页底色翻成浅玻璃后，XML 里那套深底浅字令牌（fg / fg_secondary /
+      muted_fg）压在浅底上读不出来。主文字与弱文字直接复用上面的 text_primary_light /
+      text_muted_light，这里只补两块缺的：次文字（比主文字低一档、又比弱文字高）与警示色。
+      映射关系只写一处，见 ui/PageTextPalette。
+
+      次文字取 #374151 而不是 #4B5563：后者现在就是 text_muted_light（弱文字）的值，
+      两档同值会让 PageTextPalette 的反查表认不出「这是次档还是弱档」，层级也塌成一层。
+      页根 9.28:1、最暗玻璃 6.16:1，比弱档再高一档，层级与对比度同时成立。
+    -->
+    <color name="fg_secondary_day">#FF374151</color>
+    <!--
+      警示色日间档（早期迭代 E3 再压一档）：原 #B45309 对 70% 白玻璃最坏只有 3.00:1、
+      对浅页根 4.52:1，警示文字往往是小字（过期标注 / 状态徽章），必须 ≥4.5。
+      改 #92400E 后最坏 4.24:1、页根 6.39:1；琥珀色相不变，只压亮度。
+      最坏那 0.26 的缺口来自「90% 黑壁纸 + 70% 白玻璃」，见 DESIGN.md §5 已知偏差 K-2。
+    -->
+    <color name="warn_day">#FF92400E</color>
+
+    <!-- 车载毛玻璃遮罩与胶囊徽章 -->
+    <color name="overlay_scrim">#CC05080E</color>
+    <!-- 快捷菜单遮罩：70% 深色，符合新版式 50%~75% 规则 -->
+    <color name="quick_menu_scrim">#B305080E</color>
+    <color name="drawer_bg">#F2131824</color>
+    <color name="badge_bg_normal">#2638BDF8</color>
+    <color name="badge_bg_green">#2622C55E</color>
+
+    <!--
+      Dock 栏配色档位（本工程自定的 Dock 深底浅字档）。
+      Dock 底胶囊日夜两档都是深色（#CC131824），因此图标与文字只用一套深底上的浅色档：
+      主图标 EBFFFFFF / 次图标 99FFFFFF / 弱文字 70FFFFFF / 分隔线 14FFFFFF / 强调 4A9BFF。
+    -->
+    <color name="dock_icon_primary">#EBFFFFFF</color>
+    <color name="dock_icon_secondary">#99FFFFFF</color>
+    <color name="dock_text_tertiary">#70FFFFFF</color>
+    <color name="dock_divider">#14FFFFFF</color>
+    <color name="dock_accent">#FF4A9BFF</color>
+    <!--
+      应用图标底衬（docs/新版式设计方向.md §9.4 第 4 条：所有应用图标位置统一浅色圆角底衬）。
+      Dock 胶囊底 #CC131824、抽屉面板 #F2131824 都是深色，而图标来自第三方应用、
+      亮度不可控（本工程自己的 ic_launcher 也是 #15131E 深底），
+      因此图标一律衬在一块「不透明的浅色圆角板」上——浅到能托住深色图标，
+      又不至于在深色界面上晃眼。板与图标由 AppIconPlate 一处自绘，Dock 与抽屉共用。
+    -->
+    <color name="app_icon_plate_fill">#F2F1F4F8</color>
+    <color name="app_icon_plate_stroke">#66FFFFFF</color>
+    <color name="app_icon_placeholder_glyph">#FF55606F</color>
+    <!--
+      全屏页面板日间档描边：白 10%，叠在深色面板底（card #161B26）上呈一条发丝线；
+      原借用磁贴色，本轮正名为页面板专用。
+    -->
+    <color name="page_panel_stroke_day">#1AFFFFFF</color>
+
+    <!--
+      玻璃三层结构
+      底 / 边 / 顶高光三层各有名字，页内与代码里都不许再写死色值。
+    -->
+    <!-- 玻璃底：85% 不透明，压在壁纸上透出一点壁纸色。85% 是《新版式设计方向》§3 的红线，不许再往下透 -->
+    <!-- 壁纸上的文字阴影：壁纸是用户自选图、亮暗不可控，纯描一层深影让亮底暗底都读得清 -->
+    <color name="wallpaper_text_shadow">#80000000</color>
+         85% 白把壁纸盖掉 85%，只剩 15% 透出来，看着没有任何层次。参考图实测是
+         40~60% 不透明，壁纸颜色透得出来才有玻璃感。55% 是这条线上取的折中：
+         够透，磁贴上的文字仍然清楚。 -->
+    <color name="glass_fill_day">#B3FFFFFF</color>
+    <color name="glass_fill_night">#B3141A24</color>
+         所以 95% 不透明，与夜间档 @color/drawer_bg（#F2131824）同一个口径。
+         桌面磁贴继续用 55% 的 glass_fill_day——磁贴要透出壁纸，浮层不用。 -->
+    <color name="drawer_bg_day">#F2F7F8FA</color>
+    <!-- 浮层面板日间描边：白底上白线看不见，改用 18% 深色发丝线，与夜间白线同一档对比 -->
+    <color name="glass_edge_day">#2E0F0F23</color>
+    <!-- 浮层面板日间顶高光：白底上白高光没有效果，改 4% 深色自上而下，读起来是「受光的浅面」 -->
+    <color name="glass_sheen_day">#0A0F0F23</color>
+    <!-- 玻璃边：1dp 内发光（白 10%），取代原先 1.5dp 的青色硬描边 -->
+    <color name="glass_edge">#1AFFFFFF</color>
+    <!-- 顶高光：顶部 30% 高度一条极淡白渐变；0F = 6%，与 fraction/glass_sheen_alpha 同一个数 -->
+    <color name="glass_sheen">#0FFFFFFF</color>
+    <!--
+      胎压车形三层：白卡上必须看得见，所以用「深一点的灰」自绘，而不是白上加白。
+      填充 14% 蓝灰、描边 45% 蓝灰、座舱再压一层 10% 深色——三层叠出来像一台车，
+      不是一圈空描边（早期迭代 V-3 点名的「空蓝盒子」）。
+    -->
+    <color name="tire_body_fill">#1F2A3550</color>
+    <color name="tire_body_stroke">#734A6080</color>
+    <color name="tire_body_cabin">#1A2A3550</color>
+    <!--
+      工具箱磁贴的两档配色：
+      磁贴底 / 描边 / 标题 / 状态一律复用上面已有的日夜色板，见
+      ui/ToolboxTileColors（唯一的「档位 → 颜色」映射）。
+      原先另造的单档 toolbox_tile_fill(#E6161B26) / toolbox_tile_stroke(#1AFFFFFF)
+      与本色板重复，已随本轮改复用而删除，不留死资源。
+    -->
+
+    <!--
+      ==========================================================================
+      早期迭代 B 组：把散落在 16 个 Java 文件里的 0xFFxxxxxx 字面量搬进本文件。
+
+      只搬家、不调色：每个令牌的 8 位 ARGB 与搬走前的字面量逐字节一致
+      （比对脚本与结果见 .gbtmp/，证据文件 B组-逐字节一致性.txt）。
+
+      去重口径：
+        ① 同一个字面量出现在多个源文件里 → 只建一个令牌；
+        ② 本文件已有同值、且角色属于「色板级」（前景 / 底 / 强调 / 分隔 / 卡片底）
+           的令牌 → 直接复用，不另立名字（accent / warn / fg / muted_fg / bg /
+           card / bg_night / divider / accent_blue / accent_cyan 等）；
+        ③ 同值但角色是「独立功能态」（必须能单独调色，改了焦点环不该连带改它）
+           → 另立一个按用途命名的令牌。此类令牌不引入新的颜色值，只是给一个
+           已在用的值登记它真正扮演的角色。
+      ==========================================================================
+    -->
+
+    <!-- ==================================================== 胎压徽章 -->
+
+    <!--
+      胎压四态功能色（早期迭代 A 组）。这四个值本身就是对的，错的是用法：
+      它们是给图形元素（轮框描边、离线数字、徽章淡底）用的高饱和功能色，
+      亮度天生接近浅底，**绝不能当文字前景色**——压在日间胶囊上只有 1.01~2.10:1。
+      徽章文字固定走 text_primary_light / fg_night，见 desktop/TireCardView。
+    -->
+    <!-- 正常：青绿，压日间胶囊 1.01:1、卡底 1.23:1（所以只能当底/描边） -->
+    <color name="tire_status_normal">#FF00D68F</color>
+    <!-- 警告：琥珀，压日间胶囊 1.09:1 -->
+    <color name="tire_status_warn">#FFFFB800</color>
+    <!-- 危险：红，压日间胶囊 1.93:1 -->
+    <color name="tire_status_danger">#FFFF3333</color>
+    <!-- 离线：中性灰，压日间胶囊 2.10:1 -->
+    <color name="tire_status_offline">#FF808080</color>
+
+    <!--
+      胎压状态徽章的胶囊底：把上面的功能色当成「底」来用，15% 不透明
+      （#26 = 38/255 ≈ 15%，与既有 badge_bg_normal / badge_bg_green 同一个透明度档）。
+      为什么既有 badge_bg_normal(#2638BDF8) / badge_bg_green(#2622C55E) 不够：
+        · 只有蓝、绿两支，覆盖不了四态；胎压要表达的是「正常 / 警告 / 危险 / 离线」，
+          不是「蓝 / 绿」；
+        · 它们与四态功能色色相不同（#38BDF8 / #22C55E 对 #00D68F / #FFB800 / #FF3333 / #808080），
+          用它们当底，徽章与轮框描边就不是同一个色系，「这是哪一档」的线索断掉。
+      饱和度优势保留在底上、可读性由深/浅主文字令牌保证（实测见交付文档 §1）。
+    -->
+    <color name="badge_bg_tire_normal">#2600D68F</color>
+    <color name="badge_bg_tire_warn">#26FFB800</color>
+    <color name="badge_bg_tire_danger">#26FF3333</color>
+    <color name="badge_bg_tire_offline">#26808080</color>
+
+    <!-- 胎压轮位名（左前 / 右前 / 左后 / 右后）两档：压在轮位框里的两档弱化文字 -->
+    <!-- 日间档：浅玻璃上的弱化深灰 -->
+    <color name="tire_wheel_name_day">#FF6B7280</color>
+    <!-- 夜间档：深玻璃上的弱化浅灰（旧的共用 #9AA0B4 与夜间卡内亮度 117 同值，直接看不见） -->
+    <color name="tire_wheel_name_night">#FFCBD5E1</color>
+
+    <!-- ==== 空调用自绘控件 ==== -->
+
+    <!-- 未点亮的档位块 / 旋钮轨道底：比页面底略亮一档的深灰蓝。风量条（climate/FanLevelView）、
+         座椅档位条（climate/SeatLevelView）、温度旋钮外圈（climate/TempDialView）三处
+         共用同一个值，所以只有一个令牌。 -->
+    <color name="climate_level_off">#FF2A3340</color>
+    <!-- 温度旋钮外圈未激活刻度线：比轨道再亮一档，刻度要看得见但不能抢中心大字 -->
+    <color name="dial_tick">#FF5A6472</color>
+    <!--
+      座椅通风点亮色（冷色）。与 @color/focus_border 同值，但**不合并**：焦点环是
+      「哪个控件被选中」的全局信号，通风是「座椅在吹冷风」的业务态。两者共用一个令牌
+      会让「调焦点环颜色」顺手改掉通风指示——价值相同但寿命与变更原因不同，故各立一个。
+      本条只登记既有值，没有引入任何新颜色。
+    -->
+    <color name="seat_vent_on">#FF38BDF8</color>
+    <!--
+      Dock 空调段风扇档位条：已点亮档位块内印的档位数字（深墨压强调蓝块）。
+      与 @color/bg_night 同值但不合并：bg_night 是「OLED 夜间页根底色」，
+      这里要的是「亮块上的深色墨」。同上，只登记既有值，不引入新颜色。
+    -->
+    <color name="fan_segment_number_lit">#FF0A0D14</color>
+
+    <!-- ==== 地图底图 ==== -->
+    <!--
+      地图模式自绘底图（desktop/MapBackdropView）的日夜两套配色。
+      常量名与 Java 侧一一对应（DAY_* / NIGHT_* → map_*_day / map_*_night），
+      只把值搬过来，色值一个字节未改。
+    -->
+    <color name="map_bg_day">#FFF2F4F7</color>
+    <color name="map_block_day">#FFE3E8EF</color>
+    <color name="map_block_edge_day">#FFD8DFE8</color>
+    <color name="map_road_minor_day">#FFFFFFFF</color>
+    <color name="map_road_major_day">#FFFFF7E0</color>
+    <color name="map_road_stroke_day">#FFDCE2EA</color>
+    <color name="map_water_day">#FFCFE3F5</color>
+    <color name="map_park_day">#FFD6EBD8</color>
+    <color name="map_bg_night">#FF0E1420</color>
+    <color name="map_block_night">#FF151C2A</color>
+    <color name="map_block_edge_night">#FF1D2635</color>
+    <color name="map_road_minor_night">#FF2A3548</color>
+    <color name="map_road_major_night">#FF37455C</color>
+    <color name="map_road_stroke_night">#FF1C2534</color>
+    <color name="map_water_night">#FF16263C</color>
+    <color name="map_park_night">#FF172A1E</color>
+
+    <!-- ==== HUD 路况 ==== -->
+    <!-- 高德 TMC 色带的两个事故级等级色（畅通 / 缓行 / 未知复用 accent / warn / muted_fg） -->
+    <!-- 拥堵：橙 -->
+    <color name="hud_tmc_jam">#FFF97316</color>
+    <!-- 严重拥堵：深红 -->
+    <color name="hud_tmc_blocked">#FFDC2626</color>
+
+    <!-- ==== 歌词 ==== -->
+    <!-- 歌词擦除高亮：已唱部分默认色（未设 Shader 前的纯色兜底，避免整行看不见） -->
+    <color name="lyric_lit_default">#FFFFFFFF</color>
+
+    <!-- ==== 壁纸兜底色带 ==== -->
+    <!--
+      内置 9 张壁纸的矢量兜底色带（wallpaper/WallpaperThumbView 的 PALETTES）。
+      图片未就绪 / 解码失败时铺的就是这几档深色；命名按色带角色，不按色值。
+
+      **只登记色带里别处没有的值。** 色带里其余的字面量本文件早有同值令牌，
+      一律复用，不另立名字（「同样的逻辑只写一处」）：
+        · 0xFF1A202C → @color/wallpaper_swatch_deep_a
+        · 0xFF0A0D14 → @color/bg_night
+        · 0xFF22C55E → @color/accent
+        · 0xFF161B26 → @color/card
+        · 0xFF0F0F23 → @color/bg
+        · 0xFF3B82F6 → @color/accent_blue
+        · 0xFF06B6D4 → @color/accent_cyan
+        · 0xFF38BDF8 → @color/focus_border
+        · 0xFFF59E0B → @color/warn
+        · 0xFF232B3E → @color/divider
+    -->
+    <!-- 色带深色档 a：1 / 3 / 9 号缩略图的上色，也是兜底渐变顶色（wallpaper/WallpaperBackdropPainter） -->
+    <color name="wallpaper_swatch_deep_a">#FF1A202C</color>
+    <!-- 色带深色档 b：4 号缩略图上色 -->
+    <color name="wallpaper_swatch_deep_b">#FF242E42</color>
+    <!-- 色带深色档 c：5 号缩略图上色 -->
+    <color name="wallpaper_swatch_deep_c">#FF141923</color>
+    <!-- 色带深色档 d：6 号缩略图上色 -->
+    <color name="wallpaper_swatch_deep_d">#FF1E2738</color>
+    <!-- 色带深色档 e：4 / 7 号缩略图上色，也是渐变底色所在的一档 -->
+    <color name="wallpaper_swatch_deep_e">#FF0F1420</color>
+    <!-- 色带深色档 f：6 号缩略图下色 -->
+    <color name="wallpaper_swatch_deep_f">#FF0B0E14</color>
+    <!-- 夜间壁纸压暗遮罩的底色：纯黑，叠在视频上只会变暗不会偏色（透明度由视图 alpha 控） -->
+    <color name="wallpaper_dim">#FF000000</color>
+
+    <!--
+      ==========================================================================
+      早期迭代 A 组：带 alpha 的裸字面量收口（上一轮只清了 0xFF 八位，这一批是半透明的）。
+      仍然只搬家、不调色：每个令牌的 8 位 ARGB 与搬走前的字面量逐字节一致。
+      ==========================================================================
+    -->
+
+    <!--
+      壁纸兜底画师的几何线条三色（wallpaper/WallpaperBackdropPainter）。
+      它们是既有强调色的半透明变体，不是新颜色：α 档分别 20% / 15% / 12%，
+      只用来在深色渐变底上勾出「一层斜线 + 两层波形」，多了会糊、少了看不出层次。
+      画师在构造时各取一次存成字段（每帧查资源在 IMX6 上纯属浪费）。
+    -->
+    <!-- 斜线层 A：accent 绿 20% -->
+    <color name="wallpaper_line_a">#3322C55E</color>
+    <!-- 斜线层 B：accent_blue 蓝 15% -->
+    <color name="wallpaper_line_b">#263B82F6</color>
+    <!-- 波形层 C：accent_cyan 青 12% -->
+    <color name="wallpaper_line_c">#1F06B6D4</color>
+
+    <!-- 歌词未唱部分：40% 灰（music/LyricWipeTextView 的默认暗色，调用方可用 setWipeColors 覆盖） -->
+    <color name="lyric_dim">#66B3B3B3</color>
+
+    <!--
+      桌面设计器编辑态遮罩：25% 黑，只压暗桌面让高亮框跳出来，不遮住磁贴内容。
+      与 @color/bg_card_stroke_light 同值但**不合并**：那是浅色卡片的一条描边，
+      这是整层画布的一层压暗；改描边不该连带改整屏亮度。本条只登记既有值，不引入新颜色。
+    -->
+    <color name="designer_scrim">#40000000</color>
+
+    <!--
+      ==========================================================================
+      早期迭代：柔和玻璃 风格色板改为**纯黑白日夜双档 + 近透明 Dock/小组件**。
+      ==========================================================================
+
+      **用户原话（2026-11-18）**：
+      「甚至 柔和玻璃样式的 dock 以及小组件，都是透明底或者透明度非常低的，
+      > 领克主题色要么黑要么白，所以白天模式就是白，黑夜模式就是黑。」
+
+      **本轮三条定案（项目经理派单 §2）**：
+        ① 主题面**纯黑白**：日间白底黑字、夜间黑底白字，旧强调蓝退出主题用途
+           （只许留在状态/功能位）；
+        ② Dock 与小组件壳的 fill **alpha ≤ 10%**（0x1A），边界靠 1dp 发丝边交代；
+        ③ 每个语义角色**两档各有值**，取色入口一律带模式参数，**没有不分档的旁路**。
+
+      **命名口径**：令牌统一 `sg_<role>_day` / `sg_<role>_night`，
+      同一个语义角色在两档下各占一个令牌——**二选一，全站统一，不许两套命名并存**。
+      `ui/SoftGlassScheme` 的取色因此是「角色 × 档 → 资源 id」两张表，
+      而不是一串 if/else。
+
+      早期迭代把「卡片浮在用户自选壁纸上」当成「壁纸亮度不可控」的理由，
+      于是把卡底做成 90% 不透明的深玻璃——但那不是用户要的 柔和玻璃 观感。
+      用户看的是真机：柔和玻璃 的 Dock 与小组件是**透明底或透明度非常低**，
+      卡片靠 1dp 发丝边交代边界，不靠一块压死的深底。
+      本轮按用户口径改回：fill alpha ≤ 10%，可读性改由**文字档 + 焦点框双层画法**保证
+      （见 §2.3 派单：焦点框用「墨色 2dp 环 + 反向 20% 内侧底」）。
+
+      **对比度**（WCAG 2.x）：两档实测值见 `界面规范.md` §1.3 的两张表；
+      单测 `ui/SoftGlassSchemeDualTierTest` 逐档钉住门槛。
+    -->
+
+    <!-- ================= 柔和玻璃 色板 · 日间档（白底黑字） ================= -->
+
+    <!-- 页根底：纯白。弹层页根 / 工具箱页根 / 居中弹层遮罩下层 / 无壁纸时的桌面底。 -->
+    <color name="sg_page_bg_day">#FFFFFFFF</color>
+
+    <!--
+      ================= 早期迭代：区域化玻璃（TOP / MAIN / NAV / DOCK）=================
+
+      玻璃从「一块走一档」改成「四个区域各走一档」。四个区的**颜色仍然纯黑白**
+      （日间白玻璃 / 夜间黑玻璃，发丝边反过来：日间黑边 / 夜间白边），
+      **只有 alpha 一档一档地厚上去**——不引入任何彩色。
+
+      命名规则（与既有 sg_* 一致）：
+        · 区域底      `sg_<区域>_glass_<档>`
+        · 区域发丝边  `sg_<区域>_edge_<档>`
+        · 全区共用顶高光 `sg_glass_sheen_<档>`（四个区共用一档，不分区域）
+
+      区域的划分与各自的 alpha 阶梯（数值见 `界面规范.md` §7 区域化玻璃表，
+      单一真相在 `ui/GlassArea`，本文件只放值）：
+
+        | 区域 | 底 alpha | 边 alpha | 用在哪                                  |
+        | MAIN | 0x1A~0x40 | 0x1F   | 桌面卡片 / 页面板 / 小部件 / 浮窗 / 行底   |
+        | NAV  | 0x4D     | 0x26     | 导航带（空调快控条 / 音乐竖轨 / 分类页签） |
+        | TOP  | 0x59     | 0x2E     | 顶条（安全模式横幅 / 一次性提示条）       |
+        | DOCK | 0x66     | 0x3A     | 底栏胶囊                                 |
+
+      **阶梯必须单调**：MAIN < NAV < TOP < DOCK（底与边各自单调）。
+      **且 Dock 的底永远比任何一张卡片厚**（Dock 0x66 > 卡片上限 0x40）——
+      这条由 `仓库校验闸门` 与 `ui/GlassAreaTest` 守着。
+
+      **按实测面亮度在 0x1A~0x40 区间内分档**（见 `界面规范.md` §7.1.1）——
+      本文件里 MAIN 那一支记的是**下限档**（0x1A），
+      运行时那一档由 `ui/CardBackdropOpacity#adaptiveAlphaFor` 算出来。
+      NAV / TOP / DOCK 三档跟着抬，是为了让「MAIN < NAV < TOP < DOCK」
+      这条阶梯在 MAIN 取到区间上限时仍然成立。
+    -->
+
+    <!--
+      MAIN 区（卡片与主体）底：**白 10%**（0x1A = 26/255 ≈ 10.2%）——**下限档**。
+      早期迭代：这一支记的是区间下限，运行时按实测面亮度在 0x1A~0x40 内取值
+      （上限 25.1%，见 `界面规范.md` §7.1.1 与 `ui/GlassArea#MAX_FILL_ALPHA`）。
+      下限保留用户早期迭代「透明底或者透明度非常低」的口径。
+      纯透明（0）也允许，但必须留 1dp 发丝边（`sg_main_edge_*`）。
+    -->
+    <color name="sg_main_glass_day">#1AFFFFFF</color>
+
+    <!-- NAV 区（导航带）底：白 30%（0x4D = 77/255 ≈ 30.2%）——比卡片上限厚一档。 -->
+    <color name="sg_nav_glass_day">#4DFFFFFF</color>
+
+    <!-- TOP 区（顶条）底：白 35%（0x59 = 89/255 ≈ 34.9%）——比导航带厚一档。 -->
+    <color name="sg_top_glass_day">#59FFFFFF</color>
+
+    <!-- DOCK 区（底栏胶囊）底：白 40%（0x66 = 102/255 ≈ 40.0%）——全站最厚的一档。 -->
+    <color name="sg_dock_glass_day">#66FFFFFF</color>
+
+    <!-- 顶高光：白 6%（0x0F），极弱，只交代「受光面」不糊住下半部文字。四个区共用。 -->
+    <color name="sg_glass_sheen_day">#0FFFFFFF</color>
+
+    <!--
+      发丝边：1dp。这是近透明面上的**唯一轮廓**，必须画。
+      边与底的墨色**相反**（日间白玻璃配黑边，夜间黑玻璃配白边），
+      alpha 按区域递增：MAIN 0x1F → NAV 0x26 → TOP 0x2E → DOCK 0x3A。
+    -->
+    <color name="sg_main_edge_day">#1F000000</color>
+    <color name="sg_nav_edge_day">#26000000</color>
+    <color name="sg_top_edge_day">#2E000000</color>
+    <color name="sg_dock_edge_day">#3A000000</color>
+
+    <!-- 焦点框：纯黑 2dp 墨色环。压在白底上 21:1，压浅壁纸上也远超 3:1。 -->
+    <color name="sg_focus_ring_day">#FF000000</color>
+
+    <!--
+      焦点环内侧底：**反向** 20%（0x33）——环是黑墨色，内侧底就取白。
+      「反向」是派单 §2.3 的写法：焦点框 = 墨色 2dp 环 + 反向 20% 内侧底，
+      两层叠在一起，焦点框在任意亮度的壁纸上都看得见。
+      这一层垫在 fill 之下，因此焦点态卡面比常态略亮——正文对比度不降反升。
+    -->
+    <color name="sg_focus_halo_day">#33FFFFFF</color>
+
+    <!-- 主文字：纯黑。 -->
+    <color name="sg_text_primary_day">#FF000000</color>
+
+    <!-- 次文字：黑系灰阶 #333333（压日间卡面 7.78:1，≥3:1 且余量大）。 -->
+    <color name="sg_text_secondary_day">#FF333333</color>
+
+    <!-- 弱文字（单位 / 时间戳 / 离线标记）：黑系灰阶 #4A4A4A（压日间卡面 4.70:1，≥4.5）。 -->
+    <color name="sg_text_muted_day">#FF4A4A4A</color>
+
+    <!-- 强调色（选中态 / 进度 / 当前项）：**纯黑墨色**，旧强调蓝退出主题用途。 -->
+    <color name="sg_accent_day">#FF000000</color>
+
+    <!-- 强调底（胶囊徽章）：黑 12%，与发丝边同一档。 -->
+    <color name="sg_accent_soft_day">#1F000000</color>
+
+    <!-- 分隔线：黑 12%。 -->
+    <color name="sg_divider_day">#1F000000</color>
+
+    <!-- 遮罩：白 70%，压住底下页面让弹层跳出来（与档同色，不偏色）。 -->
+    <color name="sg_scrim_day">#B3FFFFFF</color>
+
+    <!-- ================= 柔和玻璃 色板 · 夜间档（黑底白字） ================= -->
+
+    <!-- 页根底：纯黑。 -->
+    <color name="sg_page_bg_night">#FF000000</color>
+
+    <!--
+      区域化玻璃 · 夜间档：颜色与日间档**同构**（黑玻璃 + 白边），
+      alpha 阶梯逐档相同（MAIN 0x1A~0x40 → NAV 0x4D → TOP 0x59 → DOCK 0x66）。
+      命名与取值理由见日间档那一组注释。
+    -->
+
+    <!-- MAIN 区（卡片与主体）底：**黑 10%**（0x1A）——下限档，同日间档。 -->
+    <color name="sg_main_glass_night">#1A000000</color>
+
+    <!-- NAV 区（导航带）底：黑 30%（0x4D）。 -->
+    <color name="sg_nav_glass_night">#4D000000</color>
+
+    <!-- TOP 区（顶条）底：黑 35%（0x59）。 -->
+    <color name="sg_top_glass_night">#59000000</color>
+
+    <!-- DOCK 区（底栏胶囊）底：黑 40%（0x66）——全站最厚的一档。 -->
+    <color name="sg_dock_glass_night">#66000000</color>
+
+    <!-- 顶高光：白 6%（0x0F），极弱。四个区共用。 -->
+    <color name="sg_glass_sheen_night">#0FFFFFFF</color>
+
+    <!-- 发丝边：白，各区 alpha 递增（MAIN 0x1F → NAV 0x26 → TOP 0x2E → DOCK 0x3A）。 -->
+    <color name="sg_main_edge_night">#1FFFFFFF</color>
+    <color name="sg_nav_edge_night">#26FFFFFF</color>
+    <color name="sg_top_edge_night">#2EFFFFFF</color>
+    <color name="sg_dock_edge_night">#3AFFFFFF</color>
+
+    <!-- 焦点框：纯白 2dp 墨色环。 -->
+    <color name="sg_focus_ring_night">#FFFFFFFF</color>
+
+    <!--
+      焦点环内侧底：**反向** 20%（0x33）——环是白墨色，内侧底就取黑。
+      垫在 fill 之下：焦点态卡面比常态略暗，正文对比度不降反升。
+    -->
+    <color name="sg_focus_halo_night">#33000000</color>
+
+    <!-- 主文字：纯白。 -->
+    <color name="sg_text_primary_night">#FFFFFFFF</color>
+
+    <!-- 次文字：白系灰阶 #D8D8D8（压夜间卡面 9.51:1，≥3:1 且余量大）。 -->
+    <color name="sg_text_secondary_night">#FFD8D8D8</color>
+
+    <!-- 弱文字（单位 / 时间戳 / 离线标记）：白系灰阶 #CCCCCC（压夜间卡面 3.07:1，≥3:1）。 -->
+    <color name="sg_text_muted_night">#FFCCCCCC</color>
+
+    <!-- 强调色：纯白墨色。 -->
+    <color name="sg_accent_night">#FFFFFFFF</color>
+
+    <!-- 强调底：白 12%。 -->
+    <color name="sg_accent_soft_night">#1FFFFFFF</color>
+
+    <!-- 分隔线：白 12%。 -->
+    <color name="sg_divider_night">#1FFFFFFF</color>
+
+    <!-- 遮罩：黑 70%。 -->
+    <color name="sg_scrim_night">#B3000000</color>
+
+    <!-- ================= 状态与功能色（两档共用，不分档） ================= -->
+    <!--
+      状态色是**功能色**，不是主题装饰：它表达「这一项是什么状态」，
+      改了它就会出现「同一个状态两个颜色」，用户学不到任何东西。
+      空调冷暖色同理（制冷蓝 / 制热橙是功能指示）。
+      这两支是全站**仅剩的彩色**，只许出现在状态位与功能位。
+    -->
+
+    <!-- 状态四色：正常青绿 / 警告琥珀 / 危险红 / 离线中性灰。 -->
+    <color name="sg_status_ok">#FF2BC98A</color>
+    <color name="sg_status_warn">#FFFFB020</color>
+    <color name="sg_status_danger">#FFFF5A5F</color>
+    <color name="sg_status_offline">#FF8B93A1</color>
+
+    <!-- 空调冷暖指示：制冷蓝 / 制热橙。 -->
+    <color name="sg_climate_cold">#FF3D8BFF</color>
+    <color name="sg_climate_warm">#FFFF7A2E</color>
+</resources>

@@ -1,0 +1,109 @@
+# GitHub Actions 自动构建（平台公签档，唯一产物路线）
+#
+# 触发：push 到默认分支 master + 手动 workflow_dispatch。不监听 pull_request——
+# 不可信 PR 拿不到 secrets，也拉不起这条构建。
+#
+# 产物只有一条路线：-Pflavor=platform 的 assembleRelease（AOSP 平台公签）。
+# 不构建 release / system 档，不出 debug 包，不改业务与 UI。
+#
+# 签名材料只从 Actions secrets 注入到已被 .gitignore 拦截的 signing/platform/，
+# 缺任一 secret 当步失败；绝不回落 debug key、绝不自动生成 release key。
+# 任何步骤都不回显密钥、口令或 base64 内容。
+#
+# 验签门禁由 app/build.gradle 既有逻辑承担：assembleRelease 完成后自动执行
+# verifyReleaseApkSignature（apksigner verify + 证书指纹核对），本工作流只把
+# 其日志摘要与 APK 的 SHA-256 一并归档进 artifact。
+
+name: 平台签名 APK 构建
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-platform-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 17（AGP 8.7.2 要求）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 安装 Android SDK 组件（compileSdk 34 / Build-Tools 34.0.0）
+        run: |
+          set -euo pipefail
+          SDKMGR="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMGR" || { echo "::error::runner 上没有 cmdline-tools：$SDKMGR"; exit 1; }
+          (yes || true) | "$SDKMGR" --licenses >/dev/null
+          "$SDKMGR" "platforms;android-34" "build-tools;34.0.0" >/dev/null
+
+      - name: 注入平台签名材料（仅本步骤可见，不回显任何值）
+        env:
+          LYNKCO_PLATFORM_KEYSTORE_B64: ${{ secrets.LYNKCO_PLATFORM_KEYSTORE_B64 }}
+          LYNKCO_PLATFORM_STORE_PASSWORD: ${{ secrets.LYNKCO_PLATFORM_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          if [ -z "${LYNKCO_PLATFORM_KEYSTORE_B64:-}" ]; then
+            echo "::error::缺少 secret LYNKCO_PLATFORM_KEYSTORE_B64（signing/platform/platform.p12 的 base64）。不会回落 debug 或自动生成 release key。"
+            missing=1
+          fi
+          if [ -z "${LYNKCO_PLATFORM_STORE_PASSWORD:-}" ]; then
+            echo "::error::缺少 secret LYNKCO_PLATFORM_STORE_PASSWORD。不会回落 debug 或自动生成 release key。"
+            missing=1
+          fi
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+          mkdir -p signing/platform
+          printf '%s' "$LYNKCO_PLATFORM_KEYSTORE_B64" | base64 -d > signing/platform/platform.p12
+          test -s signing/platform/platform.p12 || { echo "::error::平台密钥库解码后为空：base64 内容无效"; exit 1; }
+          chmod 600 signing/platform/platform.p12
+          echo "平台签名材料已就位（signing/platform/，该目录不入库）"
+
+      - name: 构建（platform 平台公签档，唯一产物路线）
+        env:
+          LYNKCO_PLATFORM_STORE_PASSWORD: ${{ secrets.LYNKCO_PLATFORM_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p build-tmp
+          ./gradlew assembleRelease -Pflavor=platform --console=plain --no-daemon 2>&1 | tee build-tmp/ci-build.log
+          grep -q '产物验签.*PASS' build-tmp/ci-build.log || { echo "::error::构建日志里没有「产物验签 PASS」记录：验签门禁没有放行"; exit 1; }
+
+      - name: 归档产物摘要（SHA-256 + 验签摘要）
+        run: |
+          set -euo pipefail
+          apk_dir=app/build/outputs/apk/release
+          count=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' | wc -l)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::release 目录应恰好 1 个 APK（platform 档），实际 $count"
+            exit 1
+          fi
+          apk=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk')
+          sha256sum "$apk" | tee "$apk.sha256"
+          grep '\[产物验签\]' build-tmp/ci-build.log > "$apk.verify.txt" \
+            || { echo "::error::构建日志里没有验签摘要行可归档"; exit 1; }
+          grep -q 'SHA-256：' "$apk.verify.txt" \
+            || { echo "::error::验签摘要缺少证书 SHA-256 行"; exit 1; }
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lykeke-platform-apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/apk/release/*.sha256
+            app/build/outputs/apk/release/*.verify.txt
+          if-no-files-found: error
+          retention-days: 14

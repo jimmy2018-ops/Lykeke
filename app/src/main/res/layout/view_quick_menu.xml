@@ -1,0 +1,467 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面快捷菜单：半透明遮罩 + 居中卡片面板。
+  三段结构：标题（常驻） / 内容区（可滚动） / 底部「设置」（常驻）。每行 focusable，旋钮可达。
+  面板底色由 QuickMenuView 在代码里按日夜切（bg_card_light_selector / bg_card_night_selector）。
+
+  <b>本文件根节点不写 android:visibility</b>：这一层是 QuickMenuView 的内容根，
+  显隐由外层 QuickMenuView 自己（activity_launcher.xml 里的 gone / OverlayRevealMotion
+  的 setVisibility）控制。这里再写一个 gone，会让「外层置 VISIBLE」后内容仍然全隐——
+  早期迭代实测就是这个症状：Dock「更多」点了没反应，实际是这一行把内容锁死了。
+
+  <b>早期迭代：三段式改法（P0 溢出）</b>
+  早期迭代把菜单撑到 14 行入口（常用 4 行 + 桌面 9 行 + 设置 1 行）＋ 2 个分组标题，
+  内容约 940dp；1280×768@320dpi 的可视高度只有 384dp。原来「底部设置行跟着内容一起滚」
+  有两个实测毛病（API 19 模拟器 1280×768 取证）：
+    ① 打开菜单只画得出前 6 行，第 7 行起要滚：首屏完全看不到「设置」与它后面的 8 行；
+    ② 焦点停在最后一行时继续按 DOWN，焦点会**离开面板**落到桌面上（实测接到过
+       `view_back_button` 与一块无 id 的 FrameLayout），菜单还开着但方向键已经管不住它。
+  现在「标题 + 底部设置行」钉在面板两端、中间入口清单独立滚动：
+    · 设置行常驻可见 —— 它是最常按的一条，也是「工具箱 / 系统设置」的唯一一级入口，
+      跟着 940dp 的清单一起滚，就得先滚过 9 行才按得到；
+    · 面板不再硬撑满屏，滚动只发生在入口清单上，标题与底栏不动；
+    · 焦点链在 QuickMenuView 里显式封口（清单首尾 ↔ 底部设置行），不再退回几何搜索。
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/qm_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!--
+      遮罩：**只压面板背后那一层**（早期迭代 P1-⑥，§12A.6）。
+
+      改前这里是 `match_parent` × `match_parent`——**铺满整屏**，
+      70% 黑把整块桌面都压暗了（实测：同一块桌面区域，开菜单前均值 rgb(51,34,48)
+      → 开菜单后 rgb(16,9,15)，整屏压掉约 2/3 亮度）。
+      §12A.6 写的是「遮罩缩到页面那么大，只压背后那一层；页面以外的桌面原样透出」。
+
+      尺寸**不在这里写死**：面板高是内容自适应的（入口清单多一行少一行就差一截），
+      宽度固定 320dp。所以由 `QuickMenuView` 在布局回来之后
+      （`bindScrimToPanelLayout` / `layoutScrimToPanel`）按面板的实际矩形摆。
+
+      **点击关菜单改由 qm_root 承担**：遮罩缩到面板那么大以后，
+      面板以外点不到遮罩——但 qm_root 铺满整屏，面板以外的点击都落在它身上。
+    -->
+    <View
+        android:id="@+id/qm_scrim"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@color/sg_scrim_night"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <!--
+      面板：纵向三段，底色在这里给默认值（早期迭代）——原来 XML 不写背景、全靠
+      QuickMenuView 在日夜切换时 setBackgroundResource，而首次 onCreate 里 quickMenu
+      尚未 inflate，那次调用是空转，结果菜单第一次打开就是「没有底色」，桌面文字直接透出来。
+      底色用 bg_drawer_panel（95% 不透明，与应用抽屉同一个令牌）：这是浮层面板，不是桌面磁贴，
+      透太多会让底下卡片的文字与本菜单的行标题串在一起读不清。
+
+      宽度取「屏宽的一半」量级（640dp 档 → 320dp），不用 wrap_content：纵向排列一旦
+      wrap_content，子行里的 match_parent 会解析成内容宽，行宽直接塌成文字宽
+      （早期迭代实测：右半列全空就是这么来的）。
+
+      <b>早期迭代：面板不再是 ScrollView</b>。原来整块面板（标题 + 14 行 + 设置）都在
+      一个 MaxHeightScrollView 里，设置行跟着滚到屏外。现在面板只是普通纵向容器，
+      可滚动的只有中间那段入口清单（qm_scroll），面板高度由内容决定（实测 318dp），超出的部分不会把面板撑出屏幕：
+      FrameLayout 给的是 AT_MOST(屏高)，面板自己的 346dp 上限再夹一道。
+    -->
+    <com.lykeke.launcher.desktop.MaxHeightLinearLayout
+        android:id="@+id/qm_panel"
+        android:layout_width="320dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:background="@drawable/bg_drawer_panel"
+        android:orientation="vertical"
+        android:padding="14dp">
+
+        <TextView
+            android:id="@+id/qm_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:text="@string/quick_menu_title"
+            android:textColor="@color/fg"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!--
+          内容区（可滚动）：14 行入口里除底部「设置」外的 13 行都在这。
+
+          <b>为什么这里能滚动而「设置」不跟着滚</b>：本菜单是「一列入口清单」，13 行合计约
+          890dp，而 1280×768@320dpi 的可视高度只有 384dp。清单必须能滚，否则后面的行够不着。
+          但「设置」不是清单里的一条普通项，它是**出口**——工具箱与系统设置都挂在它下面，
+          车主调完菜单就要走它。把它钉在面板底部（与顶部标题对称），任何滚动位置都一步可达，
+          不必先翻过 9 行。
+
+          <b>高度上限只能自己夹</b>：ScrollView 不认 android:maxHeight（那是 TextView /
+          ImageView 的属性，写了等于没写，早期迭代实测两次），所以上限由 MaxHeightScrollView
+          在 onMeasure 里夹，值在 QuickMenuView 里下发（quick_menu_scroll_max_height）。
+
+          <b>为什么方向键能自动滚</b>：ScrollView 继承的平台逻辑
+          {@code View.requestChildRectangleOnScreen} 会在子视图拿到焦点时把它滚进可视矩形，
+          方向键走到屏外的行，它会自己滚上来。不手写 smoothScrollTo——手写的滚动事务
+          会和平台这一套打架。
+        -->
+        <com.lykeke.launcher.desktop.MaxHeightScrollView
+            android:id="@+id/qm_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:scrollbarStyle="outsideOverlay">
+
+            <LinearLayout
+                android:id="@+id/qm_scroll_content"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+        <!--
+          早期迭代（卡点 5）：常用设置组，放在菜单<b>最上面</b>。
+          日夜 / 云盘 / 新手引导原先只藏在工具箱磁贴里，车主得先进工具箱、
+          再在一屏十几块磁贴里找。它们都是「装完第一天就要用」的，所以提到一级可达：
+          从桌面按菜单键 → 菜单第一组就是它们。
+          诊断类（方控诊断 / 故障汇报）继续留在工具箱原位，一个都没动。
+          三条都与其它行同一套属性（focusable + clickable），方向键落点不缺。
+        -->
+        <TextView
+            android:id="@+id/qm_group_common"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_marginTop="10dp"
+            android:text="@string/quick_menu_common_group"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/qm_row_daynight"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_daynight"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_cloud"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_cloud"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!--
+          早期迭代：音量弹窗入口（清单 #6）。
+          放在「常用」组的第一位：调音量是行驶中最常伸手的动作，而它没有别的稳定入口
+          （底栏音量格的单击语义已被「媒体流静音开关」占着，长按又被重排拖拽占着）。
+          菜单本身可以用 MENU 键一键唤出、方向键全程可达，因此无触摸屏也走得通。
+        -->
+        <TextView
+            android:id="@+id/qm_row_volume"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_volume"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_guide"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/guide_replay_entry"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!-- 其它桌面功能的分组标题（把「常用设置」与「编辑类」明确分开） -->
+        <TextView
+            android:id="@+id/qm_group_desktop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="4dp"
+            android:layout_marginTop="16dp"
+            android:text="@string/quick_menu_desktop_group"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/qm_row_drawer"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_drawer"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_design"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_design"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_nav_reorder"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_nav_reorder"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+             紧跟「导航重排」之后：两者都动 Dock 槽位，但一个是当场拖、一个是设计器里改，
+             排在一起用户才看得出是同一条业务线的两个入口。 -->
+        <TextView
+            android:id="@+id/qm_row_dock_design"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_dock_design"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!-- 底栏应用槽位：打开应用选择弹层（P1-1） -->
+        <TextView
+            android:id="@+id/qm_row_dock_apps"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_dock_apps"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!--
+          槽位重排对话框（早期迭代 #49）：排在「底栏应用」下面——两者都在改底栏：
+          上面那条挑「每格放哪个应用」，这条改「每格是什么类型、排第几个」。
+          与「编辑底栏」的区别：那条进内联编辑（焦点在底栏上盲按），这条打开管理弹层
+          （四格列出来、选中哪格改哪格）。两条走同一份槽位事务，所以不各存一套。
+          文案自拟，与既有「底栏」叫法一致（不写英文 Dock）。
+        -->
+        <TextView
+            android:id="@+id/qm_row_dock_reorder"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_dock_reorder"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!-- 桌面快捷方式：复用同一个应用选择弹层，只换清单来源与上限（P1-2） -->
+        <TextView
+            android:id="@+id/qm_row_shortcuts"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_shortcuts"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_widgets"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_widget"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/qm_row_recent"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_recent_tasks"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+
+        <!--
+          导航快捷 2×2 网格：回家 / 去公司（上行）、停止导航 / 导航静音（下行）。
+          整组显隐由 QuickMenuView.setNaviEnabled 控制：能力门不过时 GONE，
+          焦点遍历跳过，不出现看不见的死按钮。每格 focusable，方向键左右切列、上下切行。
+        -->
+        <LinearLayout
+            android:id="@+id/qm_navi_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/qm_row_navi_home"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/qm_row_navi_company"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/qm_row_navi_stop"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/qm_row_navi_mute"
+                    android:layout_width="0dp"
+                    android:layout_height="56dp"
+                    android:layout_marginLeft="8dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_item_selector"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:singleLine="true"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+            </LinearLayout>
+        </com.lykeke.launcher.desktop.MaxHeightScrollView>
+
+        <!--
+          ③ 常驻底部：设置（工具箱入口）。
+
+          <b>为什么不跟内容一起滚</b>：清单 13 行约 890dp，屏高只有 384dp——跟着滚就要先翻过
+          9 行才按得到。而「设置」是出口不是条目：车主调完菜单就要走它，工具箱与系统设置
+          都挂在它下面。钉在底部后，任何滚动位置都一步可达。
+        -->
+        <TextView
+            android:id="@+id/qm_row_settings"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_item_selector"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingLeft="18dp"
+            android:singleLine="true"
+            android:text="@string/quick_menu_settings"
+            android:textColor="@color/fg"
+            android:textSize="16sp" />
+    </com.lykeke.launcher.desktop.MaxHeightLinearLayout>
+</FrameLayout>

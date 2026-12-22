@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  玻璃浮层的**主按钮**（执行的那一枚）· **夜间档**（早期迭代 P1-⑥ 新增）。
+
+  与日间档（bg_dialog_btn_primary_day.xml）结构完全相同，只换两支：
+    · 底：sg_accent_night（**纯白**墨色）；
+    · 焦点环 / 反向内侧底：sg_focus_ring_night（纯白）/ sg_focus_halo_night（黑 20%）。
+
+  **日夜两档同构**（§1.3 / §1.4）：墨色那一支是「日纯黑 / 夜纯白」，
+  所以主按钮在夜间档是**白底黑字**——正好与日间档黑底白字相反，
+  两档读起来都是「这块最重」。
+
+  焦点态在纯白底上是**黑环 + 暗带**（反向内侧底取黑 20%），
+  与日间档「白环 + 亮带」同一套「环外反色带」的画法（§6.1）。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_focus_halo_night" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                </shape>
+            </item>
+            <item
+                android:left="@dimen/sg_focus_halo_width"
+                android:top="@dimen/sg_focus_halo_width"
+                android:right="@dimen/sg_focus_halo_width"
+                android:bottom="@dimen/sg_focus_halo_width">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_accent_night" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                    <stroke
+                        android:width="@dimen/glass_focus_width"
+                        android:color="@color/sg_focus_ring_night" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_night" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_focus_ring_night" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_night" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+        </shape>
+    </item>
+
+</selector>

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  音乐搜索页（早期迭代）。
+  出现的理由：设置页上那块「音乐搜索」磁贴过去只是把输入框内联在磁贴里，
+  所谓「页面」根本不存在——用户点什么都没发生，于是问「为什么有个单独的音乐搜索，
+  没有任何关联的页面」。现在磁贴确认键打开<b>这一页</b>，表单就在页面里。
+  内容是 activity_main.xml 那段的搬移，控件 id 一个没改，宿主侧接线原样复用。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_search_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- 标题行：「返回」由 PageOverlay 在右上角补，本页不自带第二个退出 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="6dp"
+        android:text="@string/music_search_page_title"
+        android:textColor="@color/fg"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="12dp"
+        android:text="@string/music_search_page_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- 输入区：输入框 / 来源 / 搜索 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <EditText
+            android:id="@+id/etKeyword"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/input"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:singleLine="true"
+            android:textColor="@color/fg"
+            android:textColorHint="@color/muted_fg"
+            android:textSize="@dimen/text_card_body" />
+
+        <Spinner
+            android:id="@+id/spSource"
+            style="@style/Spinner.Input"
+            android:layout_width="112dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp" />
+
+        <Button
+            android:id="@+id/btnSearch"
+            style="@style/Button.Primary"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:text="@string/search" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp"
+        android:text="@string/idle"
+        android:textColor="@color/muted_fg"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 结果与歌词：整块吃掉剩余高度，滚动而不是把行挤没 -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/lyricSongs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <View
+                android:id="@+id/divider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/divider"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvLyricTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingBottom="8dp"
+                android:textColor="@color/accent"
+                android:textSize="@dimen/text_card_body"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/lyricLines"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

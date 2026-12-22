@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 900dp 档（设计基准）：底栏显示文字标签。 -->
+<resources>
+    <bool name="dock_show_labels">true</bool>
+</resources>

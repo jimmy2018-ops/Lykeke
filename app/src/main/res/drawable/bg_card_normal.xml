@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  日间卡常态（早期迭代 P1 之前的旧名，bg_card_selector 仍在用）：与 bg_card_light_normal 同一档，
+  玻璃三层结构只在 bg_card_light_normal 一处定义，本文件只做一次转发，不复制第二份色值与尺寸。
+  ★ 原先这里是 1.5dp 的 bg_card_stroke_light 硬描边，包在 view_feature_disabled 上就是一圈深框；
+  改成玻璃底后，能力缺失的页面也走同一套玻璃语言。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/bg_card_light_normal" />
+</layer-list>

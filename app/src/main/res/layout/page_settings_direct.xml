@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  系统设置直达页（早期迭代 #154）。
+
+  这一页把五个「常用但难找」的系统设置页做成一屏直达：默认桌面 / 无障碍 /
+  未知来源安装 / 通知使用权 / 存储。原来的入口只有一个「系统设置」按钮，
+  打开的是设置首页，车主还得在固件那棵层次不一的设置树里自己翻。
+
+  版式照 page_home_guide.xml / page_car_model_settings.xml 的范式
+  （标题行 + 可滚区 + 常驻状态行 + 按键提示），全部经 PageOverlay 弹层承载，
+  不新增 Activity、不新增组件、不新增权限。
+
+  每一项都是「名字 + 为什么 + 手动路径」三段一组，按钮在名字右边：
+  打不开时按钮置灰、下方手动路径照常可见——这是「不能点了没反应」的落地形态。
+
+  配色一律取既有令牌（fg / muted_fg），零新增色值；文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/settings_direct_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/settings_direct_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_settings_direct_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/settings_direct_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:id="@+id/settings_direct_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 按键提示：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_settings_direct_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/settings_direct_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/settings_direct_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

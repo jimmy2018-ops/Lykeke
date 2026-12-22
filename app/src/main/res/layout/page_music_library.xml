@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页（早期迭代新增，早期迭代重排信息结构，界面规范.md §8.11）。
+
+  **信息结构**（左侧侧栏 + 四分类页签 + 全部播放行，
+  **界面完全自绘**，布局 / 配色 / 图标 / 文案 / 字体全部本项目自有）：
+
+    ┌──────┬──────────────────────────────────────────────┐
+    │ ▎曲库 │  曲库                                        │  ← 内容区标题（24sp 粗）
+    │  收藏 │  [ 歌曲 ][ 专辑 ][ 歌手 ][ 文件夹 ]            │  ← 4 个分类页签（18sp）
+    │  歌单 │  ▶ 全部播放                          12 首    │  ← 全部播放行 + 计数
+    │  最近 │  ┌──────────────────────────────────────┐    │
+    │      │  │ 空态：圆角描边卡 + 粗标题 + 两行说明    │    │
+    └──────┴──────────────────────────────────────────────┘
+
+  **左侧导航**（ll_music_library_nav）：四项竖排（曲库 / 收藏 / 歌单 / 最近），
+  宽 music_nav_rail_width（96dp），当前项左边一条 3dp 墨色竖条。
+  四项由 MusicLibraryNavRail 在代码里造（图标要按档换色，XML 写不出这件事）。
+
+  **分类页签只有 4 个**，且**只在「曲库」项下出现**：
+  收藏 / 歌单 / 最近三项是另一块内容，不显示页签（派单 §1.2）。
+
+  **「全部播放」行**：左侧一枚播放三角 + 「全部播放」，右侧「N 首」；
+  整行可点 = 按当前列表顺序起播（接 MusicPageController）。
+
+  **空态**：圆角描边大卡（20dp 圆角 + 1dp 发丝边 + 近透明底）+ 粗标题 + 两行说明。
+
+  配色全部走 sg_* 双档令牌（页根底 / 主文字 / 次文字 / 弱文字 / 分隔线），
+  本布局不写死任何色值；行底由代码按档换 drawable。
+
+  原来这里写死 `@color/sg_page_bg_day`（纯白）——写死的实底会把玻璃整个盖住，
+  日间档因此读作「一块白板」而不是一块玻璃。玻璃由代码铺
+  （`music/MusicLibraryPalette#apply` → `ui/PageGlassSurface.apply`，
+  页根与布局根两层都铺）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal">
+
+    <!--
+      左侧竖向导航轨：四项（曲库 / 收藏 / 歌单 / 最近）竖排。
+      容器在 XML 里只留一个空位，四项由 MusicLibraryNavRail 在代码里造。
+    -->
+    <FrameLayout
+        android:id="@+id/fl_music_library_nav"
+        android:layout_width="@dimen/music_nav_rail_width"
+        android:layout_height="match_parent" />
+
+    <!-- 右侧内容区：标题 / 页签行 / 全部播放行 / 列表 / 空态 -->
+    <LinearLayout
+        android:id="@+id/ll_music_library_main"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_content_inset"
+        android:paddingRight="@dimen/music_content_inset"
+        android:paddingTop="14dp"
+        android:paddingBottom="14dp">
+
+        <!-- 内容区标题：与左侧当前项同名（曲库 / 收藏 / 歌单 / 最近），24sp 粗 -->
+        <TextView
+            android:id="@+id/tv_music_library_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingRight="76dp"
+            android:text="@string/music_library_title"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/music_page_title_text"
+            android:textStyle="bold" />
+
+        <!--
+          返回出口（早期迭代实拍补修：**不再自己画一颗**）。
+
+          桌面宿主的全局返回圆键（view_back_button，由 NavTouchHost 挂在窗口根上）
+          与本页自己画的「返回」文字按钮叠在一起——圆键正好压在两个字上。
+          全局圆键本来就是所有弹层页的统一出口，所以本页不再另画一颗，
+          直接复用：btn_music_library_back 这个 id 仍然保留，
+          但改成**不可见**的占位（代码里 bindButtons() 的点击与 applyPalette()
+          的上色都还按 id 找它，删掉 id 会崩）。
+        -->
+        <View
+            android:id="@+id/btn_music_library_back"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:visibility="invisible" />
+
+        <!--
+          顶部搜索入口的槽位（早期迭代，派单 §2.1）。
+
+          **为什么留一个空槽位而不是在 XML 里写死那枚入口**：入口要按档换底、
+          要接「开搜索页」的动作，那两件只有代码能做；XML 只留位置，
+          与 fl_music_library_nav / ll_music_library_playall 同一做法。
+
+          **为什么在标题下、页签上**：搜索是「在整块曲库里找」，
+          比「按什么分类看」更靠前一层；放在页签下会让用户以为「只搜当前这一类的歌」。
+          高度 48dp（车规可聚焦行 ≥48dp），与下面那行间距 8dp。
+        -->
+        <FrameLayout
+            android:id="@+id/fl_music_library_search"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <!--
+          「音乐服务器」入口的槽位（早期迭代 P4，界面规范.md §8.14.2）。
+
+          「音乐服务器肯定是在音乐界面的呀」。曲库页就是音乐界面的一部分，
+          而远端曲目就出现在曲库里：入口摆在这里，用户看见那些歌就能就地改配置。
+
+          **为什么是槽位而不是写死在 XML 里**：入口要按档换底、要接「开配置页」的动作，
+          那两件只有代码能做；XML 只留位置，与 fl_music_library_nav / ll_music_library_playall
+          同一做法。
+
+          高度 48dp（车规可聚焦行 ≥48dp），与下面那行间距 8dp。
+        -->
+        <FrameLayout
+            android:id="@+id/fl_music_library_sources"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
+
+        <!--
+          4 个分类页签（歌曲 / 专辑 / 歌手 / 文件夹）。
+          左右键在它们之间移动焦点（移动到哪一片就显示哪一类的内容）。
+          **只在「曲库」项下出现**（代码按当前导航项显隐）。
+
+          **右侧留 76dp**：宿主的全局返回圆键固定贴右上角（12dp 边距），
+          留少了最右一片的右上角会被那颗键的呼吸圈压出一个灰点。
+        -->
+        <LinearLayout
+            android:id="@+id/ll_music_library_tabs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/music_section_gap"
+            android:orientation="horizontal"
+            android:paddingRight="76dp" />
+
+        <!--
+          分类页签行与「全部播放」行之间的间距。
+
+          **为什么这一处是 16dp 而不是 `music_section_gap`（24dp）**：
+          内容区高度是硬的（1024×600 上分给内容区只剩约 200dp），
+          而那张空态卡（标题 24sp + 两行说明 + 重扫出口 + 上下 24dp 内边距）
+          就要约 190dp。页签行与全部播放行各留 24dp 的话，
+          分隔线以下只剩 120dp 出头——**重扫出口被顶到屏外去了**
+          （实测：卡画到一半，底下的按钮整个看不见）。
+          分类区内部收紧到 16dp，空态卡才完整画得出来。
+          页签行**与列表之间**仍是 `music_section_gap`（24dp）——
+          那一处是内容区够宽时的事（列表态下空态卡根本不显示）。
+        -->
+        <LinearLayout
+            android:id="@+id/ll_music_library_playall"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal" />
+
+        <!-- 1dp 分隔线：把分类区与内容区分开 -->
+        <View
+            android:id="@+id/v_music_library_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="@color/sg_divider_day" />
+
+        <!--
+          远端同步 / 播不了的状态行（早期迭代 P4）。
+
+          **常驻，不获焦、不可点**：它是纯说明（§8.14.3）。
+          不弹 Toast——Toast 在 600dp 车机上 2 秒就没了、不获焦、行驶中根本读不到。
+
+          高度自适应、最多两行；没有内容时整条隐藏（不占版面）。
+        -->
+        <TextView
+            android:id="@+id/tv_music_library_sources_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body"
+            android:visibility="gone" />
+
+        <!--
+          内容区：列表（正常态）与状态块（空 / 错误 / 加载）互斥显示。
+          两者放在同一个 FrameLayout 里，切换时只改显隐，版面不跳。
+        -->
+        <FrameLayout
+            android:id="@+id/fl_music_library_body"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="4dp">
+
+            <!-- 列表：组列表 / 组内曲目 / 队列共用这一块 -->
+            <ScrollView
+                android:id="@+id/sv_music_library_list"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ll_music_library_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <!--
+              空态 / 错误态 / 加载态共用的**圆角描边大卡**（早期迭代）。
+              卡里：一句粗标题 + 一句人话原因（+ 重扫出口）。
+              整张卡可获焦（空态时它是内容区里唯一能落焦的地方）。
+
+              **为什么外面套一层 ScrollView**：
+              内容区高度是硬的（1024×600 上分给内容区只剩约 200dp），
+              而这张卡（标题 24sp + 两行说明 + 重扫出口 + 上下 24dp 内边距）
+              约 230dp。直接放在 FrameLayout 里的话，**卡的下沿被裁掉**
+              （实测：重扫出口只露出一个边，文字看不见）。
+              套一层 ScrollView 之后，内容区再窄也**能滑到看全**，
+              焦点落在这张卡上时按 DOWN 还能继续往下走。
+            -->
+            <ScrollView
+                android:id="@+id/sv_music_library_state"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/ll_music_library_state_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_music_library_empty_card_day"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:orientation="vertical"
+                    android:padding="24dp"
+                    android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_music_library_state_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/sg_text_primary_day"
+                    android:textSize="@dimen/music_page_title_text"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_music_library_state_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/sg_text_muted_day"
+                    android:textSize="@dimen/text_card_body" />
+
+                <!--
+                  重扫出口：只在空态与错误态出现。
+                  文案里点了名的动作必须真能按到（早期迭代卡点 3 的同一条规矩）。
+
+                  MusicLibraryPageView 里挂了 setOnClickListener，是可点条目；带上这一位
+                  之后手指第一下只会把触摸态焦点抢过去、performClick 被跳过
+                  （framework：View.onTouchEvent 的 focusTaken 分支），
+                  点「重新扫描」没反应。进页落焦改走 requestFocusFromTouch()。
+                -->
+                <TextView
+                    android:id="@+id/btn_music_library_rescan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_music_library_row_day"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingLeft="16dp"
+                    android:paddingRight="16dp"
+                    android:text="@string/music_rescan"
+                    android:textColor="@color/sg_text_primary_day"
+                    android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+            </ScrollView>
+        </FrameLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

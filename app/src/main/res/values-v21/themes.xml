@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  API 21+ 主题增量：只放 21 才有的属性，靠目录版本后缀叠加到 values/themes.xml 的主题上。
+  android:statusBarColor 是 API 21 新增，写在 values/ 里在 API 19 车机上会解析失败，
+  故拆到本目录。低版本车机没有状态栏配色能力，走 values/themes.xml 的基线定义即可。
+-->
+<resources>
+    <style name="Theme.Lykeke" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:statusBarColor">@color/bg</item>
+    </style>
+</resources>

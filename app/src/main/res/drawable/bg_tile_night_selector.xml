@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  1×1 小磁贴的夜间档底：焦点 / 按下时走 2dp 描边档，其余走既有夜间常态底。
+  与 bg_tile_light_selector 同一套结构，只是常态底换成夜间档。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_tile_night_focused" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_tile_night_focused" />
+    <item android:drawable="@drawable/bg_card_night_normal" />
+</selector>

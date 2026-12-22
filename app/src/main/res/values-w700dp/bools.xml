@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 700dp 档：宽度够放两行（图标 + 标签），底栏恢复文字。 -->
+<resources>
+    <bool name="dock_show_labels">true</bool>
+</resources>

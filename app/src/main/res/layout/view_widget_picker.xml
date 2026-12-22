@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面小部件选择弹层（早期迭代 F2）：整页走 ui/PageOverlay 承载，不新增 Activity。
+  版式照既有 view_dock_app_picker.xml：标题行 + 提示行 + 列表 + 状态行。
+  列表每行 focusable：方向键上下遍历、确认键选定、返回键关闭，无触摸屏也能走完。
+
+    ① 布局根**不再写** android:background —— 原来写死的 @color/bg / @color/bg_night
+       （100% 不透明）把玻璃整个盖住，早期迭代把它记为「实底（漏）」；
+    ② 玻璃底由代码铺（desktop/WidgetPickerView → ui/PageGlassBinder）；
+    ③ **页边距挪到内容层**（ll_widget_picker_content）：View.setBackground(drawable) 会把该视图自己的
+       padding 重置成 drawable 的 padding（玻璃底各层 padding 为 0），
+       写在布局根上的 padding 在铺玻璃那一刻就没了，内容会重新贴到屏边
+       （早期迭代踩过两次）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_picker_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+    <!--
+      内容层（早期迭代补玻璃）：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_widget_picker_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_page_inset_h"
+        android:paddingRight="@dimen/music_page_inset_h"
+        android:paddingTop="@dimen/music_page_inset_v"
+        android:paddingBottom="@dimen/music_page_inset_v">
+
+
+        <!-- 标题行 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/tv_widget_picker_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/widget_picker_title"
+                android:textColor="@color/fg"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btn_widget_picker_close"
+                style="@style/Button.Small"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:text="@string/task_back" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_widget_picker_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="6dp"
+            android:text="@string/widget_picker_hint"
+            android:textColor="@color/muted_fg"
+            android:textSize="12sp" />
+
+        <!-- 小部件清单：行视图自身 focusable，点击挂在行上（同 DockAppPickerView 口径） -->
+        <ListView
+            android:id="@+id/lv_widget_picker"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:divider="@color/divider"
+            android:dividerHeight="1dp"
+            android:scrollbarStyle="outsideOverlay" />
+
+        <!-- 空状态：车机上一个第三方小部件都没有时显示，与 ListView 互斥 -->
+        <TextView
+            android:id="@+id/tv_widget_picker_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/widget_picker_empty"
+            android:textColor="@color/muted_fg"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_widget_picker_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/muted_fg"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面空位提示（「桌面还没有快捷方式 / 按这里添加」）夜间档底板。
+
+  与 bg_shortcut_hint_day 同结构，只换底与焦点边：夜间档字色是 fg_night(#E2E8F0)，
+  必须压深底。底取 card_bg_night_alpha（90% 深），最坏情况（纯白壁纸）合成 #303641，
+  浅字仍有 9.85:1；纯黑壁纸下 13.71:1。
+
+  为什么夜间也要这块底而不是「夜间字亮、压壁纸就够」：夜间档壁纸可能是用户自选的
+  白天照片，浅字压亮图同样读不出来。底固定下来，两档都不再取决于壁纸亮度。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_bg_night_alpha" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/card_stroke_focused_night" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_bg_night_alpha" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/card_stroke_focused_night" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/card_bg_night_alpha" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge" />
+        </shape>
+    </item>
+
+</selector>

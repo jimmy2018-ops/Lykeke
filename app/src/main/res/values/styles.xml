@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 车机是触摸屏，按钮统一放大到 48dp 高的可点区域 -->
+    <style name="Button.Small" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/input</item>
+        <item name="android:textColor">@color/fg</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+    </style>
+
+    <style name="Button.Primary" parent="Widget.AppCompat.Button">
+        <item name="android:background">@drawable/btn_primary</item>
+        <item name="android:textColor">#FF06210F</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingLeft">18dp</item>
+        <item name="android:paddingRight">18dp</item>
+    </style>
+
+    <style name="SongRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/song_row</item>
+        <item name="android:paddingLeft">14dp</item>
+        <item name="android:paddingRight">14dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:layout_marginTop">6dp</item>
+    </style>
+
+    <!--
+        下拉框（Spinner）统一外观：早期迭代 G2。
+
+        为什么必须是一个 style 而不是四处各写一遍：全工程只有 4 个 Spinner，此前
+        一个都没设 android:textColor，于是显示格走主题默认色（Theme.Lykeke 的
+        textColorPrimary = @color/fg 近白）。压在 @drawable/input 的深底上刚好能读，
+        但日间档 ToolboxWiring 会把底换成 input_day（#F1F3F7 浅灰），近白字压浅底
+        实测对比度只有 1.11:1 —— 「全部」两个字等于消失。四处各补一遍必然漏，
+        抽成 style 后口径只有一份。
+
+        取 @color/fg 的理由：本 style 的底是 @drawable/input（#27273B 深底），
+        fg 压在上面对比度 11.19:1，夜间档与首帧都直接可读。日间档由
+        ToolboxWiring.applyInputChrome / PageTextPalette 在运行期把底换成 input_day
+        并把字换成 contentTextColorRes（日间 = text_primary_light 深字），
+        XML 只管首帧与夜间档；两处换色都取既有令牌，不新增颜色。
+
+        只写这几项、不加 android:spinnerMode / popupTheme 的理由：
+        - popupTheme 只对 AppCompatSpinner 生效，本工程用的是框架 Spinner，写了是死配置；
+        - 弹出项本身已经是可读的：popupBackground 是 @color/card（#161B26 深底），
+          弹出项文字取主题 textColorPrimary（@color/fg 近白），深底浅字不依赖档位。
+        两档实测见交付文档的对比度表。
+    -->
+    <style name="Spinner.Input" parent="Widget.AppCompat.Spinner">
+        <item name="android:background">@drawable/input</item>
+        <item name="android:textColor">@color/fg</item>
+        <item name="android:popupBackground">@color/card</item>
+    </style>
+</resources>

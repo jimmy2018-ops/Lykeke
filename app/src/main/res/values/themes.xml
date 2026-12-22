@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- OLED 深色主题：车机夜间环境下的低亮度底色，避免纯白刺眼 -->
+    <style name="Theme.Lykeke" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:textColorPrimary">@color/fg</item>
+        <!-- 状态栏配色是 API 21 属性，见 values-v21/themes.xml；本文件只留 API 19 可用的项 -->
+    </style>
+
+    <!--
+      早期迭代：给 `AlertDialog` 用的**黑白**对话框主题。
+
+      **为什么必须有这一条**：`new AlertDialog.Builder(activity)` 不指定主题时
+      用的是系统默认深色对话框——标题与按钮都是系统强调蓝 `#33B5E5`，
+      而用户口径是「主题色要么黑要么白，白天白、黑夜黑」。
+      实测「分享歌词」标题和「复制」按钮都是蓝色（第三种彩色），违反口径。
+
+      继承 `Theme.AppCompat.Dialog.Alert` 再逐项压成黑白：
+      标题 / 正文 / 按钮全走 `@color/fg`，窗口底走 `@color/bg`。
+      日间档由 `daynight/ThemeApplier` 在运行时把 `fg` / `bg` 换成黑字白底。
+    -->
+    <style name="Theme.Lykeke.Dialog" parent="Theme.AppCompat.Dialog.Alert">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorBackground">@color/bg</item>
+        <item name="android:textColorPrimary">@color/fg</item>
+        <item name="android:textColorSecondary">@color/muted_fg</item>
+        <item name="colorAccent">@color/fg</item>
+        <item name="colorPrimary">@color/fg</item>
+    </style>
+</resources>

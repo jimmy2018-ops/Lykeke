@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  功能不可用时的占位视图（P10）。
+  低版本车机上把不可用功能的区域替换成这一块：界面保留（用户知道有这个功能），
+  控件置灰并给出「为什么用不了」的人话说明，底部「了解详情」交给外部决定跳哪。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_card_selector"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <!-- 居中的图标位：圆形描边 + 中心圆点，暗示「这里有个功能但当前不可用」 -->
+    <ImageView
+        android:id="@+id/ivFeatureIcon"
+        android:layout_width="72dp"
+        android:layout_height="72dp"
+        android:contentDescription="@null"
+        android:src="@mipmap/ic_launcher" />
+
+    <!-- 一句说明文字：由外部填 CapabilityGate.reasonOf(feature) -->
+    <TextView
+        android:id="@+id/tvFeatureReason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="18dp"
+        android:gravity="center"
+        android:text="本车机系统版本较低，该功能不可用"
+        android:textColor="@color/muted_fg"
+        android:textSize="16sp" />
+
+    <!-- 了解详情：外部决定下一步做什么（引导页 / 文档 / 无操作） -->
+    <Button
+        android:id="@+id/btnFeatureDetail"
+        style="@style/Button.Small"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginTop="18dp"
+        android:text="了解详情" />
+</LinearLayout>

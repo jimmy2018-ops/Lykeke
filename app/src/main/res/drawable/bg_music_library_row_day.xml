@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · 分类片 / 行底 · 选择器 · **日间档**（早期迭代）。
+
+  常态 → bg_music_library_chip_day（近透明三层）
+  聚焦 / 按下 → bg_music_library_focus_day（近透明三层 + 2dp 焦点框 + 环外反向亮带）
+
+  **为什么做成 selector 而不是运行时 setState**：焦点态由平台在
+  drawableStateChanged() 里自己把 state_focused 推给背景，本类若再手动
+  setState 反而会和平台抢同一份状态（与既有 bg_sg_card_a 同一口径）。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_music_library_focus_day" />
+    <item android:drawable="@drawable/bg_music_library_chip_day" />
+</selector>

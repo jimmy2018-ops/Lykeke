@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  巡航红绿灯：灯态大圆 + 读秒数字（早期迭代）。
+
+  用 <merge> 而不是再包一层容器：真正管显隐的是宿主里的
+  com.lykeke.launcher.navi.TrafficLightView（它自己 setVisibility(GONE)），
+  外层再包一个根节点就会变成「外框 VISIBLE、内容还 GONE」的两份显隐真相。
+
+  读秒数字压在圆心正中，字色用纯黑：三种灯色实心面上黑字都高于白字
+  （红 6.88:1 / 绿 9.82:1 / 黄 11.48:1），所以它不跟日夜档翻色——
+  圆本身是有色面，跟档翻只会把对比度翻没。
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.lykeke.launcher.navi.TrafficLightRing
+        android:id="@+id/traffic_light_ring"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <TextView
+        android:id="@+id/traffic_light_seconds"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:includeFontPadding="false"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textSize="@dimen/traffic_light_seconds_text"
+        android:textStyle="bold" />
+
+</merge>

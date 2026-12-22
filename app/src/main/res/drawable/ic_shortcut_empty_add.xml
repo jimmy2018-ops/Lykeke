@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面空态快捷方式的占位图标（早期迭代 P1-②）。
+
+  **只有文字、没有图标位**——一段提示横在壁纸上，用户读不出「这里可以放东西」。
+  空态格应当是**图标 + 名称**两行；我方这一格是**图标 + 两行字**。
+
+  **形状**：一个圆角方框（虚位感 = 「这里能放一个东西」）+ 中间一个加号。
+  与浮层空态用的「加号圈」（floatball/OverlayWindowChrome#EmptyMark）**同一个母题**，
+  但这里是桌面快捷格（24dp 线性图标档），所以画成方框而不是圆圈——
+  圆圈是浮层空态的记号，方框是「一个快捷位」的记号，两处不撞。
+
+  **规格依据**：界面规范.md §5「桌面快捷入口 24dp 线性，线宽 = 边长 × 0.10，
+  端点/拐角 ROUND」+ §8.1「快捷行图标 24dp 线性，间距 16dp」。
+  24dp × 0.10 = **2.4dp** 线宽；端点与拐角都取 ROUND。
+
+  **配色**：图标本身**不带色**（fillColor 走 @android:color/white 占位），
+  真正的颜色由 DesktopShortcutRow 在运行期按日夜档用 setColorFilter 刷成
+  ROLE_TEXT_SECONDARY —— 与同一行文字同一条色链，不在资源里写死任何色值。
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+
+    <!-- 方框：24dp 见方、2.4dp 线宽、圆角 3dp（拐角 ROUND） -->
+    <path
+        android:pathData="M5.2,2.4h13.6a2.8,2.8 0 0,1 2.8,2.8v13.6a2.8,2.8 0 0,1 -2.8,2.8h-13.6a2.8,2.8 0 0,1 -2.8,-2.8v-13.6a2.8,2.8 0 0,1 2.8,-2.8z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round"
+        android:strokeLineCap="round" />
+
+    <!-- 中间那个加号：横竖各一段，端点 ROUND -->
+    <path
+        android:pathData="M12,7.6v8.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M7.6,12h8.8"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+</vector>

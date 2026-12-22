@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  可聚焦行的**焦点底 · 夜间档**（早期迭代按 §6.2 新增）。
+
+  与日间档（`bg_item_focused.xml`）结构完全相同，只把两支令牌换成夜间那一支：
+  反向内侧底 `sg_focus_halo_night`（黑 20%）/ 焦点环 `sg_focus_ring_night`（纯白）。
+
+  **为什么单开一份**：日 / 夜两档的焦点色是**不同的两支**（日纯黑 / 夜纯白），
+  一份 drawable 写不出这个分档（`values-night/` 在本工程永远不会被激活，
+  理由见 `daynight/DayNightApplier` 的类注释）。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_focus_halo_night" />
+    <corners android:radius="6dp" />
+    <stroke android:width="2dp" android:color="@color/sg_focus_ring_night" />
+</shape>

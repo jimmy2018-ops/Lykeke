@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  高级：自定义颜色（早期迭代 #118 / #119）。
+
+  这一页把「HSV 取色器」与「取色弹层」做成一处，但**默认关闭**：
+  早期迭代否掉它们的理由是「无级取色必然出现用户能选到读不清的组合」，
+  本轮的回应是把这个顾虑做成代码护栏（domain/ColorPickerGuard）——
+  取完色当场按 WCAG 算对比度，低于 3:1 拦住并给「改回去」。
+
+  三点必须留在版面上，缺一条这条护栏就不完整：
+  ① 取色区（色相条 + 明度条）：两项都是方向键可调的按钮，不是只能摸的 Canvas；
+  ② 对比度读数行：写清现在的比值与两条门槛；
+  ③ 「改回去」按钮：与「用这支颜色」并排，且始终可点。
+
+  配色一律取既有令牌；零新增色值。文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/advanced_color_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/advanced_color_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_advanced_color_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingBottom="8dp"
+        android:text="@string/advanced_color_intro"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 总开关：默认关 -->
+            <LinearLayout
+                android:id="@+id/advanced_color_section_switch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/btn_advanced_color_switch"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/advanced_color_switch_off" />
+
+                <TextView
+                    android:id="@+id/tv_advanced_color_state"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- 取色区：一条自绘色相条 + 一条自绘明度条，两者都能方向键调 -->
+            <LinearLayout
+                android:id="@+id/advanced_color_section_picker"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/advanced_color_hue"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <com.lykeke.launcher.ui.HsvPickerView
+                    android:id="@+id/hsv_hue_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/advanced_color_sv"
+                    android:textColor="@color/fg"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <com.lykeke.launcher.ui.HsvPickerView
+                    android:id="@+id/hsv_sv_bar"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="6dp" />
+
+                <!-- 预览：一段真字压在一个真底上，用户看的就是它将要压的那个底 -->
+                <TextView
+                    android:id="@+id/tv_advanced_color_preview"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:padding="12dp"
+                    android:text="@string/advanced_color_preview"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tv_advanced_color_ratio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:textColor="@color/fg"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tv_advanced_color_warning"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/warn"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_advanced_color_save"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:text="@string/advanced_color_save" />
+
+                    <Button
+                        android:id="@+id/btn_advanced_color_restore"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:text="@string/advanced_color_restore" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 按键提示：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_advanced_color_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/advanced_color_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider 共享路径（P12 应用自更新）。
+  只开放应用缓存目录下的 update/ 子目录：安装包就落在那里
+  （ApkDownloader.DIR_NAME），交给系统安装器时通过 content:// URI 读取。
+  其余目录一律不共享，避免把内部文件暴露给其他应用。
+  低版本（API 19~23）不经过这里，直接用 file:// URI。
+-->
+<paths>
+    <cache-path
+        name="update"
+        path="update/" />
+</paths>

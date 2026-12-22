@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  本地曲库页 · 左侧导航「当前项竖条」 · **日间档**（早期迭代）。
+
+  一条 3dp 宽的主墨色竖条（sg_accent_day = 纯黑），贴在当前项的左边。
+
+  所以这条竖条走 sg_accent_day / sg_accent_night 两支，
+  与焦点框、选中态同一套墨色语言，**零新增色值**。
+
+  竖条画在导航项**左侧**：它要贴着导航轨的左边，
+  这样「当前项」的指示在视觉上是靠左的一列。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/sg_accent_day" />
+</shape>

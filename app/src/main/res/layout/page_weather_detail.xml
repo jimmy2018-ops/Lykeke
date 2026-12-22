@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  天气详情页版面。照 page_about 的既有无触摸屏范式：
+  竖向滚动的可聚焦行 + 底部「返回」按钮，全程方向键可走完。
+  所有尺寸走 dimens.xml 既有档位（page_inset / card_padding / card_spacing /
+  page_row_height / page_row_gap），本文件不新增任何 dp 值。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/weather_page_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingLeft="@dimen/page_inset"
+    android:paddingTop="@dimen/page_inset_vertical"
+    android:paddingRight="@dimen/page_inset"
+    android:paddingBottom="@dimen/page_inset_vertical">
+
+    <!-- 标题行：城市名 -->
+    <TextView
+        android:id="@+id/tv_weather_page_city"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/weather_detail_title"
+        android:textColor="@color/fg"
+        android:textSize="@dimen/text_card_title"
+        android:textStyle="bold" />
+
+    <!-- 当前详情：温度 / 天空 / 空气质量 / 位置 -->
+    <TextView
+        android:id="@+id/tv_weather_page_current"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_spacing"
+        android:lineSpacingExtra="@dimen/page_row_gap"
+        android:textColor="@color/fg_secondary"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 「未来 7 天」小标题 -->
+    <TextView
+        android:id="@+id/tv_weather_page_forecast_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/card_spacing"
+        android:text="@string/weather_detail_forecast_title"
+        android:textColor="@color/accent"
+        android:textSize="@dimen/text_card_body"
+        android:textStyle="bold" />
+
+    <!-- 可滚动的预报行容器：每行一个可聚焦按钮，方向键逐行移动 -->
+    <ScrollView
+        android:id="@+id/weather_page_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="@dimen/page_row_gap"
+        android:layout_weight="1"
+        android:focusable="false">
+
+        <LinearLayout
+            android:id="@+id/ll_weather_forecast"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <!-- 底部「返回」按钮：可聚焦，点/确认键回调宿主关页；样式与其它全屏页的返回按钮同一档 -->
+    <Button
+        android:id="@+id/btn_weather_page_back"
+        style="@style/Button.Small"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/page_row_height"
+        android:layout_marginTop="@dimen/page_row_gap"
+        android:text="@string/page_back"
+        android:textSize="@dimen/text_card_body" />
+
+</LinearLayout>

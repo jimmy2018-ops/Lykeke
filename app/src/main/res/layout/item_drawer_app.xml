@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  抽屉里的单个应用格子：图标（50dp）+ 名称（16sp），整体可获焦。
+  图标位不设 android:src / android:background：浅色圆角底衬与板上的图标都由
+  AppIconPlate 一处自绘（与 Dock 槽位共用同一份实现，见 docs/新版式设计方向.md §9.4 第 4 条），
+  否则深色图标贴深色抽屉面板上等于看不见。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:paddingLeft="6dp"
+    android:paddingTop="10dp"
+    android:paddingRight="6dp"
+    android:paddingBottom="10dp"
+    android:background="@drawable/bg_item_selector"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ImageView
+        android:id="@+id/iv_app_icon"
+        android:layout_width="@dimen/app_icon_size"
+        android:layout_height="@dimen/app_icon_size"
+        android:contentDescription="@null"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/tv_app_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="应用名"
+        android:textColor="@color/fg"
+        android:textSize="@dimen/text_card_body"
+        android:singleLine="true"
+        android:gravity="center" />
+
+</LinearLayout>

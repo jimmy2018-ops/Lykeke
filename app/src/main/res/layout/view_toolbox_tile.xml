@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  单块工具箱磁贴（docs/新版式设计方向.md §5.2）：图标 + 名字（18sp）+ 一句话状态（16sp）。
+  圆角半透明底与 2dp 焦点描边由 ui/ToolboxTileView 自绘（背景不能用 drawable，
+  否则焦点描边会被背景圆角裁掉），本布局只排内容。
+  磁贴名字与状态文案一律由 domain/ToolboxTiles 在运行期灌进来，这里不写死任何磁贴名。
+
+  两个 TextView 的文字色故意<b>不在这里写</b>：日夜两档由 ToolboxTileView.setDayNightMode
+  在运行期按 ui/ToolboxTileColors 一处映射刷上去。布局里写死一个档位的颜色，日间档
+  深色字压在浅色磁贴底上就会糊成一片——那等于在布局里又藏了第二份配色真相。
+
+  早期迭代实拍（内部实拍留档）量到五列下
+  四张磁贴的内容越界：天气卡的「天气加载中…」竖成三行冲出下沿、
+  车辆信号卡的描述压住按钮、封面服务卡的「未启动」与按钮叠在一起。
+  本布局因此把三段内容钉成固定节拍：
+
+    ① 图标 —— 尺寸固定（{@code toolbox_tile_icon_size}），不参与伸缩；
+    ② 标题 —— **恒 1 行**，超长用 {@code ellipsize="end"} 截断；
+    ③ 描述 —— **恒 ≤2 行**，超长用 {@code ellipsize="end"} 截断；
+    ④ 内容区 —— 排在描述**之后**，宽 {@code match_parent}，
+       里面的按钮也一律 {@code match_parent}，**不许压住描述**。
+
+  垂直方向顺序固定（图标 → 标题 → 描述 → 内容区），因此内容再长
+  也只会把磁贴撑高并被父容器裁掉，不会挤到别的元素上。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <ImageView
+        android:id="@+id/iv_toolbox_tile_icon"
+        android:layout_width="@dimen/toolbox_tile_icon_size"
+        android:layout_height="@dimen/toolbox_tile_icon_size"
+        android:importantForAccessibility="no"
+        android:scaleType="fitCenter" />
+
+    <TextView
+        android:id="@+id/tv_toolbox_tile_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/toolbox_tile_icon_gap"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textSize="@dimen/text_card_title"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tv_toolbox_tile_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/toolbox_tile_content_gap"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:textSize="@dimen/text_card_body" />
+
+    <!--
+      既有控件挂进来后的落点。带输入控件的磁贴（天气 / 音乐 / HUD）把整块内容搬进来，
+      纯入口磁贴用一个按钮搬进来。没有内容时本块收起，不占版面。
+
+      里面的按钮由 activity_main.xml 各自改成 match_parent（不再是 wrap_content），
+      所以按钮再宽也不会把描述压住——早期迭代实拍里
+      「车辆信号探测」按钮与两行描述重叠就是这么来的。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_toolbox_tile_content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/toolbox_tile_content_gap"
+        android:orientation="vertical"
+        android:visibility="gone" />
+</LinearLayout>

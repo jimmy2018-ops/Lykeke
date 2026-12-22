@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「测试连接」结果状态行 · **失败点**（早期迭代，界面规范.md §8.14.8）。
+
+  4dp 小圆点，色值走 sg_status_danger（状态四色里的「危险」那一支，两档同值、
+  不分档——它是**功能色**）。
+
+  直径由代码按 4dp 设 LayoutParams；圆角取半径的一半 = 正圆。
+
+  配色零新增：只用既有的 @color/sg_status_danger。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/sg_status_danger" />
+</shape>

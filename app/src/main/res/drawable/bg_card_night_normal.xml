@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  夜间玻璃卡常态（早期迭代 P1，派单 §3.1）：与日间档同一套三层结构，只换底部填充色。
+  ① 底：glass_fill_night #D9141A24（85% 深蓝半透明）；
+  ② 顶高光：顶部极淡白渐变（glass_sheen），深底上的受光面比日间更弱，靠 6% 这点白提亮；
+  ③ 边：1dp 内发光（glass_edge 白 10%）。
+  ★ 本次改动删掉了原先的 1.5dp 青色硬描边（card_border_glow_night #3338BDF8）——
+  用户实拍点名的「一圈青硬框」就是它。青色现在只剩夜间焦点态一处（bg_card_night_focused）。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_night" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:centerColor="@android:color/transparent"
+                android:endColor="@android:color/transparent"
+                android:startColor="@color/glass_sheen" />
+            <corners android:radius="@dimen/card_radius" />
+        </shape>
+    </item>
+
+</layer-list>

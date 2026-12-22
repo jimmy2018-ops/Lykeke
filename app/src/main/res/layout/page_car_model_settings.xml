@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  车型设置页（早期迭代，对应差距表 #164「车型设置 → 无对应类」）。
+
+  这一页给的是工程既有四车机分档（CS11 / E03 / 820A / E01，见 domain/PlatformType 与
+  domain/CapabilityGate）一个「用户可选的入口」：选完以后能力门的平台能力判定按该档收窄，
+  能力卡片该置灰的就置灰。
+
+  版式照 page_camera360_settings.xml / page_cloud_settings.xml 的范式
+  （标题行 + 可滚区 + 常驻状态行 + 保存行 + 按键提示），全部经 PageOverlay 弹层承载，
+  不新增 Activity、不新增组件、不新增权限。
+
+  无触摸屏车机上方向键逐项聚焦、确认键执行即可走完：五个档位是五个可聚焦按钮，
+  不用 RadioGroup（它内部的 RadioButton 会把一行焦点拆成两站，方向键要多按一次才过得去），
+  不用 Spinner（档位要一眼看全并各自带一句说明）。
+
+  配色一律取既有令牌（fg / muted_fg），零新增色值；文案全部在 strings.xml，本文件不内联中文。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/car_model_settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/car_model_settings_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_car_model_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 档位选择：五个可聚焦按钮，选中态由页面代码刷底色 -->
+            <LinearLayout
+                android:id="@+id/car_model_settings_section_choose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/car_model_settings_choose_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_car_model_auto"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/car_model_settings_auto" />
+
+                <Button
+                    android:id="@+id/btn_car_model_cs11"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/car_model_settings_cs11" />
+
+                <Button
+                    android:id="@+id/btn_car_model_e03"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/car_model_settings_e03" />
+
+                <Button
+                    android:id="@+id/btn_car_model_820a"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/car_model_settings_820a" />
+
+                <Button
+                    android:id="@+id/btn_car_model_e01"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/car_model_settings_e01" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/car_model_settings_choose_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+
+                <!--
+                  早期迭代 #163：切换后要说清影响。
+                  这一行只列「这次改档真的会变」的能力（逐项 diff 的结果），
+                  没变化的不出现——否则用户看到的是一堆「没变化」的噪音，
+                  真正会丢的那一项反而被淹掉。内容由页面代码运行期填，布局只留落点。
+                -->
+                <TextView
+                    android:id="@+id/tv_car_model_settings_impact"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:textColor="@color/accent"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- 检测结果：本机探针实际探到了什么，用来对照档位选得对不对 -->
+            <LinearLayout
+                android:id="@+id/car_model_settings_section_detect"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/car_model_settings_detect_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_car_model_settings_detect"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/car_model_settings_detect_unknown"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 保存 / 恢复：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_car_model_settings_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/car_model_settings_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_car_model_settings_reset"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/car_model_settings_reset" />
+
+        <Button
+            android:id="@+id/btn_car_model_settings_save"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:text="@string/car_model_settings_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/car_model_settings_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

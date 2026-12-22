@@ -1,0 +1,35 @@
+// buildSrc：宿主机侧构建辅助代码，只编译进 Gradle 的构建类路径，不进 APK。
+// 这里放日志采集门禁（LogCollector / CrashDetector / LogGate）与它的 Gradle 任务壳。
+plugins {
+    id 'java'
+}
+
+java {
+    // 与工程主体同一口径：源码用 Java 8 语法
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+repositories {
+    // buildSrc 是独立构建，不继承根工程的仓库声明，必须自己写。
+    mavenCentral()
+    google()
+}
+
+dependencies {
+    // 任务壳要继承 org.gradle.api.DefaultTask：构建脚本里跑在 Gradle 自己的 JVM 上，
+    // 所以只在编译期借用 Gradle API，不打进任何产物。
+    compileOnly gradleApi()
+    testImplementation 'junit:junit:4.13.2'
+}
+
+test {
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+}

@@ -1,0 +1,436 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「添加来源」页（早期迭代 P4，界面规范.md §8.14）。
+
+  **页面本体走 PageGlassSurface.build()**（§12A 二级窗口那一档），
+  页内**不叠第二块玻璃**——段与段之间用 1dp sg_divider_* 分隔，
+  行与行用近透明三层 + 1dp 发丝边（复用曲库页那一族 drawable）。
+
+  **输入方式（§8.14.6，硬规矩）**：地址 / 端口 / 用户名 / 密码四栏全是
+  **EditText**，点了弹**系统输入法**（inputType 逐字段设）。
+  密码用 textPassword（掩码），**不提供「显示密码」开关**（车机是公共空间）。
+  没有按钮，只有方控，输入东西调用输入法触摸啊」。
+
+  版面：
+    标题行（音乐服务器）
+    ── 已添加（N 台） ──   [列表 / 空态描边卡]
+    ── 添加一台 ──        [类型三选一 / 名称 / 地址 / 端口 / 用户名 / 密码]
+    状态行（一句人话）
+    [保存] [刷新]
+
+  配色一律 sg_* 双档令牌，本布局不写死任何色值。
+-->
+<!--
+  **页边距写在「内容层」（ll_music_sources_content）上，不写在布局根上。**
+
+  为什么不写在布局根上（早期迭代补修实测）：页面本体与布局根**都**要铺玻璃底
+  （`PageGlassSurface.apply` —— 布局根在 XML 里自带底色，只铺一层会被盖住）。
+  而 `View.setBackground(drawable)` 会**把该视图自己的 padding 重置成 drawable 的 padding**
+  （本项目的玻璃底 padding 为 0）——于是写在布局根上的 padding **铺玻璃那一刻就被抹掉了**。
+  布局根又是 `match_parent`、正好占满整个内容区，玻璃底铺上去后内容区被整块涂满，
+  画面上看到的仍是「内容顶到屏幕边缘」，左右两字被玻璃的圆角 + 发丝边切掉一截
+  （实测：「客厅」的「客」字贴边、「改」「删」被切）。
+
+  **曲库页是对照组**：`page_music_library.xml` 的内边距写在**内容区那一层**
+  （`ll_music_library_main`）——那一层**从不**被 `setBackground`，所以它的 padding 活下来。
+
+  **本页按同一口径**：布局根只当玻璃载体（不缩进），
+  真正带 padding 的是它里面的**内容层**（`ll_music_sources_content`）。
+  于是画面上左右各留 24dp、上下各留 16dp，内容永远离玻璃边一段距离。
+
+  **数值**：左右 24dp（`music_sources_inset_h`）、上下 16dp（`music_sources_inset_v`）。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/music_sources_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!--
+      内容层：**页边距在这一层**（左右 24dp / 上下 16dp）。
+      这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/music_sources_inset_h"
+        android:paddingRight="@dimen/music_sources_inset_h"
+        android:paddingTop="@dimen/music_sources_inset_v"
+        android:paddingBottom="@dimen/music_sources_inset_v">
+
+    <!-- 标题行 -->
+    <TextView
+        android:id="@+id/tv_music_sources_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/music_sources_title"
+        android:textColor="@color/sg_text_primary_day"
+        android:textSize="@dimen/text_card_title"
+        android:textStyle="bold" />
+
+    <!-- 已添加区标题 -->
+    <TextView
+        android:id="@+id/tv_music_sources_added_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/music_sources_added_title"
+        android:textColor="@color/sg_text_secondary_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!--
+      已添加列表（可滚）。行由代码造（每行有「改」「删」两枚动作片），
+      空态时换成下面那张描边卡。
+
+      **高度给 0dp + weight**：车机屏只有 600dp 高（实测那张），
+      列表若按 wrap_content 铺满，会把下面的表单挤到屏外——
+      而表单（尤其密码框与「保存」）才是这一页的主路径。
+      weight=1 让列表吃掉剩余空间，表单永远看得见。
+    -->
+    <ScrollView
+        android:id="@+id/sv_music_sources_added"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="120dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/ll_music_sources_added"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+    </ScrollView>
+
+    <!--
+      空态描边卡（还没加过任何服务器时显示；与曲库页的空态卡同一张脸）。
+      卡可获焦——空态时它是这一块里唯一能落焦的地方。
+
+      **它排在列表前面**（XML 顺序即显示顺序）：空态时列表是空的，
+      卡自然落在「已添加（N 台）」标题下面。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_empty_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_library_empty_card_day"
+        android:clickable="true"
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tv_music_sources_empty_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/music_sources_empty_title"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_music_sources_empty_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/music_sources_empty_hint"
+            android:textColor="@color/sg_text_muted_day"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+
+    <!-- 分隔线：已添加区与添加表单之间 -->
+    <View
+        android:id="@+id/v_music_sources_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="16dp"
+        android:background="@color/sg_divider_day" />
+
+    <!-- 添加区标题 -->
+    <TextView
+        android:id="@+id/tv_music_sources_form_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/music_sources_form_title"
+        android:textColor="@color/sg_text_secondary_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!--
+      表单区（类型 / 名称 / 地址 / 端口 / 用户名 / 密码）。
+
+      **为什么这一段要能滚**：目标车机屏只有 600dp 高（实测那张 1024×600），
+      而这一段有六行（48dp 一行 + 间距），加上「已添加」区就超出屏了。
+      状态行与保存 / 刷新两枚**留在屏外固定**（不滚）——那是这一页的主路径，
+      永远看得见、永远按得到。
+    -->
+    <ScrollView
+        android:id="@+id/sv_music_sources_form"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+    <!-- 类型三选一（Subsonic / Navidrome / Emby） -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_kind"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal" />
+
+    <!--
+      认证方式二选一（早期迭代，§8.14.7）。
+
+      **两片与类型三选一是同一套造法**（都由 MusicSourcesForm 造）：
+      点一下选中、焦点落到哪一片就选中哪一片、左右键在片间走。
+      不为它另造控件——另造一套就会出现两种片、两种焦点口径。
+
+      **为什么放在类型下面、字段上面**：它是「凭据的形态」，
+      而凭据 = 用户名 + 密码 + 认证方式。所以它紧挨着用户名 / 密码那一段，
+      用户填到密码时正好看得见「我用的是哪一档」。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_auth"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal" />
+
+    <!--
+      认证方式区的小标题（「认证方式」四个字 + 一句成因说明）。
+
+      **说明那一行是这一轮的关键**：错误码 41 =「Token authentication not
+      supported for LDAP users.」——LDAP 后端的服务器根本不认令牌。
+      不知道这一条的用户会反复试令牌档，永远连不上。
+    -->
+    <TextView
+        android:id="@+id/tv_music_sources_auth_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/music_sources_auth_hint"
+        android:textColor="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 名称 -->
+    <EditText
+        android:id="@+id/et_music_sources_name"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_name_hint"
+        android:imeOptions="actionNext"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 地址 -->
+    <EditText
+        android:id="@+id/et_music_sources_address"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_address_hint"
+        android:imeOptions="actionNext"
+        android:inputType="textUri"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 端口 -->
+    <EditText
+        android:id="@+id/et_music_sources_port"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_port_hint"
+        android:imeOptions="actionNext"
+        android:inputType="number"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 用户名 -->
+    <EditText
+        android:id="@+id/et_music_sources_user"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_user_hint"
+        android:imeOptions="actionNext"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!--
+      密码：掩码由 inputType=textPassword 提供，刻意不提供「显示密码」开关
+      （车机是公共空间，肩窥风险高于便利性——与 cloud/CloudSettingsPage 同纪律）。
+    -->
+    <EditText
+        android:id="@+id/et_music_sources_password"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_password_hint"
+        android:imeOptions="actionDone"
+        android:inputType="textPassword"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
+        </LinearLayout>
+
+    </ScrollView>
+
+    <!-- 状态行：一句人话（成功 / 地址没填 / 端口非法 / 重名 / 同步中 / 同步失败） -->
+    <TextView
+        android:id="@+id/tv_music_sources_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/music_sources_status_ready"
+        android:textColor="@color/sg_text_secondary_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 保存 / 刷新 / 测试连接 三枚 -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_actions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <!--
+          早期迭代：三枚按钮（保存 / 重扫 / 测试连接）全部去掉 focusableInTouchMode。
+          它们在 MusicSourcesPageView 里都挂了 setOnClickListener，是可点条目；
+          带上这一位之后手指第一下只会把触摸态焦点抢过去、performClick 被跳过
+          （framework：View.onTouchEvent 的 focusTaken 分支），三枚按钮点不动。
+          进页落焦改走 requestFocusFromTouch()（见 MusicSourcesPageView#onAttachedToWindow）。
+        -->
+        <TextView
+            android:id="@+id/btn_music_sources_save"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_music_library_row_day"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_sources_save"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <TextView
+            android:id="@+id/btn_music_sources_refresh"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_music_library_row_day"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_sources_refresh"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body" />
+
+        <!--
+          「测试连接」（早期迭代，§8.14.8）：与「保存」「刷新」同一排。
+
+          **为什么在「保存」旁边而不是单独一行**：这一页的主路径是「填 → 测 → 存」，
+          三枚并排时用户一眼看得到这三步；单独一行会把「测试」挤到下面、变成可选项。
+        -->
+        <TextView
+            android:id="@+id/btn_music_sources_probe"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_music_library_row_day"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="@string/music_sources_test_connection"
+            android:textColor="@color/sg_text_primary_day"
+            android:textSize="@dimen/text_card_body" />
+    </LinearLayout>
+
+    <!--
+      测试连接的结果状态行（早期迭代，§8.14.8）。
+
+      **摆在那三枚下面**：结果出现在「刚按过的那枚按钮」正下方，
+      视线不用来回找。
+
+      **状态点 4dp**：色值走 sg_status_ok / sg_status_danger（状态四色，不分档）。
+      「正在连接」那一态**不画点**——正在连不是好也不是坏，用状态色会误导。
+
+      **整条不获焦、不可点**（纯说明），因此焦点链不受它影响；
+      **不弹 Toast**（Toast 在 600dp 车机上 2 秒就没了、行驶中读不到）。
+    -->
+    <LinearLayout
+        android:id="@+id/ll_music_sources_probe_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <View
+            android:id="@+id/v_music_sources_probe_dot"
+            android:layout_width="4dp"
+            android:layout_height="4dp"
+            android:layout_gravity="center_vertical"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tv_music_sources_probe_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:text="@string/music_sources_probe_connecting"
+            android:textColor="@color/sg_text_secondary_day"
+            android:textSize="@dimen/text_card_body"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

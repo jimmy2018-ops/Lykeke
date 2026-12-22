@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  玻璃浮层的**主按钮**（执行的那一枚）· **日间档**（早期迭代 P1-⑥ 新增）。
+
+  **层级**：主按钮 = **实心墨色底 + 反白字**；次按钮 = 近透明底 + 1dp 描边（见
+  bg_dialog_btn_secondary_day.xml）。两枚都在同一张玻璃卡上，
+  改前**两枚都是玻璃面 + 一枚白字**，层级分不开
+  （早期迭代实拍：「清除」底中位 (153,132,126)、字 (255,255,255) → 3.53:1，
+  不足正文 4.5:1；实拍放大后两枚一模一样）。
+
+  **为什么主按钮用实心**：
+    · 实心底让字压在一块**确定的**面上（与壁纸无关），对比度算得准——
+      实心纯黑 + 纯白字 = **21:1**，远高于正文 4.5:1 红线；
+    · 全站确认框的主按钮统一用实心（§2.13 的取值口径）。
+
+  **配色走既有令牌，不新增色值**：
+    · 底 = `sg_accent_day`（纯黑墨色）——§1.4「全站只剩状态四色与冷暖色」的墨色那一支；
+    · 字 = **反白**：`sg_page_bg_day`（纯白）——即「墨色底 + 反白字」，
+      与 `bg_music_nav_bar_day`（墨色竖条）同一套墨色语言。
+    · 焦点态把边换成 `sg_focus_ring_day`（纯黑 2dp）并加一圈
+      `sg_focus_halo_day`（白 20%）反向内侧底——§6.1 的焦点框两件套，
+      在纯黑底上白环 + 亮带照样分得开。
+
+  **圆角**：`badge_capsule_radius`（既有胶囊圆角档），与全站胶囊按钮同一档。
+
+  **不混玻璃区**：本 drawable 不引用任何 `sg_*_glass_*` / `sg_*_edge_*`，
+  所以不落在 MAIN/NAV/TOP/DOCK 任何一区（`仓库校验闸门` 的
+  「一个 drawable 只属于一个区」这条对它无约束，它本就不属于任何一区）。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- 聚焦 / 按下：2dp 墨色焦点框 + 环外反向亮带（§6.1 的两件套） -->
+    <item android:state_focused="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_focus_halo_day" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                </shape>
+            </item>
+            <item
+                android:left="@dimen/sg_focus_halo_width"
+                android:top="@dimen/sg_focus_halo_width"
+                android:right="@dimen/sg_focus_halo_width"
+                android:bottom="@dimen/sg_focus_halo_width">
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/sg_accent_day" />
+                    <corners android:radius="@dimen/badge_capsule_radius" />
+                    <stroke
+                        android:width="@dimen/glass_focus_width"
+                        android:color="@color/sg_focus_ring_day" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_day" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/sg_focus_ring_day" />
+        </shape>
+    </item>
+
+    <!-- 常态：实心墨色底 -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/sg_accent_day" />
+            <corners android:radius="@dimen/badge_capsule_radius" />
+        </shape>
+    </item>
+
+</selector>

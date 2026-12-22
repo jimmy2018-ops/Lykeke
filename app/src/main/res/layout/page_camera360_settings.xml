@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  360 环影触发设置页（早期迭代 F2，对应差距表 #23）。
+  五件事：R 档自动开 / D 档自动开 / N·P 档自动关 / 雷达触发开 / 触发延时。
+  版式照 page_hud_settings.xml 的范式（标题行 + 三段面板 + 状态行 + 保存/清除 + 按键提示），
+  全部经 PageOverlay 弹层承载，不新增 Activity。
+  无触摸屏车机上方向键逐项聚焦、确认键执行即可走完：开关一律用可聚焦按钮而非 Switch，
+  延时用 Spinner 而非滑条。配色复用已有 color / drawable / style，文案全部在 strings.xml。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/camera360_settings_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 标题行 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingBottom="10dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/camera360_settings_title"
+            android:textColor="@color/fg"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_camera360_settings_close"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:text="@string/task_back" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbarStyle="outsideOverlay">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 打开类触发：R 档 / D 档 / 雷达，三路各自独立 -->
+            <LinearLayout
+                android:id="@+id/camera360_settings_section_open"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:text="@string/camera360_settings_open_title"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btn_camera360_open_r"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/camera360_settings_auto_r" />
+
+                <Button
+                    android:id="@+id/btn_camera360_open_d"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/camera360_settings_open_d" />
+
+                <Button
+                    android:id="@+id/btn_camera360_open_radar"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/camera360_settings_open_radar" />
+
+                <!--
+                  早期迭代 #23：转向灯触发。开关与配置项完整保留并可落盘；
+                  本机读不到转向灯信号时由 Camera360SettingsPage 置灰并写明原因
+                  （不删控件、不假装支持）。可用性来自 camera360/TurnSignalSource。
+                -->
+                <Button
+                    android:id="@+id/btn_camera360_open_turn"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/camera360_settings_open_turn" />
+
+                <TextView
+                    android:id="@+id/tv_camera360_turn_hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="6dp"
+                    android:textColor="@color/warn"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/camera360_settings_open_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 关闭类触发：N / P 档 -->
+            <LinearLayout
+                android:id="@+id/camera360_settings_section_close"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <Button
+                    android:id="@+id/btn_camera360_close_np"
+                    style="@style/Button.Small"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="@string/camera360_settings_close_np" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:text="@string/camera360_settings_close_hint"
+                    android:textColor="@color/muted_fg"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 触发延时：只作用于打开类触发，关闭立即生效 -->
+            <LinearLayout
+                android:id="@+id/camera360_settings_section_delay"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:text="@string/camera360_settings_delay"
+                    android:textColor="@color/fg"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/sp_camera360_delay"
+                    style="@style/Spinner.Input"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- 状态行 + 保存 / 清除：常驻底部 -->
+    <TextView
+        android:id="@+id/tv_camera360_settings_status"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/camera360_settings_status_ready"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btn_camera360_settings_clear"
+            style="@style/Button.Small"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:text="@string/camera360_settings_clear" />
+
+        <Button
+            android:id="@+id/btn_camera360_settings_save"
+            style="@style/Button.Primary"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_marginLeft="10dp"
+            android:layout_weight="1"
+            android:text="@string/camera360_settings_save" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/camera360_settings_key_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="12sp" />
+</LinearLayout>

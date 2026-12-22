@@ -1,0 +1,12 @@
+wallpaper/WallpaperBackdropPainter.java:29:     private static final int LINE_COLOR_A = 0x3322C55E;
+wallpaper/WallpaperBackdropPainter.java:30:     private static final int LINE_COLOR_B = 0x263B82F6;
+wallpaper/WallpaperBackdropPainter.java:31:     private static final int LINE_COLOR_C = 0x1F06B6D4;
+wallpaper/WallpaperBackdropPainter.java:139:         return (a << 24) | (color & 0x00FFFFFF);
+desktop/DesignerOverlayPainter.java:37:     static final int SCRIM_COLOR = 0x40000000;
+desktop/DesignerOverlayPainter.java:44:     private static final int HINT_BG_COLOR = 0xCC05080E;
+ui/FocusChain.java:275:      * （发号空间 {@code 1..0x00FFFFFF}，而 aapt 的 id 在 {@code 0x7f……}、框架 id 在 {@code 0x01……}），
+music/LyricWipeTextView.java:37:     private int dimColor = 0x66B3B3B3;
+desktop/DockQuickSlotRow.java:116:                 child.setBackgroundColor(chosen ? highlight : 0x00000000);
+desktop/DockQuickButton.java:260:         fillPaint.setColor(reorderSelected ? colorSelectedBg : 0x00000000);
+desktop/DockLyricSlot.java:46:         setBackgroundColor(0x00000000);
+desktop/DockClockSlot.java:58:         setBackgroundColor(0x00000000);     // 透明：Dock 胶囊底已承担背景

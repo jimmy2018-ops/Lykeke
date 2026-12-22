@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_item_selector"
+    android:clickable="true"
+    android:focusable="true"
+    android:padding="4dp">
+
+    <!-- 缩略位：静态壁纸一律纯 Canvas 自绘示意，不使用任何图片资源 -->
+    <com.lykeke.launcher.wallpaper.WallpaperThumbView
+        android:id="@+id/wallpaper_thumb"
+        android:layout_width="match_parent"
+        android:layout_height="86dp"
+        android:contentDescription="@null" />
+
+    <!-- 当前选中高亮描边（默认隐藏，由 WallpaperPickerView 切换） -->
+    <View
+        android:id="@+id/wallpaper_thumb_border"
+        android:layout_width="match_parent"
+        android:layout_height="86dp"
+        android:background="@drawable/bg_item_focused"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/wallpaper_thumb_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="4dp"
+        android:text="壁纸 1"
+        android:textColor="@color/sg_text_primary_night"
+        android:shadowColor="@color/wallpaper_text_shadow"
+        android:shadowDx="0"
+        android:shadowDy="1"
+        android:shadowRadius="3"
+        android:textSize="12sp" />
+
+</FrameLayout>

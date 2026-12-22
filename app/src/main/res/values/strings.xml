@@ -1,0 +1,2497 @@
+<resources>
+    <string name="app_name">Lykeke</string>
+
+    <!-- 顶部 -->
+    <string name="env_probe">系统环境</string>
+    <!--
+      早期迭代（D-5）：环境探测明细的展开 / 收起按钮文案。
+      这一批明细是开发期调试信息（逐条列本机能力门），改前常驻在标题行之下
+      实测占首屏 302px，把磁贴网格整个推到首屏之外——28 块磁贴要滚 5 屏。
+      现在收进一个二级入口，默认收起；按钮文案随状态翻，状态自己看得见。
+    -->
+    <string name="toolbox_env_expand">环境明细</string>
+    <string name="toolbox_env_collapse">收起明细</string>
+
+    <!-- 天气 -->
+    <string name="weather_loading">天气加载中…</string>
+    <string name="weather_hint">温度与空气质量来自公开接口</string>
+    <string name="refresh">刷新</string>
+
+    <!-- 音乐 -->
+    <string name="music_title">音乐</string>
+    <string name="music_play">播放</string>
+    <string name="music_pause">暂停</string>
+    <string name="music_unknown_track">未知曲目</string>
+    <string name="music_unknown_artist">未知歌手</string>
+    <string name="music_song_count">%1$d 首</string>
+         而且提到的那个动作（下面那句提示里说的「重新扫描曲库」）必须真的按得到，
+         所以同轮给音乐页加了 music_rescan 按钮，文案与按钮同生同灭。 -->
+    <string name="music_scan_empty">还没有歌：插上 U 盘，或把歌拷进车机的 Music 文件夹</string>
+    <string name="music_scan_empty_hint">插上 U 盘自动识别；没认出来就按下面的「重新扫描曲库」</string>
+    <string name="music_rescan">重新扫描曲库</string>
+    <string name="music_rescan_started">正在重新扫描曲库</string>
+    <!--
+      早期迭代：左栏底部「接下来播什么」那一行。
+      它填的是**真的信息**（队列里接下来那首），不是装饰也不是占位文字；
+      队列是空的时整行收起（见 music/UpNextLabel）。
+    -->
+    <string name="music_page_upnext_next">接下来：%1$s</string>
+    <string name="music_page_upnext_last">这是队列里的最后一首</string>
+    <string name="music_pick_hint">点一首歌播放</string>
+    <!--
+      早期迭代：歌词为空时右栏要显示一句人话。
+      原来用的是 no_lyric（「歌词为空」）——那是一句系统状态，不是人话：
+      驾驶员看到「歌词为空」不知道是自己下载的版本没带词，还是车机没取到。
+      新增这两句把「是什么」与「怎么办」分开说清楚。
+    -->
+    <string name="music_lyric_absent">这首歌还没有歌词</string>
+    <string name="music_lyric_absent_hint">换一首带词的歌</string>
+    <!--
+      早期迭代：还没有任何一首在放时，右栏说的那一句。
+      不能复用上面「这首歌还没有歌词」——那时根本没有「这首歌」，
+      而左栏同一时刻说的是「点一首歌开始播放」，两句摆在一起自相矛盾。
+    -->
+    <string name="music_lyric_idle">还没开始播放</string>
+    <!-- 进度时刻的零值（00:00）：拿不到真实时长时整行会收起，这只是占位。 -->
+    <string name="music_time_zero">00:00</string>
+    <string name="music_play_failed">播放失败：%1$s</string>
+         （music_source_external / music_no_external_app）随 BLUETOOTH 来源一并删除。 -->
+    <string name="music_source_local">本地文件</string>
+
+    <string name="music_card_source_switch">切来源</string>
+    <string name="music_card_source_switched">已切到 %1$s</string>
+    <string name="music_card_source_single">当前只有一个播放来源</string>
+    <string name="music_card_source_failed">切换失败：%1$s</string>
+    <string name="music_open_full_hint">点封面或歌名进全屏</string>
+    <string name="music_card_idle_title">暂无正在播放音乐</string>
+    <string name="music_card_idle_artist">启动音乐后同步</string>
+    <string name="music_card_no_lyric">暂无歌词</string>
+    <string name="search_hint">输入歌名或歌手</string>
+    <string name="music_search_page_title">音乐搜索</string>
+    <string name="music_search_page_intro">输入歌名或歌手搜歌词；点结果看整首</string>
+    <!-- 磁贴里那一句：说清「按确认键 / 点进来看」这条路真的通 -->
+    <string name="music_search_tile_hint">按「搜索」打开音乐搜索页</string>
+    <string name="music_search_open_action">音乐搜索</string>
+    <string name="music_search_source_all">全部</string>
+    <string name="search">搜索</string>
+    <string name="searching">正在搜索…</string>
+    <string name="idle">点搜索，点结果任意一行取歌词</string>
+    <string name="lyric_loading">歌词加载中…</string>
+    <string name="lyric_empty">没有取到歌词，换一行试试</string>
+    <string name="footnote">天气与歌词需联网</string>
+    <string name="probe_run">车辆信号探测</string>
+    <string name="probe_running">正在探测…</string>
+    <string name="probe_title">车辆信号探测结果</string>
+    <string name="probe_summary">成功 %1$d / %2$d 条 · 身份信息 %3$s · 信号服务 %4$s</string>
+    <string name="probe_yes">可读</string>
+    <string name="probe_no">不可读</string>
+    <string name="probe_hint">把这几行结果发回来，就能确定车辆信号要不要额外权限</string>
+
+    <!-- 座舱页面入口（P4 / P5 / P7，统一走 PageOverlay 能力门） -->
+    <string name="cockpit_title">座舱页面</string>
+    <string name="page_climate_entry">空调面板</string>
+    <string name="page_system_settings_entry">系统设置</string>
+    <string name="page_drive_mode_entry">驾驶模式</string>
+    <string name="page_task_entry">定时任务</string>
+
+    <!-- 局域网传输（P8） -->
+    <string name="page_lan_transfer_entry">局域网传输</string>
+    <string name="lan_title">局域网传输</string>
+    <string name="lan_switch_title">文件接收服务</string>
+    <string name="lan_state_on">已开启，正在等待手机连接</string>
+    <string name="lan_state_off">已关闭（默认关闭，用时手动开启）</string>
+    <string name="lan_url_off">开启后这里显示手机访问地址</string>
+    <string name="lan_url_format">手机浏览器访问：%1$s</string>
+    <string name="lan_hint">手机与车机连同一个 WiFi，扫码或输入上面的地址</string>
+    <string name="lan_token_hint">地址带一次性口令，每次开启重新生成</string>
+    <string name="lan_dir_hint">收到的文件保存在车机存储卡的 Lykeke/lan 目录</string>
+    <string name="lan_empty">还没有收到文件</string>
+    <string name="lan_count_empty">已收到 0 个文件</string>
+    <string name="lan_count_format">已收到 %1$d 个文件</string>
+    <string name="lan_file_row">%1$s · %2$d KB</string>
+    <string name="lan_key_hint">点开关开或关这一路的局域网传输</string>
+    <string name="lan_notification_title">局域网传输已开启</string>
+    <string name="lan_notification_channel">文件传输</string>
+    <string name="keepalive_notification_title">车机桌面正在运行</string>
+    <string name="keepalive_notification_text">保持桌面与卡片状态，被系统回收后自动恢复</string>
+    <string name="keepalive_notification_channel">桌面保活</string>
+    <string name="cover_title">封面服务</string>
+    <string name="cover_stopped">未启动</string>
+    <string name="cover_running">运行中 · http://127.0.0.1:18700/current.jpg</string>
+    <string name="start">启动</string>
+    <string name="stop">停止</string>
+
+         「抬头显示（投在前挡风上的）」是派单原话，比任何解释都直接。 -->
+    <string name="hud_title">抬头显示（投在前挡风上的）车道图</string>
+    <string name="hud_build">生成预览</string>
+    <string name="hud_hint">合成三车道条带并压到体积上限以内</string>
+    <string name="hud_pick">选设备</string>
+    <string name="hud_push">推送</string>
+    <string name="hud_push_local">下发到本机目录</string>
+    <string name="hud_action_hint">取图广播 action（可留空，只落盘）</string>
+    <string name="hud_local_done">已写入 %1$s · %2$d 字节%3$s</string>
+    <string name="hud_local_failed">本机下发失败：%1$s</string>
+    <string name="hud_local_broadcast">，已广播</string>
+    <string name="hud_no_device">没有已配对的蓝牙设备，请先在系统设置里配对 HUD</string>
+    <string name="hud_connecting">正在连接 %1$s…</string>
+    <string name="hud_connected">%1$s</string>
+    <string name="hud_push_done">已推送 %1$d 帧 · %2$.1f KB（%3$s）</string>
+    <string name="hud_push_failed">推送失败：%1$s</string>
+    <string name="hud_channel_spp">SPP</string>
+
+    <!-- 空调面板（P4） -->
+    <string name="hvac_title">空调</string>
+    <string name="hvac_driver_dial">主驾温度旋钮，点刻度直接调到那个温度（用方控时左右键微调）</string>
+    <string name="hvac_passenger_dial">副驾温度旋钮，点刻度直接调到那个温度（用方控时左右键微调）</string>
+    <string name="hvac_fan_level">风扇风量档位，点第几格就到第几档（用方控时左右键微调）</string>
+    <string name="hvac_ac">AC</string>
+    <string name="hvac_auto">AUTO</string>
+    <string name="hvac_sync">同步</string>
+    <string name="hvac_circulation">循环</string>
+    <string name="hvac_defrost_front">前除霜</string>
+    <string name="hvac_defrost_rear">后除霜</string>
+    <string name="hvac_seat_heat_driver">主驾座椅加热档位</string>
+    <string name="hvac_seat_vent_driver">主驾座椅通风档位</string>
+    <string name="hvac_seat_heat_passenger">副驾座椅加热档位</string>
+    <string name="hvac_seat_vent_passenger">副驾座椅通风档位</string>
+    <string name="hvac_demo_hint">未接入车辆信号，当前为演示态：可点、有本地记忆，熄火不丢</string>
+    <string name="hvac_power_turn_on">打开空调</string>
+    <string name="hvac_power_turn_off">关闭空调</string>
+    <string name="hvac_demo_badge">演示数据</string>
+         独立窗口，没有 Activity 返回键可依赖，文案要说清「关掉这个面板」而不是「返回上一页」。 -->
+    <string name="hvac_close">收起面板</string>
+    <string name="hvac_overlay_permission_title">空调面板打不开</string>
+    <string name="hvac_overlay_permission_body">需要开启「显示在其他应用上层」权限才能打开空调面板。点「去开启」跳到系统设置，打开本应用的这项权限后再点一次温度格。</string>
+    <string name="hvac_overlay_permission_open">去开启</string>
+    <string name="hvac_temp_value">%1$.1f °C</string>
+    <string name="hvac_fan_value">风量 %1$d 档</string>
+    <string name="hvac_blowing_mode">吹风 %1$s</string>
+    <string name="hvac_blowing_face">吹面</string>
+    <string name="hvac_blowing_face_feet">吹面吹脚</string>
+    <string name="hvac_blowing_feet">吹脚</string>
+    <string name="hvac_blowing_feet_defrost">吹脚除霜</string>
+    <string name="hvac_blowing_defrost">除霜</string>
+         条里六格只画数值 / 名称，读屏靠这几条读全「哪一格、什么值、能不能用」。 -->
+    <string name="hvac_bar_temp_right_spoken">副驾温度 %1$s</string>
+    <string name="hvac_bar_ac_spoken">AC %1$s</string>
+    <string name="hvac_bar_on">开</string>
+    <string name="hvac_bar_off">关</string>
+    <string name="hvac_bar_seat_spoken">主驾座椅加热 %1$d 档</string>
+    <string name="hvac_bar_blow_unavailable">吹风方向不可用：%1$s</string>
+    <string name="hvac_park_exit_title">下车后</string>
+    <string name="hvac_park_exit_keep">保持不动</string>
+    <string name="hvac_park_exit_off">关空调</string>
+    <string name="hvac_park_exit_remind">只提醒</string>
+    <string name="hvac_park_exit_status_current">当前：%1$s</string>
+    <string name="hvac_park_exit_status_saved">已保存：%1$s</string>
+    <string name="hvac_park_exit_status_failed">保存失败，请重试</string>
+    <string name="hvac_park_exit_status_unavailable">本机不支持下车联动：%1$s</string>
+    <string name="hvac_park_exit_key_hint">点一下选方案 · 保存后生效</string>
+
+    <string name="hvac_eco">节能</string>
+    <string name="hvac_max_ac">最大制冷</string>
+    <string name="hvac_blowing_mode_name">吹风模式</string>
+    <string name="hvac_part_unsupported">该车型不支持：%1$s</string>
+    <string name="hvac_part_locked_by_max_ac">最大制冷期间吹风固定吹面，关掉最大制冷才能换</string>
+
+    <string name="volume_panel_title">音量</string>
+    <string name="volume_panel_navigation">导航</string>
+    <string name="volume_panel_music">媒体</string>
+    <string name="volume_panel_system">提示音</string>
+    <string name="volume_panel_level">%1$s %2$d/%3$d</string>
+    <string name="volume_panel_unsupported">%1$s·该车型不支持</string>
+    <string name="volume_panel_mute">静音</string>
+    <string name="volume_panel_unmute">恢复</string>
+    <string name="volume_panel_mute_desc">%1$s音量静音</string>
+    <string name="volume_panel_unmute_desc">%1$s音量恢复</string>
+    <string name="volume_panel_slider_desc">%1$s音量调节</string>
+    <string name="volume_panel_key_hint">点一路调节音量 · 点静音键切静音</string>
+
+    <string name="cabin_title">车厢气流</string>
+    <string name="cabin_seat_off">关</string>
+    <string name="cabin_hint">点空调面板里的温度与风量；这里是车上四个座位的实时状态</string>
+    <string name="cabin_flow_idle">四个座位都关着空调，气流静止</string>
+    <string name="cabin_seat_driver">主驾</string>
+    <string name="cabin_seat_passenger">副驾</string>
+    <string name="cabin_seat_rear_left">左后</string>
+    <string name="cabin_seat_rear_right">右后</string>
+    <string name="cabin_seat_status_off">%1$s：关闭</string>
+    <string name="cabin_seat_status_on">%1$s：风量 %2$d 档</string>
+
+    <!-- 壁纸（P5） -->
+    <string name="wallpaper_video_title">选择本地视频</string>
+         提的那个按钮就是本页既有的「选择本地视频」，同轮把「弹一下就消失的 Toast」
+         换成常驻弹窗 + 「重新找一次」，免得用户看完提示就没机会再按。 -->
+    <string name="wallpaper_no_video">车机里没有找到视频。把视频放进 U 盘的 Movies 文件夹，插好 U 盘再找一次。</string>
+    <string name="wallpaper_no_video_title">没找到本地视频</string>
+    <string name="wallpaper_video_retry">重新找一次</string>
+    <string name="wallpaper_oversize_title">这条视频可能播不动</string>
+    <string name="wallpaper_oversize_message">分辨率超出车机推荐范围，播放时可能卡顿发热，是否继续？</string>
+    <string name="wallpaper_oversize_continue">继续</string>
+    <string name="wallpaper_video_current">当前</string>
+    <string name="wallpaper_thumb_label">壁纸 %1$d</string>
+
+    <!-- 壁纸：用户自选本地图片（P1-4） -->
+    <string name="wallpaper_live_entry">动态壁纸</string>
+    <string name="wallpaper_image_pick">选择本地图片</string>
+    <string name="wallpaper_image_no_picker">车机上没有可用的图片选择器</string>
+    <string name="wallpaper_image_failed">这张图片用不了，换一张试试</string>
+    <string name="wallpaper_image_applied">已设为壁纸</string>
+    <string name="wallpaper_image_clear">换回内置壁纸</string>
+    <string name="wallpaper_image_cleared">已换回内置壁纸</string>
+
+    <!-- 通用 -->
+    <string name="cancel">取消</string>
+    <string name="page_back">返回</string>
+    <string name="no_lyric">歌词为空</string>
+
+    <string name="back_button_desc">返回按钮：点击返回上一层，长按回桌面</string>
+    <string name="search_failed">搜索失败</string>
+    <string name="playing_listening">已开启通知监听，正在播放的音乐会自动取词</string>
+    <string name="playing_disabled">通知监听未开启，无法自动跟随正在播放的歌</string>
+    <string name="playing_detected">正在播放：%1$s</string>
+    <string name="playing_stopped">音乐已停止</string>
+    <string name="weather_failed">天气获取失败</string>
+    <string name="hud_building">正在合成…</string>
+    <string name="hud_done">已生成 %1$.1f KB JPEG（上限 %2$d KB），并推给封面服务</string>
+    <string name="hud_failed">合成失败：%1$s</string>
+
+    <!-- 驾驶模式与告警（P7） -->
+    <string name="drive_mode_title">驾驶模式</string>
+    <string name="drive_mode_behavior">驾驶模式行为</string>
+    <string name="drive_mode_anim">关闭动画</string>
+    <string name="drive_mode_anim_sum">开启后本应用内的过渡动效立即停掉（亮度的系统开关不受影响）</string>
+    <string name="drive_mode_bright">建议降低亮度</string>
+    <string name="drive_mode_bright_sum">本机读不到行车环境光，不提供自动提醒；亮度可在「更多设置」里手动调</string>
+    <string name="drive_mode_drawer">锁定应用抽屉</string>
+    <string name="drive_mode_drawer_sum">本机不提供全局抽屉锁定，抽屉照常可用</string>
+    <string name="drive_mode_key_hint">绑方向盘键后行车中可一键开关，即时落盘</string>
+    <string name="drive_mode_off_state">驾驶模式已关闭</string>
+    <string name="drive_mode_on_state">驾驶模式已开启</string>
+    <string name="drive_mode_fail_channel_closed">驾驶模式切换失败：本机未开启车控场景服务</string>
+    <string name="drive_mode_fail_call_failed">驾驶模式切换失败：调用车控场景接口异常</string>
+    <string name="drive_mode_fail_rejected">驾驶模式切换失败：车控拒绝了当前场景请求</string>
+    <string name="drive_mode_fail_bad_scene">驾驶模式切换失败：场景值超出驾驶模式范围</string>
+    <string name="drive_mode_fail_generic">驾驶模式切换失败，已恢复原状态</string>
+    <string name="warn_title">行车告警</string>
+    <string name="warn_speed_title">超速提醒阈值</string>
+    <string name="warn_speed_default">%1$d km/h</string>
+    <string name="warn_door_title">车门未关提醒</string>
+    <string name="warn_door_sum">车门未关好时在桌面顶部提示</string>
+    <string name="warn_battery_title">低电量提醒阈值</string>
+    <string name="warn_battery_default">%1$d %%</string>
+    <string name="warn_battery_sum">本机读不到电量百分比信号，这条阈值只存着，等有数据源再启用</string>
+    <string name="warn_speed_sum">本机读不到车速信号，这条阈值只存着，等有数据源再启用</string>
+    <string name="warn_local_only">告警阈值只存本机，不上传</string>
+
+    <!-- 定时任务（P7） -->
+    <string name="task_title">定时任务</string>
+    <string name="task_back">返回</string>
+    <string name="task_no_apps">没有可选择的应用</string>
+    <string name="task_delay">延迟打开</string>
+    <string name="task_delay_value">%1$d 秒</string>
+    <string name="task_target">目标应用</string>
+    <string name="task_save">保存</string>
+    <string name="task_delete">删除</string>
+    <string name="task_hint">车机刚起来时应用往往没准备好，建议延迟几秒再打开</string>
+    <string name="task_launch_failed">打不开 %1$s，可能未安装</string>
+    <string name="task_not_selected">先选一个目标应用</string>
+    <string name="task_save_failed">保存失败，请重试</string>
+    <string name="task_deleted">已删除「%1$s」</string>
+
+    <!-- 定时任务扩展：热点与日夜类型 -->
+    <string name="task_type_label">任务类型</string>
+    <string name="task_type_launch">打开应用</string>
+    <string name="task_type_hotspot">热点开关</string>
+    <string name="task_type_daynight">日夜切换</string>
+    <string name="task_hotspot_on">打开热点</string>
+    <string name="task_hotspot_off">关闭热点</string>
+    <string name="task_daynight_night">切到夜间</string>
+    <string name="task_daynight_day">切到日间</string>
+    <string name="task_hotspot_failed">热点没能%1$s，本车机可能不支持定时开关</string>
+    <string name="task_daynight_failed">日夜模式没能切换：%1$s</string>
+    <string name="task_saved_action">已保存「%1$s」，%2$d 秒后执行</string>
+
+    <string name="task_type_open_url">打开网址</string>
+    <string name="task_url_label">网址</string>
+    <string name="task_url_hint">只能填 http 或 https 开头的网址。省略协议时按 https 补全，例如 www.example.com</string>
+    <string name="task_url_placeholder">https://www.example.com</string>
+    <string name="task_url_failed">「%1$s」没能打开，请检查本机是否有浏览器</string>
+    <string name="task_url_invalid">网址不合法：%1$s</string>
+
+    <!--
+      早期迭代 #130：触发时机。两种时机与「任务类型」正交——
+      类型说「到点什么」，时机说「什么时候算到点」，所以单独一行而不是再加一种类型。
+      文案自拟：不写「Trigger」「Boot」之类英文；「定时」「开机后」与既有
+      daynight_mode_timed / 首页引导里的「开机后」同一套叫法。
+    -->
+    <string name="task_trigger_label">触发时机</string>
+    <string name="task_trigger_timer">定时</string>
+    <string name="task_trigger_boot">开机后</string>
+    <string name="task_trigger_timer_hint">按下面的延迟秒数，从现在起算</string>
+    <string name="task_trigger_boot_hint">每次开机后按下面的延迟秒数执行一次</string>
+    <string name="task_saved_boot">已保存「%1$s」，每次开机后 %2$d 秒执行</string>
+
+    <!-- 悬浮球（P7） -->
+    <string name="float_ball_menu_home">回桌面</string>
+    <string name="float_ball_menu_music">音乐</string>
+    <string name="float_ball_menu_camera">360 环视</string>
+    <string name="float_ball_menu_settings">设置</string>
+         「去哪开」，否则用户只看到点了没反应。 -->
+    <string name="float_ball_menu_back">返回</string>
+    <string name="float_ball_menu_recents">最近任务</string>
+    <string name="float_ball_need_accessibility">需在 系统设置 → 无障碍 里开启「%1$s」</string>
+    <string name="float_ball_accessibility_no_page">本机把设置页裁掉了，请在「设置 → 无障碍」里手动开启悬浮球导航服务</string>
+    <string name="float_ball_action_failed">这个动作此刻没能执行</string>
+    <string name="float_ball_menu_reset_anchor">复位到右上角</string>
+    <string name="float_ball_anchor_reset_done">悬浮球已回到右上角</string>
+
+         无障碍名要说清它是什么，不能只写「小宠物」三个字——读屏用户看不到光球长什么样。 -->
+    <string name="pet_content_description">小宠物，长按可切换外观</string>
+    <string name="pet_menu_appearance_ball">切换成工具球</string>
+    <string name="pet_menu_appearance_pet">切换成小宠物</string>
+    <string name="pet_switched_to_ball">已切换成工具球</string>
+    <string name="pet_switched_to_pet">已切换成小宠物</string>
+    <string name="pet_move_hint">拖动移动位置 · 点一下打开菜单</string>
+
+         菜单里只加一项「新开浮动窗口」，既有的六项 + 复位 + 切换外观一个字不改。
+         上限提示与关窗文案都要说清「最多几个」，否则用户会以为是自己点坏了。 -->
+    <string name="float_ball_menu_overlay_window">新开浮动窗口</string>
+    <string name="overlay_window_close">关闭</string>
+    <string name="overlay_window_title_nav">导航</string>
+    <string name="overlay_window_title_music">音乐</string>
+    <string name="overlay_window_opened">已新开浮动窗口（当前 %1$d / %2$d）</string>
+    <string name="overlay_window_full">浮动窗口最多同时开 %1$d 个，请先点窗口上的「关闭」关掉一个</string>
+    <string name="overlay_window_failed">浮动窗口没能显示出来，请检查悬浮窗权限</string>
+    <!--
+      早期迭代：浮动窗口正文从「应用图标快捷磁贴」换成那个应用的**真实画面**
+      （虚拟屏 + SurfaceView，复用 pip/VirtualDisplayController）。
+
+      为什么换：用户上一轮直接否掉磁贴——「又不是挂载第三方小部件，只是选在那里
+      一个图标而已，我需要点图标切换程序不会在桌面自己点吗」。一个和桌面快捷键
+      重复的图标没有存在价值；窗里必须是那个应用的活画面。
+
+      三条降级文案各自说清「卡在哪一步」，每条都给出下一步动作（整屏打开），
+      不许出现「点了没反应」那种静默失败。
+    -->
+    <string name="overlay_window_title">浮动窗口</string>
+    <string name="overlay_window_empty_hint">点「选应用」把这个应用的画面放进浮窗</string>
+    <string name="overlay_window_pick_app">选应用</string>
+    <string name="overlay_window_app_missing">%1$s · 未安装</string>
+    <string name="overlay_window_app_picker_title">选一个应用放进浮窗</string>
+    <string name="overlay_window_picked">浮窗已换成 %1$s</string>
+    <string name="overlay_window_app_unavailable">%1$s 打不开，可能已被卸载</string>
+         三条降级文案各自说清「卡在哪一步」，每条都给出下一步动作（整屏打开），
+         不许出现「点了没反应」那种静默失败。 -->
+    <string name="overlay_window_live_loading">正在把这个应用的画面放进浮窗…</string>
+    <string name="overlay_window_live_failed">这个应用打不开，画面没能放进浮窗</string>
+    <string name="overlay_window_live_too_old">系统版本太低，建不了屏</string>
+    <string name="overlay_window_live_no_privilege">没有平台签名授权，画面放不进浮窗</string>
+    <string name="overlay_window_open_fullscreen">整屏打开</string>
+    <string name="overlay_window_view_only">只能看</string>
+    <string name="overlay_window_view_only_hint">画面能看不能点：系统没把这个包的触摸注入权限给出来</string>
+         它就是普通 View、自己会处理触摸，所以 API 19 老车机也有真东西在跑。
+         三句各说清「现在是什么状态」，不许出现空白框。 -->
+    <string name="overlay_window_pick_widget">选小部件</string>
+    <string name="overlay_window_widget_none">点「选小部件」在这儿挂一个桌面小部件</string>
+    <string name="overlay_window_widget_unavailable">这个小部件不可用</string>
+    <string name="overlay_window_widget_bind_failed">挂不上 %1$s</string>
+    <string name="overlay_window_widget_picked">浮窗已换成 %1$s</string>
+
+         19~20 建不了屏、21~25 建得出屏但装不进别人、26+ 才两样齐。
+         写「版本较低」等于把三种处境抹成一句，用户不知道自己的车差多少。 -->
+    <string name="embed_vd_reason_low">本车机系统版本较低，建不出虚拟屏，这类内嵌用不了</string>
+    <string name="embed_vd_reason_self_only">本车机能投自己的画面，但装不进别的应用</string>
+    <string name="embed_vd_reason_failed">这次没能嵌进来，画面已收回，可改用全屏打开</string>
+    <string name="embed_vd_ready">已嵌进来，画面在卡片里</string>
+
+    <!-- 悬浮球导航动作的无障碍服务：授权页展示的名字与用途，明说能力边界 -->
+    <string name="global_action_title">悬浮球导航（返回 / 回桌面 / 最近任务）</string>
+    <string name="accessibility_global_action_desc">让悬浮球的「返回」「回桌面」「最近任务」三个按钮可用。不读取屏幕内容，不拦截按键，随时可以关闭。</string>
+
+    <!-- 导航悬浮小窗（画中画 API 24+ 在 API 19 不可用，统一降级为 WindowManager 浮窗） -->
+    <string name="nav_mini_road_unknown">正在获取路名</string>
+    <string name="nav_mini_close">关闭悬浮小窗</string>
+
+    <!-- 增强导航条（底部槽位条） -->
+    <string name="nav_reorder_hint">拖动格子换位，点任一格保存</string>
+    <string name="nav_reorder_saved">导航栏顺序已保存</string>
+    <string name="nav_reorder_canceled">已取消重排</string>
+    <string name="nav_recent_unavailable">本车机不提供最近应用列表</string>
+    <string name="nav_volume_muted">已静音</string>
+    <string name="nav_volume_unmuted">已取消静音</string>
+
+    <!-- Dock 栏：快捷按钮段（自绘图标，文案自写） -->
+    <string name="dock_quick_360">全景</string>
+    <string name="dock_quick_home">主页</string>
+    <string name="dock_quick_media">音乐</string>
+    <string name="dock_quick_apps">应用</string>
+    <string name="dock_quick_recent">最近</string>
+    <string name="dock_quick_volume">音量</string>
+    <string name="dock_quick_settings">设置</string>
+    <!-- Dock 栏：歌词槽无歌可显示时的占位文案 -->
+    <string name="dock_lyric_placeholder">暂无歌词</string>
+
+    <string name="dock_cell_temp_driver">主驾温度</string>
+    <string name="dock_cell_fan">风量</string>
+    <string name="dock_cell_temp_spoken">主驾温度 %1$s</string>
+    <string name="dock_cell_fan_spoken">风量 %1$d 档</string>
+
+    <!-- Dock 栏：媒体信息段 -->
+    <string name="dock_media_idle">未播放</string>
+    <string name="dock_media_idle_hint">媒体，未播放</string>
+    <string name="dock_media_unknown_artist">未知歌手</string>
+
+    <!--
+      Dock 栏：早期迭代 #47 新增的槽位类型（媒体 / 温度 / 图标 / 分隔 / 空位）。
+      全部自拟中文。媒体槽的「未在播放」与媒体宽格的「未播放」区分开：
+      宽格是整段（封面 + 两行字），槽位只有一行字，文案要短到它在 48dp 里放得下。
+    -->
+    <string name="dock_slot_media_idle">未在播放</string>
+    <string name="dock_slot_media_idle_hint">未在播放，没有歌名可显示</string>
+    <string name="dock_slot_climate_spoken">主驾温度 %1$s</string>
+    <string name="dock_slot_climate_unavailable">温度读数暂不可用</string>
+    <string name="dock_slot_icon_spoken">装饰图标</string>
+    <string name="dock_slot_separator_spoken">分隔线</string>
+    <string name="dock_slot_empty_spoken">空位</string>
+
+    <!--
+      Dock 栏：早期迭代 #47 补齐的第九种槽位类型——风量槽。
+      读数文本复用既有的风量数值口径（与底栏风量组合格的 DockClimateCell 同一串），
+      这里只有两句朗读文案：有读数报「风量 N 档」，拿不到时说明是读数没拿到。
+    -->
+    <string name="dock_slot_fan_spoken">风量 %1$s 档</string>
+    <string name="dock_slot_fan_unavailable">风量读数暂不可用</string>
+
+    <!-- Dock 栏：应用槽位段与选择弹层（P1-1，文案自写） -->
+    <string name="quick_menu_dock_apps">底栏应用</string>
+    <string name="dock_picker_title">底栏应用</string>
+    <string name="dock_picker_hint">点一下勾选 / 取消 · 点「返回」关闭</string>
+    <string name="dock_picker_selected">已选</string>
+    <string name="dock_picker_blank"> </string>
+    <string name="dock_picker_missing">未安装</string>
+    <string name="dock_picker_full">最多放 %1$d 个，先取消一个再选</string>
+    <string name="dock_picker_status">已选 %1$d / %2$d</string>
+    <string name="dock_app_missing">%1$s 未安装</string>
+    <string name="dock_picker_reload">重新读取应用列表</string>
+    <string name="dock_app_open_failed">未能打开 %1$s</string>
+    <string name="dock_app_remove_prompt">要把它从底栏移除吗？</string>
+    <string name="dock_app_removed">已从底栏移除 %1$s</string>
+    <string name="dock_app_remove">移除</string>
+
+    <!-- 桌面快捷方式（P1-2，复用同一份选择弹层，文案自写） -->
+    <string name="quick_menu_shortcuts">桌面快捷方式</string>
+    <string name="shortcut_picker_title">桌面快捷方式</string>
+    <string name="shortcut_app_remove_prompt">要把它从桌面移除吗？</string>
+    <string name="shortcut_app_removed">已从桌面移除 %1$s</string>
+         dock/shortcut → 应用抽屉里装了什么就是什么（装完回来重开这一页就刷新）；
+         drawer        → 抽屉自己会重扫，下面那句是「先装 App」的原话。 -->
+    <string name="dock_picker_empty">本机没有可添加的应用。先装几个常用的音乐、导航 App，再回这里选</string>
+    <string name="shortcut_empty">桌面还没有快捷方式。长按桌面空白处添加</string>
+         它改显这一格常驻入口（见 desktop/DesktopShortcutRow）：上面一句说现状，
+         下面一句是动作本身。两句都在同一格里，按下去就是应用选择弹层。 -->
+    <string name="shortcut_row_empty">桌面还没有快捷方式</string>
+    <string name="shortcut_row_empty_action">按这里添加</string>
+
+    <!-- 桌面快捷菜单 -->
+    <string name="quick_menu_title">桌面功能</string>
+    <string name="quick_menu_drawer">应用抽屉</string>
+    <string name="quick_menu_design">编辑布局</string>
+    <string name="quick_menu_nav_reorder">导航重排</string>
+    <string name="quick_menu_settings">设置</string>
+
+    <!-- 导航快捷（820A 广播版）：4 个入口文案 + 1 条失败提示，全部自写 -->
+    <string name="quick_menu_navi_home">回家</string>
+    <string name="quick_menu_navi_company">去公司</string>
+    <string name="quick_menu_navi_stop">停止导航</string>
+    <string name="quick_menu_navi_mute">导航静音</string>
+    <string name="navi_quick_failed">未能调起导航</string>
+
+    <!-- 默认启动模式设置（工具箱） -->
+    <string name="default_launcher_mode_label">默认启动模式</string>
+    <string name="default_launcher_mode_wallpaper">壁纸模式</string>
+    <string name="default_launcher_mode_vehicle">车辆模式</string>
+    <string name="default_launcher_mode_map">地图模式</string>
+
+    <!-- 应用抽屉：长按菜单（卸载 / 应用信息 / 重命名 / 取消） -->
+    <string name="app_action_uninstall">卸载</string>
+    <string name="app_action_info">应用信息</string>
+    <string name="app_action_rename">重命名</string>
+    <string name="app_action_cancel">取消</string>
+    <string name="app_action_unavailable">本车机没有提供对应的系统页面</string>
+
+    <!-- ================================================================
+         系统设置直达（早期迭代 #154）
+         五个常用页：默认桌面 / 无障碍 / 未知来源安装 / 通知 / 存储。
+         每项都要先探测能不能打开，打不开就置灰 + 说明原因 + 给手动路径，
+         所以每一项都配了：名字、为什么要有它、手动怎么走。
+         口径：只说用户能做的动作，不写「请联系客服」这类在车上没有出路的话。
+         ================================================================ -->
+    <string name="settings_direct_title">系统设置直达</string>
+    <string name="settings_direct_intro">常用的几个系统页面，直接打开</string>
+    <string name="settings_direct_open">打开</string>
+    <string name="settings_direct_open_failed">没打开：本机没有这一页，请按上面的手动路径走</string>
+    <string name="settings_direct_opened">已打开系统设置页，点左上角的返回箭头回来</string>
+    <string name="settings_direct_unavailable">本机没有这一页</string>
+    <string name="settings_direct_key_hint">点「打开」进对应设置</string>
+    <string name="settings_direct_status_ready">选一项打开</string>
+    <string name="settings_direct_status_probing">正在检查本机有没有这些页面…</string>
+
+    <string name="settings_direct_home">默认桌面</string>
+    <string name="settings_direct_home_why">把本桌面设成车机主屏，开机钥匙一拧就直接进桌面</string>
+    <string name="settings_direct_home_manual">手动路径：设置 → 默认应用 → 主屏幕 → 选择本应用</string>
+
+    <string name="settings_direct_accessibility">无障碍</string>
+    <string name="settings_direct_accessibility_why">方控码值诊断与全局方控的全键通道要在这里授权，不授权就只能用媒体键</string>
+    <string name="settings_direct_accessibility_manual">手动路径：设置 → 无障碍 → 已下载的服务 → 打开「方控码值诊断」</string>
+
+    <string name="settings_direct_unknown_sources">未知来源安装</string>
+    <string name="settings_direct_unknown_sources_why">应用自己更新时要能装新版本；不开这一项，系统安装器会直接拒绝</string>
+    <string name="settings_direct_unknown_sources_manual">手动路径：设置 → 应用 → 本应用 → 安装未知应用 → 允许</string>
+
+    <string name="settings_direct_notifications">通知使用权</string>
+    <string name="settings_direct_notifications_why">音乐卡片靠读播放通知显示歌名与进度；不授权就只有空的播放条</string>
+    <string name="settings_direct_notifications_manual">手动路径：设置 → 通知 → 通知使用权 → 勾上本应用</string>
+
+    <string name="settings_direct_storage">存储</string>
+    <string name="settings_direct_storage_why">U 盘读不到、日志导不出来时先看这一页</string>
+    <string name="settings_direct_storage_manual">手动路径：设置 → 存储</string>
+
+    <!--
+      早期迭代 #154 的另一半：ADB 开关「直接改」。
+      这一项在六项里唯一有可写的 0/1 键（Settings.Global.ADB_ENABLED），
+      有平台签名时按钮叫「修改」、直接改并回读；没有时与其余五项一样叫「打开」。
+      四档结局各一句话：成了说成了、被拒说被拒、被改回去说被改回去，
+      三种失败都要让人还能照着下面的手动路径走。
+    -->
+    <string name="settings_direct_adb">ADB 开关</string>
+    <string name="settings_direct_adb_why">远程排障时要用它；改完本页会回读一次确认真的变了</string>
+    <string name="settings_direct_adb_manual">手动路径：设置 → 开发者选项 → USB 调试</string>
+    <string name="settings_direct_apply">修改</string>
+    <string name="settings_direct_adb_on">已开启 ADB（已回读确认）</string>
+    <string name="settings_direct_adb_off">已关闭 ADB（已回读确认）</string>
+    <string name="settings_direct_adb_refused">没改成：系统拒绝了这次写入，请按上面的手动路径走</string>
+    <string name="settings_direct_adb_reverted">没改成：写进去了但系统又把它改回去了，请按上面的手动路径走</string>
+    <string name="settings_direct_adb_unconfirmed">没改成：写调用说成了，但回读不到值，不算成功，请按上面的手动路径走</string>
+    <string name="settings_direct_adb_failed">没改成：系统设置读写出错，请按上面的手动路径走</string>
+
+    <string name="app_rename_title">重命名应用</string>
+    <string name="app_rename_current_label">当前显示的名称</string>
+    <string name="app_rename_current_unknown">未知应用</string>
+    <string name="app_rename_input_label">新名称（最多 24 个字）</string>
+    <string name="app_rename_input_hint">输入新名称</string>
+    <string name="app_rename_save">保存</string>
+    <string name="app_rename_restore">恢复原名</string>
+    <string name="app_rename_status_ready">只改本桌面的显示</string>
+    <string name="app_rename_status_saved">已保存</string>
+    <string name="app_rename_status_restored">已恢复原名</string>
+    <string name="app_rename_status_rejected">这个名称存不下来，请换一个（不能为空，也不能含等号）</string>
+
+    <string name="daynight_display_title">显示效果</string>
+    <string name="daynight_display_blur">毛玻璃背景</string>
+    <string name="daynight_display_blur_hint">面板底透出模糊壁纸，会多耗一点电</string>
+    <string name="daynight_display_on">已开启</string>
+    <string name="daynight_display_off">已关闭</string>
+
+    <string name="recent_tasks_title">最近任务</string>
+    <string name="recent_tasks_empty">暂无最近任务</string>
+    <string name="recent_tasks_error_title">读不到最近任务</string>
+    <string name="recent_tasks_error_reason">这份记录暂时读不出来，过一会儿再打开看看</string>
+    <string name="recent_tasks_hint">只记从本桌面打开过的应用</string>
+    <string name="recent_tasks_clear">清空列表</string>
+    <string name="quick_menu_recent_tasks">最近任务</string>
+    <string name="quick_menu_common_group">常用设置</string>
+    <string name="quick_menu_desktop_group">桌面</string>
+    <string name="quick_menu_daynight">日夜设置</string>
+    <string name="quick_menu_cloud">云盘设置</string>
+    <string name="quick_menu_volume">音量</string>
+
+    <!-- 应用抽屉：加载态与空态 -->
+    <string name="drawer_loading">正在加载应用…</string>
+    <string name="drawer_empty">本机没有可打开的应用，先装几个再回这里</string>
+    <string name="drawer_app_count">%1$d 款应用</string>
+    <string name="drawer_search_hint">搜索应用</string>
+    <string name="drawer_search_empty">没有找到匹配的应用</string>
+
+    <!-- 桌面设计器（磁贴排序与显隐） -->
+    <string name="designer_tile_weather">天气磁贴</string>
+    <string name="designer_tile_music">播放磁贴</string>
+    <string name="designer_tile_tire">胎压磁贴</string>
+    <string name="designer_tile_clock">迷你时钟</string>
+    <string name="designer_tile_vehicle">车辆状态磁贴</string>
+    <string name="designer_tile_mileage">里程磁贴</string>
+    <string name="designer_tile_energy">能量磁贴</string>
+    <string name="designer_tile_widget">小部件磁贴</string>
+         这里只补设计器里那块磁贴的名字。 -->
+    <string name="designer_tile_combined">组合卡</string>
+    <string name="designer_tile_shown">显示</string>
+    <string name="designer_tile_hidden">已隐藏</string>
+         且一字未提「调大小」——用户原话「组件的大小可以自由调整的不？」就是证据。
+         早期迭代：卡片带改成 6 格网格，位置靠拖动定、大小靠双击逐格加宽，
+         所以文案里不再提「双击空白换位置」（那是对齐方式的旧入口，已删除）。
+         拖动换顺序只在壁纸模式成立，车辆模式是「拖到想放的格」——
+         主文案只写两边都成立的「拖动换位」，键盘独有的两条长按由 HINT_SUFFIX 追加。
+         早期迭代：起拖手势从「一动就拖」改成「按住满一个长按时长」，
+         文案必须同步写清「长按拖动」——只写「拖动换位」会让用户一碰就往右划，
+         然后发现卡片跟着走了、而不是被选中。 -->
+    <string name="designer_hint">双击调大小 · 长按拖动换位 · 确认隐藏 · 菜单保存 · 返回放弃</string>
+    <!-- 编辑态常驻徽标的前缀，后接「第几格 / 共几格 · 占几格」。
+         不带冒号以外的符号，小屏上也读得清；不含任何类名 / 常量名 / 英文。 -->
+    <string name="designer_grid_badge">卡片位置</string>
+    <string name="designer_saved">布局已保存</string>
+    <string name="designer_rolled_back">已放弃本次布局修改</string>
+    <string name="designer_unsupported">当前车机不支持布局编辑</string>
+    <string name="designer_unsupported_map">地图模式不支持布局编辑</string>
+
+         标题必须一眼分得清「在改桌面磁贴」还是「在改 Dock」：两层共用一套方向键，
+         界面不给区分时用户按了键看见别处动，会认定编辑功能坏了。
+         文案全部自拟，「Dock」写成「底栏」与既有 quick_menu_dock_apps 同一叫法。 -->
+    <string name="designer_dock_title">正在编辑底栏</string>
+    <string name="designer_dock_unavailable">底栏改不了，先退出当前编辑</string>
+    <string name="designer_dock_type_action">动作</string>
+    <string name="designer_dock_type_clock">时间</string>
+    <string name="designer_dock_type_lyric">歌词</string>
+    <string name="designer_dock_type_media">媒体</string>
+    <string name="designer_dock_type_climate">温度</string>
+    <string name="designer_dock_type_fan">风量</string>
+    <string name="designer_dock_type_icon">图标</string>
+    <string name="designer_dock_type_separator">分隔</string>
+    <string name="designer_dock_type_empty">空位</string>
+    <string name="quick_menu_dock_design">编辑底栏</string>
+    <string name="quick_menu_dock_reorder">底栏格子重排</string>
+
+    <string name="quick_menu_widget">挂载小部件</string>
+    <string name="tile_widget_title">桌面小部件</string>
+    <string name="tile_widget_no_provider">这台车机没有可挂的桌面小部件</string>
+    <string name="tile_widget_unmounted">还没有挂小部件，点这里去挑一个</string>
+    <string name="tile_widget_failed">小部件没挂上</string>
+    <string name="widget_picker_title">挂载小部件</string>
+    <string name="widget_picker_hint">点一下挂上 / 摘掉</string>
+    <string name="widget_picker_empty">这台车机没有可挂的桌面小部件</string>
+    <string name="widget_picker_mounted">已挂</string>
+    <string name="widget_picker_status">已挂 %1$d 个</string>
+    <string name="widget_bind_failed">挂不上 %1$s</string>
+    <string name="widget_bind_no_approval">系统没放行这个小部件，请到系统设置里允许本桌面绑定小部件</string>
+    <string name="widget_render_failed">这个小部件已经用不了了，换一个吧</string>
+    <string name="tile_widget_mounted_elsewhere">小部件放在另一个桌面模式里了</string>
+
+    <string name="designer_tile_embed">他 App 小窗</string>
+
+    <!--
+      早期迭代：编辑布局的屏幕上增删与调大小入口。
+      为什么必须写在界面上：用户实报「小部件怎么增减」「小部件没办法调大小」——
+      两件事原本只藏在「确认键切显隐」「长按确认键循环格数」里，屏幕上没有任何入口。
+      按钮文案说人话：添加 / 移除 / 调大小，不写「切换显隐」「循环格数」这类内部叫法。
+    -->
+    <string name="designer_toolbar_add">+ 添加小部件</string>
+    <string name="designer_toolbar_remove">移除选中</string>
+    <string name="designer_toolbar_resize">调大小</string>
+    <string name="designer_picker_title">选择小组件（点一下加/取消）</string>
+    <string name="designer_picker_close">关掉</string>
+    <string name="designer_picker_check">✓</string>
+    <string name="tile_embed_title">他 App 小窗</string>
+    <string name="tile_embed_empty">还没有选应用，点这里去挑一个</string>
+    <string name="tile_embed_ready">点一下打开 %1$s</string>
+    <string name="tile_embed_launched">已把 %1$s 放到这张卡的位置</string>
+    <string name="tile_embed_launch_failed">这个应用起不了小窗，换一个试试</string>
+    <string name="tile_embed_picker_title">选一个应用放进卡片</string>
+    <string name="tile_embed_picker_hint">点一下放进卡片 · 点「返回」关闭</string>
+    <string name="tile_embed_reason_low_sdk">这台车机的安卓版本太低（%1$s），卡片里放不了别的应用画面。点一下可以全屏打开它</string>
+    <string name="tile_embed_reason_no_freeform">这台车机没开放多窗口，卡片里放不了别的应用画面。点一下可以全屏打开它</string>
+    <string name="tile_embed_reason_api19">安卓 4.4 车机不支持把别的应用放进卡片</string>
+
+    <!-- 方控码值诊断（F13）：只读查看，不写映射表，文案自写 -->
+    <string name="page_key_capture_entry">方控诊断</string>
+    <string name="key_capture_title">方控码值诊断</string>
+    <string name="key_capture_hint">按一下方向盘按键，这里显示码值与键名</string>
+    <string name="key_capture_readonly">只读查看，不改变按键行为</string>
+    <string name="key_capture_empty">还没有抓到按键</string>
+    <string name="key_capture_count">已抓到 %1$d 个按键</string>
+    <string name="key_capture_copy">复制</string>
+    <string name="key_capture_clear">清空</string>
+    <string name="key_capture_copied">已复制 %1$d 条，可直接粘贴反馈</string>
+    <string name="key_capture_copy_empty">还没有记录可复制</string>
+    <string name="key_capture_cleared">已清空，重新开始计时</string>
+    <string name="key_capture_key_hint">点按钮执行</string>
+
+    <!-- 无障碍后台抓取 + 820A 厂商通道：文案自写，明说用途与代价，不用含糊表述 -->
+    <string name="accessibility_key_capture_desc">记录方向盘按键的码值，用于排查按键映射。只记录数字，不读取屏幕内容，不拦截按键，随时可以关闭。</string>
+    <!-- 状态行整句：「当前来源：xxx」。拼接留在 strings 里，不在代码里拼标点（lint SetTextI18n） -->
+    <string name="key_capture_source_line">当前来源：%1$s</string>
+    <string name="key_capture_source_vendor">820A 厂商通道</string>
+    <string name="key_capture_source_accessibility">无障碍后台</string>
+    <string name="key_capture_source_foreground">前台窗口（其他应用在前台时抓不到）</string>
+    <string name="key_capture_source_hint">来源按厂商、无障碍、前台窗口依次自动选</string>
+    <string name="key_capture_grant_hint">后台记录需在系统设置开方控码值诊断</string>
+    <string name="key_capture_grant_open">去开启</string>
+    <string name="key_capture_grant_opened">已打开无障碍设置，找到「方控码值诊断」并打开</string>
+    <string name="key_capture_grant_unavailable">本车机没有无障碍设置入口，可跳过此步，前台记录照常可用</string>
+
+    <!--
+      820A 车控卡片行文案（能量 / 里程 / 灯光）：原先散在 CardRowMapper 里硬编码，
+      收口到这里后与 Dock 空调文案同一口径，改文案与国际化都只动资源。
+      组合串（如「充电中·纯电」）由代码按「·」/「 · 」拼，分项文案全部在资源里。
+    -->
+    <string name="card_row_placeholder">--</string>
+    <string name="card_row_battery_charging">充电中</string>
+    <string name="card_row_battery_complete">已充满</string>
+    <string name="card_row_battery_error">充电异常</string>
+    <string name="card_row_drive_electric">纯电</string>
+    <string name="card_row_drive_fuel">纯油</string>
+    <string name="card_row_drive_parallel">混动</string>
+    <string name="card_row_drive_charging">行车充电</string>
+    <string name="card_row_range_electric">纯电 %1$s</string>
+    <string name="card_row_range_fuel">纯油 %1$s</string>
+    <string name="card_row_distance_km">%1$dkm</string>
+    <string name="card_row_total_mileage">总 %1$dkm</string>
+    <string name="card_row_trip_mileage">小计 %1$dkm</string>
+    <string name="card_row_handbrake_lock">手刹</string>
+    <string name="card_row_handbrake_release">松刹</string>
+    <string name="card_row_fuel_level">油 %1$d%%</string>
+    <string name="card_row_acc_off">熄火</string>
+    <string name="card_row_acc_on">ACC</string>
+    <string name="card_row_acc_crank">启动</string>
+    <string name="card_row_acc_run">行驶</string>
+    <string name="card_row_lamp_dipped">近光</string>
+    <string name="card_row_lamp_main">远光</string>
+    <string name="card_row_lamp_front_fog">前雾</string>
+    <string name="card_row_lamp_rear_fog">后雾</string>
+    <string name="card_row_lamp_daytime">日行</string>
+    <string name="card_row_lamp_hazard">双闪</string>
+    <string name="card_row_lamp_all_off">全关</string>
+    <string name="card_row_doors_closed">已关好</string>
+    <string name="card_row_doors_open">%1$d门未关·%2$d窗未关</string>
+
+    <string name="tile_mileage_title">仪表里程</string>
+    <string name="tile_energy_title">能量</string>
+
+    <string name="weather_detail_open">详情</string>
+    <string name="weather_detail_title">天气详情</string>
+    <string name="weather_detail_temp">温度 %1$s°</string>
+    <string name="weather_detail_sky">天空 %1$s</string>
+    <string name="weather_detail_aqi">空气质量 %1$s（%2$s）</string>
+    <string name="weather_detail_location">位置 %1$s</string>
+    <string name="weather_detail_forecast_title">未来 7 天</string>
+    <string name="weather_detail_row">%1$s · %2$s · %3$s° / %4$s°</string>
+    <string name="weather_detail_day">%1$d月%2$d日</string>
+    <string name="weather_detail_no_sky">天气未知</string>
+    <string name="weather_detail_no_forecast">暂无预报</string>
+    <string name="weather_detail_empty">暂无天气数据</string>
+
+    <string name="weather_card_empty">联网后自动获取天气</string>
+    <string name="weather_card_expired">数据已过期</string>
+
+    <!-- 车辆状态卡的七项行标签（§9.2：行距按 16sp 重排，标签文案只在这里写一次） -->
+    <string name="vehicle_row_gear">挡位</string>
+    <string name="vehicle_row_handbrake">手刹</string>
+    <string name="vehicle_row_door">车门</string>
+    <string name="vehicle_row_range">续航</string>
+    <string name="vehicle_row_battery">电量</string>
+    <string name="vehicle_row_mileage">里程</string>
+    <string name="vehicle_row_lights">灯光</string>
+    <string name="vehicle_row_altitude">海拔</string>
+
+    <!-- 胎压 / 车辆基础状态文案（原硬编码在 CardStateMapper） -->
+    <string name="card_tire_normal">正常</string>
+    <string name="card_tire_warn">警告</string>
+    <string name="card_tire_danger">危险</string>
+    <string name="card_tire_offline">离线</string>
+    <!--
+      胎压卡底部提示行（早期迭代，界面规范.md §8.8 的空态 / 错误态）。
+      两句都要有「人话原因」：只说「传感器离线」用户不知道该做什么。
+      card_tire_summary 带一个占位符（%1$s = 状态文案，如「正常」「警告」）。
+    -->
+    <string name="card_tire_offline_hint">传感器离线：进车辆模式后才有读数</string>
+    <string name="card_tire_summary">胎压 %1$s</string>
+    <string name="card_wheel_front_left">左前</string>
+    <string name="card_wheel_front_right">右前</string>
+    <string name="card_wheel_rear_left">左后</string>
+    <string name="card_wheel_rear_right">右后</string>
+    <string name="card_handbrake_engaged">已拉紧</string>
+    <string name="card_handbrake_released">已释放</string>
+
+    <!-- 高德导航引导卡：占位与剩余里程 / 时间 -->
+    <string name="amap_guide_waiting">高德地图车机版联动中</string>
+    <string name="amap_guide_no_route">进入导航查看路线</string>
+    <string name="amap_guide_lane_marker">▲</string>
+    <string name="amap_guide_dist_unknown">-- m</string>
+    <string name="amap_guide_dist_km">%1$s km</string>
+    <string name="amap_guide_dist_m">%1$d m</string>
+    <string name="amap_guide_time_unknown">-- 分钟</string>
+    <string name="amap_guide_time_minutes">%1$d 分钟</string>
+    <string name="amap_guide_time_hours">%1$d 小时 %2$d 分钟</string>
+
+    <!-- 地图模式底图居中提示：高德未联动时说清楚在等什么，不让底图看着像加载失败 -->
+    <string name="map_waiting_title">等待高德车机版联动</string>
+    <string name="map_waiting_hint">导航开始后自动显示路线</string>
+
+    <!-- 应用抽屉：拉起失败 -->
+    <string name="app_drawer_open_failed">未能打开 %1$s</string>
+
+    <!-- 日夜设置页（P1-3）：三态选择 + 日间 / 夜间起点，文案自写 -->
+    <string name="page_daynight_entry">日夜设置</string>
+    <string name="daynight_title">日夜设置</string>
+    <string name="daynight_mode_title">切换方式</string>
+    <string name="daynight_mode_manual">手动</string>
+    <string name="daynight_mode_timed">定时</string>
+    <string name="daynight_mode_sensor">光感</string>
+    <string name="daynight_mode_timed_hint">按下面的时间自动切换</string>
+    <string name="daynight_mode_sensor_hint">跟随光感，进隧道自动切夜间</string>
+    <string name="daynight_sensor_unavailable">本车机没有可用的光感信号，已保留定时方式；选定时照样到点切换</string>
+    <string name="daynight_mode_saved">切换方式已保存</string>
+    <string name="daynight_time_title">切换时间</string>
+    <string name="daynight_day_start">日间起点</string>
+    <string name="daynight_night_start">夜间起点</string>
+    <string name="daynight_minus">−</string>
+    <string name="daynight_plus">＋</string>
+    <string name="daynight_colon">:</string>
+    <string name="daynight_time_zero_hour">00</string>
+    <string name="daynight_time_zero_minute">00</string>
+    <string name="daynight_hour_minus">小时减一</string>
+    <string name="daynight_hour_plus">小时加一</string>
+    <string name="daynight_minute_minus">分钟减一</string>
+    <string name="daynight_minute_plus">分钟加一</string>
+    <string name="daynight_time_hint">日间起点 ~ 夜间起点，可跨零点</string>
+    <string name="daynight_status_ready">改完点「保存」立即生效</string>
+    <string name="daynight_status_saved">已保存：日间 %1$s 起，夜间 %2$s 起</string>
+    <string name="daynight_invalid_time">时间不合法：日间起点与夜间起点不能相同</string>
+    <string name="daynight_save_failed">设置未能写入，请重试</string>
+    <string name="daynight_current_day">当前为日间档</string>
+    <string name="daynight_current_night">当前为夜间档</string>
+    <string name="daynight_save">保存</string>
+    <string name="daynight_key_hint">点「＋」「−」调时间</string>
+
+    <string name="daynight_brightness_title">屏幕亮度</string>
+    <string name="daynight_brightness_auto">跟随日夜自动切换</string>
+    <string name="daynight_brightness_manual">手动亮度</string>
+    <string name="daynight_brightness_percent">%1$d%%</string>
+    <string name="daynight_brightness_zero">0%</string>
+    <string name="daynight_brightness_down">调暗一级</string>
+    <string name="daynight_brightness_up">调亮一级</string>
+    <string name="daynight_brightness_hint">只调本应用在前台的亮度，不需系统权限</string>
+    <string name="daynight_brightness_saved">亮度已设为 %1$d%%，已写入本机</string>
+
+    <!--
+      主题色（早期迭代 #109）：预设色板，不是取色器。
+      色名全部自拟，只表达「哪种颜色」，不引用任何品牌的色名或主题名。
+    -->
+    <string name="daynight_palette_title">主题色</string>
+    <string name="daynight_palette_prev">上一种</string>
+    <string name="daynight_palette_next">下一种</string>
+    <string name="daynight_palette_hint">十种预设色，日夜各一版</string>
+    <string name="daynight_palette_value">%1$s（%2$d/%3$d）</string>
+    <string name="daynight_palette_saved">主题色已换成「%1$s」</string>
+
+    <string name="hud_settings_entry">抬头显示设置</string>
+    <string name="hudset_title">抬头显示设置</string>
+    <string name="hudset_intro">HUD = 抬头显示（投在前挡风玻璃上）。没有这个设备就不用管这一页。</string>
+    <string name="hudset_channel_title">连接方式</string>
+    <string name="hudset_channel_spp">经典蓝牙（SPP）</string>
+    <string name="hudset_channel_ble">低功耗蓝牙（BLE）</string>
+    <string name="hudset_channel_none">未选设备</string>
+    <string name="hudset_channel_hint_spp">经典蓝牙：所有车机都能用，HUD 设备一般默认走这条</string>
+    <string name="hudset_channel_hint_ble">低功耗蓝牙：省电，但要较新的系统版本</string>
+    <string name="hudset_channel_ble_unavailable">本车机系统版本较低，HUD 走 BLE 不可用，请选 SPP</string>
+    <string name="hudset_devices_title">HUD 设备</string>
+    <string name="hudset_devices_empty">没有已配对的蓝牙设备，请先在系统设置里配对 HUD</string>
+    <string name="hudset_devices_hint">只列已配对设备，地址显示后 6 位</string>
+    <string name="hudset_auto_title">桌面自动连接</string>
+    <string name="hudset_auto_on">已开启</string>
+    <string name="hudset_auto_off">已关闭</string>
+    <string name="hudset_auto_hint">开启后每次回桌面自动连接</string>
+    <string name="hudset_status_ready">选一台设备，再点「保存」</string>
+    <string name="hudset_status_saved">已保存：下次回桌面按 %1$s 自动连接</string>
+    <string name="hudset_status_invalid">设备地址不合法，未写入任何配置</string>
+    <string name="hudset_status_no_device">请先选一台 HUD 设备</string>
+    <string name="hudset_status_failed">设置未能写入，请重试</string>
+    <string name="hudset_status_cleared">已清除 HUD 配置，桌面不再自动连接</string>
+    <string name="hudset_effective">本机将走 %1$s</string>
+    <string name="hudset_clear">清除配置</string>
+    <string name="hudset_save">保存</string>
+    <string name="hudset_key_hint">点按钮执行</string>
+
+    <string name="hudset_tuning_title">显示调节（立即生效）</string>
+    <string name="hudset_brightness_title">亮度</string>
+    <string name="hudset_brightness_default">60</string>
+    <string name="hudset_brightness_hint">10 最暗、100 最亮</string>
+    <string name="hudset_brightness_value">%1$d</string>
+    <string name="hudset_speed_adjust_title">限速校正</string>
+    <string name="hudset_speed_adjust_default">0</string>
+    <string name="hudset_speed_adjust_hint">−10 ~ +10 km/h，默认 0</string>
+    <string name="hudset_speed_adjust_value">%1$s km/h</string>
+    <string name="hudset_extended_title">扩展项</string>
+    <string name="hudset_extended_on">已下发</string>
+    <string name="hudset_extended_off">未下发</string>
+    <string name="hudset_extended_hint">固件不支持时别开，默认关闭</string>
+    <string name="hudset_minus">−</string>
+    <string name="hudset_plus">+</string>
+    <string name="hudset_tuning_saved">已保存：亮度 %1$d · 限速校正 %2$s km/h · 扩展项 %3$s</string>
+    <string name="hudset_tuning_failed">调节未能写入，已恢复原值</string>
+
+    <string name="hudscan_title">搜索 HUD 设备</string>
+    <string name="hudscan_start">开始搜索</string>
+    <string name="hudscan_stop">停止搜索</string>
+    <string name="hudscan_cancel">关闭</string>
+    <string name="hudscan_searching">正在找… 已找到 %1$d 台</string>
+    <string name="hudscan_searching_none">正在找… 还没找到</string>
+    <string name="hudscan_found">找到 %1$d 台</string>
+    <string name="hudscan_empty">没找到设备</string>
+    <string name="hudscan_timeout">搜了 %1$d 秒没结果，已自动停止</string>
+    <string name="hudscan_cancelled">已取消搜索</string>
+    <string name="hudscan_empty_hint">确认 HUD 已上电并配对过</string>
+    <string name="hudscan_timeout_hint">常见原因：HUD 没上电，或只认已配对设备</string>
+    <string name="hudscan_need_permission">缺少蓝牙权限，无法搜索设备</string>
+    <string name="hudscan_unavailable">蓝牙未开启或本机没有蓝牙适配器</string>
+    <string name="hudscan_failed">搜索失败：%1$s</string>
+    <string name="hudscan_pick">用这一台</string>
+    <string name="hudscan_key_hint">点一台设备用它</string>
+
+    <string name="hudset_scan_entry">搜索附近的 HUD 设备</string>
+    <string name="hudset_scan_hint">搜到的设备选一台即可填进上面的列表，再点「保存」</string>
+
+    <!-- 关于页（P2-3）：版本 + 本项目许可证状态 + 开源许可清单 -->
+    <string name="page_about_entry">关于</string>
+    <string name="about_title">关于</string>
+    <string name="about_logo_desc">应用标志</string>
+    <string name="about_version_title">版本</string>
+    <string name="about_version_unknown">版本号读不到</string>
+    <string name="about_version_full">%1$s（版本号 %2$s）</string>
+    <string name="about_version_code_only">版本号 %1$s</string>
+    <string name="about_self_license_title">本项目自身的许可证</string>
+    <string name="about_self_license_name">PolyForm Noncommercial 1.0.0</string>
+    <string name="about_self_license_hint">许可证见 LICENSE；商用需授权</string>
+    <string name="about_licenses_title">开源许可</string>
+    <string name="about_licenses_hint">下列许可证全文随包提供，点一条查看</string>
+    <string name="about_license_row">%1$s · %2$s</string>
+    <string name="about_services_title">公开服务与协议</string>
+    <string name="about_services_hint">公开服务与协议不随包分发，登记见来源表</string>
+    <string name="about_fulltext_title">%1$s 许可证全文</string>
+    <string name="about_fulltext_title_default">许可证全文</string>
+    <string name="about_fulltext_back">返回清单</string>
+    <string name="about_fulltext_reading">正在显示 %1$s 全文，可上下滑动</string>
+    <string name="about_fulltext_missing">%1$s 只有许可证标识，仓库内没有全文</string>
+    <string name="about_fulltext_unreadable">%1$s 的许可证全文读不到，请检查安装包是否完整</string>
+    <string name="about_status_ready">点一个组件查看许可证全文</string>
+    <string name="about_key_hint">点一条看全文</string>
+    <string name="about_donate_title">联系与赞赏</string>
+    <string name="about_donate_message">☕ 如果本项目帮到了你，不妨请我喝一杯奶茶。所有赞赏都将投入项目维护，持续带来更好的功能。</string>
+    <string name="about_donate_wechat_label">微信</string>
+    <string name="about_donate_alipay_label">支付宝</string>
+    <string name="about_donate_qq_label">群号 1092322375</string>
+    <string name="about_donate_wechat_title">微信赞赏码</string>
+    <string name="about_donate_alipay_title">支付宝赞赏码</string>
+    <string name="about_donate_qq_title">Lykeke 共助①群（群号 1092322375）</string>
+    <string name="about_donate_voluntary">赞赏自愿，不影响使用</string>
+    <string name="about_donate_zoom_status">正在查看：%1$s</string>
+    <string name="about_donate_zoom_hint">请用手机扫码，点「返回清单」或按返回键回到关于页</string>
+
+    <!--
+      工具箱磁贴：名字 + 一句话状态（docs/新版式设计方向.md §5.2「图标 + 名字 + 一句话状态」）。
+      磁贴目录的唯一真相来源是 domain/ToolboxTiles，这里只提供文案，布局里不写磁贴名。
+      状态文案是静态说明（既有控件自己会刷动态值），所以措辞只描述「这里能干什么」，不假装是实时状态。
+    -->
+    <string name="toolbox_title">工具箱</string>
+    <string name="toolbox_title_hint">点磁贴直达</string>
+    <string name="toolbox_tile_weather">天气</string>
+    <string name="toolbox_tile_weather_state">温度与空气质量</string>
+    <string name="toolbox_tile_music">音乐搜索</string>
+    <string name="toolbox_tile_music_state">按歌名搜歌词</string>
+    <string name="toolbox_tile_probe">车辆信号</string>
+    <string name="toolbox_tile_probe_state">探测本车开放了哪些信号</string>
+    <string name="toolbox_tile_cover">封面服务</string>
+    <string name="toolbox_tile_cover_state">投屏当前封面</string>
+    <string name="toolbox_tile_hud">抬头显示车道图</string>
+    <string name="toolbox_tile_hud_state">投到前挡风的车道提示</string>
+    <string name="toolbox_tile_climate">空调面板</string>
+    <string name="toolbox_tile_climate_state">风量、温度、除霜</string>
+    <string name="toolbox_tile_drive_mode">驾驶模式</string>
+    <string name="toolbox_tile_drive_mode_state">模式与提醒阈值</string>
+    <string name="toolbox_tile_task">定时任务</string>
+    <string name="toolbox_tile_task_state">定时自动执行动作</string>
+    <string name="toolbox_tile_lan_transfer">局域网传输</string>
+    <string name="toolbox_tile_lan_transfer_state">手机浏览器上传</string>
+    <string name="toolbox_tile_update">应用更新</string>
+    <string name="toolbox_tile_update_state">查版本并下载新版</string>
+    <string name="toolbox_tile_hud_settings">抬头显示设置</string>
+    <string name="toolbox_tile_hud_settings_state">选设备与连接方式</string>
+    <string name="toolbox_tile_key_capture">方控诊断</string>
+    <string name="toolbox_tile_key_capture_state">按方向盘按键看码值</string>
+    <string name="toolbox_tile_daynight">日夜设置</string>
+    <string name="toolbox_tile_daynight_state">手动 / 定时 / 光感</string>
+    <string name="toolbox_tile_about">关于</string>
+    <string name="toolbox_tile_about_state">版本与开源许可</string>
+    <string name="toolbox_tile_system_settings">系统设置</string>
+    <string name="toolbox_tile_system_settings_state">本机系统设置页</string>
+    <string name="toolbox_tile_camera360">360 环影</string>
+    <string name="toolbox_tile_camera360_state">设置触发与延时</string>
+    <string name="btn_camera360_settings">360 环影设置</string>
+    <string name="camera360_settings_title">360 环影触发设置</string>
+    <string name="camera360_settings_open_title">打开环影</string>
+    <string name="camera360_settings_auto_r">挂 R 档自动打开环影</string>
+    <string name="camera360_settings_open_d">挂 D 档自动打开环影</string>
+    <string name="camera360_settings_close_np">挂 N / P 档自动关闭环影</string>
+    <string name="camera360_settings_open_radar">雷达图形出现时打开环影</string>
+    <string name="camera360_settings_open_turn">转向灯亮起时打开环影</string>
+    <string name="camera360_settings_open_turn_unavailable">本机不支持转向灯触发：%1$s</string>
+    <string name="camera360_settings_open_hint">四路独立；延时只作用打开，关闭即时</string>
+    <string name="camera360_settings_close_hint">只关闭本应用拉起的环影，不干扰手动的</string>
+    <string name="camera360_settings_delay">触发延时</string>
+    <string name="camera360_settings_delay_none">立即</string>
+    <string name="camera360_settings_delay_300">0.3 秒</string>
+    <string name="camera360_settings_delay_800">0.8 秒</string>
+    <string name="camera360_settings_delay_1500">1.5 秒</string>
+    <string name="camera360_settings_delay_hint">延时只作用于打开；关闭一律立即生效</string>
+    <string name="camera360_settings_on">已开</string>
+    <string name="camera360_settings_off">已关</string>
+    <string name="camera360_settings_clear">恢复默认</string>
+    <string name="camera360_settings_save">保存</string>
+    <string name="camera360_settings_key_hint">点按钮执行</string>
+    <string name="camera360_settings_status_ready">改动后按「保存」写入本机</string>
+    <string name="camera360_settings_status_summary">当前有 %1$d 路打开触发，延时 %2$s</string>
+    <string name="camera360_settings_status_saved">已保存：延时 %1$s</string>
+    <string name="camera360_settings_status_failed">保存失败，请重试</string>
+    <string name="camera360_settings_status_cleared">已恢复默认：只保留挂 R 档自动打开</string>
+    <string name="toolbox_tile_vendor_probe">接口侦察</string>
+    <string name="toolbox_tile_vendor_probe_state">读属性并对比差异</string>
+    <string name="btn_vendor_probe">接口侦察</string>
+    <string name="probe_page_title">厂商接口侦察</string>
+    <string name="probe_page_filter_hint">过滤关键字（点键盘上的完成生效）</string>
+    <string name="probe_page_capture">采集快照</string>
+    <string name="probe_page_diff">对比最近两次</string>
+    <string name="probe_page_status_ready">按「采集快照」读一遍本机属性</string>
+    <string name="probe_page_capturing">正在采集…</string>
+    <string name="probe_page_captured">已采集 %1$d 条属性</string>
+    <string name="probe_page_capture_failed">采集失败：一条都没读到</string>
+    <string name="probe_page_no_source">探测数据源不可用</string>
+    <string name="probe_page_need_two">先采集两次才能对比</string>
+    <string name="probe_page_no_change">无变化</string>
+    <string name="probe_page_diff_count">有 %1$d 条变化</string>
+    <string name="probe_page_empty">没有匹配的属性</string>
+    <string name="probe_page_key_hint">点一下执行 · 结果行可点开看全文</string>
+
+    <!--
+      早期迭代：按键动作可用性的完整查证过程搬到这里（原来是按键映射页的置灰理由）。
+      每条证据三行：查了什么 / 查到什么 / 结论。带类名与包名是刻意的——
+      这里是诊断页，看的人要能据此复核；按键映射页那边只留一句人话。
+      判据与 data/KeyActionProbes 逐条对应，改探测必须同步改这里。
+    -->
+    <string name="probe_page_keys_title">按键动作可用性</string>
+    <string name="probe_page_keys_camera360">360 环视（%1$s）</string>
+    <string name="probe_page_keys_voice">语音助手（%1$s）</string>
+    <string name="probe_page_keys_drive_mode">驾驶模式（%1$s）</string>
+    <string name="probe_page_keys_navi_cast">导航投屏（%1$s）</string>
+    <string name="probe_keys_state_ok">可用</string>
+    <string name="probe_keys_state_greyed">已置灰</string>
+    <string name="probe_keys_yes">是</string>
+    <string name="probe_keys_no">否</string>
+    <string name="probe_keys_camera360_checked">查了什么：广播 com.ecarx.action.OPEN_AVM 有没有外部接收方，再看候选包 com.ecarx.avm / com.ecarx.car.avm / com.geely.avm 有没有启动入口</string>
+    <string name="probe_keys_camera360_found">查到什么：按协议与候选包两路查下来，能拉起 = %1$s</string>
+    <string name="probe_keys_camera360_openable">结论：广播或包名有一条走得通，按下去会拉起环视</string>
+    <string name="probe_keys_camera360_blocked">结论：两条路都不通，本车机没装响应这套协议的环视应用</string>
+    <string name="probe_keys_voice_checked">查了什么：android.intent.action.VOICE_COMMAND 由哪个应用接收（用 PackageManager 解析，不写死包名）</string>
+    <string name="probe_keys_voice_found">查到什么：有接收方 = %1$s</string>
+    <string name="probe_keys_voice_openable">结论：语音助手指令有人接，可以下发</string>
+    <string name="probe_keys_voice_blocked">结论：没有应用声明接收语音助手指令，本车机没装语音助手</string>
+    <string name="probe_keys_drive_mode_checked">查了什么：应用私有配置（SharedPreferences）能否读写——驾驶模式只改一个开关并落盘，不碰厂商接口</string>
+    <string name="probe_keys_drive_mode_found">查到什么：私有配置可用 = %1$s</string>
+    <string name="probe_keys_drive_mode_openable">结论：能落盘，模式切换熄火断电也不丢</string>
+    <string name="probe_keys_drive_mode_blocked">结论：拿不到私有配置，驾驶模式无法落盘</string>
+    <string name="probe_keys_navi_checked">查了什么：① DimInteraction.setPresentationToDimSwitch ② DimSupportManager.getNavigationManager().updateNavigationAppState ③ DimInteraction.getNaviInteraction ④ AUTONAVI_STANDARD_BROADCAST_SEND 的外部接收方</string>
+    <string name="probe_keys_navi_found">查到什么：开关出口 = %1$s，出口等级 = %2$s</string>
+    <string name="probe_keys_navi_switchable">结论：存在真实开关出口，可以把仪表画面拨过去</string>
+    <string name="probe_keys_navi_read_only">结论：只能收数据或只能推数据，两条开关出口都拿不到，仪表画面拨不过去</string>
+    <string name="probe_keys_navi_none">结论：既没有开关出口，也收不到高德导航广播</string>
+    <string name="probe_keys_outlet_switchable">可开关</string>
+    <string name="probe_keys_outlet_read_only">只读</string>
+    <string name="probe_keys_outlet_none">都没有</string>
+    <string name="probe_keys_note">启动时算一次并缓存，此处只读结果</string>
+
+    <!--
+      早期迭代：车控接口自动发现的证据（接口侦察页最后一块区块）。
+      以前厂商车控 SDK 的入口类名写死在四处，遇到类名不同的车机就整块置灰；
+      现在按候选表逐个试、命中即停。这块就是让人看见「试了几条、命中的是第几条」。
+      候选全不通时的表现与改前完全一致（车控显示占位符），所以这一块是唯一的区分手段。
+      文案口径：说人话，界面上不出现英文常量名；命中的候选序号与类名以 %s 形式填。
+    -->
+    <string name="probe_page_vendor_title">车控接口自动发现</string>
+    <string name="probe_vendor_title_hit">车控接口自动发现（命中第 %1$d 个候选）</string>
+    <string name="probe_vendor_title_none">车控接口自动发现（4 条都不通）</string>
+    <string name="probe_vendor_checked">查了什么：候选表按优先级逐个试，命中即停；判据三重：类在、有公开静态的取实例方法（带上下文）、返回非空</string>
+    <string name="probe_vendor_found_hit">查到什么：命中第 %1$d 个候选，类名 = %2$s</string>
+    <string name="probe_vendor_found_none">查到什么：4 条都没调通——不是类不在，就是取实例返回空</string>
+    <string name="probe_vendor_conclusion_hit">结论：六个信号源能读车控（车门/能量/灯光/里程/空调/胎压）</string>
+    <string name="probe_vendor_conclusion_none">结论：这一版读不到车控，六块信号显示占位符，不会崩</string>
+    <string name="probe_write_button">测试写能力</string>
+    <string name="probe_write_title">测试写能力（会真的发一次空调写入）</string>
+    <string name="probe_write_confirm">下一步会真的向车机发一次空调写入指令，把空调总开关写回它现在的值（等于什么都不改）。读不到车上此刻的真实值就整步不做，不会拿一个猜的值去写。请确认车辆已停稳、档位在 P 档。\n\n不确定就先取消，不做这一步也照样能用这块面板。</string>
+    <string name="probe_write_confirm_ok">确认，写一次</string>
+    <string name="probe_write_confirm_cancel">取消</string>
+    <string name="probe_write_not_parked">没有确证车辆在驻车（档位未知也按行驶处理），这一步不执行</string>
+    <string name="probe_write_no_current">读不到车上此刻的空调开关状态，没有可写回的当前值，这一步不执行（静态检查仍可看结论）</string>
+    <string name="probe_write_running">正在写一次…</string>
+    <string name="probe_write_result_ok">写成功：本机可以下发空调指令，空调面板从现在起会真的改车</string>
+    <string name="probe_write_result_fail">写失败：%1$s（面板仍可操作，只是改的是本机记忆，不会落到车上）</string>
+    <string name="toolbox_tile_bug_report">故障汇报</string>
+    <string name="toolbox_tile_bug_report_state">打包日志发给我们</string>
+    <string name="btn_bug_report">故障汇报</string>
+    <string name="bug_report_page_title">故障汇报</string>
+    <string name="bug_report_generate">生成诊断包</string>
+    <string name="bug_report_generating">正在打包，等几秒…</string>
+    <string name="bug_report_status_ready">先复现一次故障，再按「生成诊断包」</string>
+    <string name="bug_report_status_done">包已生成：%1$s，%2$d 个文件，%3$s</string>
+    <string name="bug_report_status_env">含环境自检</string>
+    <string name="bug_report_status_failed">打包失败：%1$s</string>
+    <string name="bug_report_status_offline">包只存在这台车机上，不会自动上传，需要你按下面的第 ② 步手动导出</string>
+    <string name="bug_report_section_package">① 诊断包</string>
+    <string name="bug_report_package_body">点下面的「生成诊断包」，它会把运行日志、属性快照和设备信息打成一个 zip。包里不含车架号、不含定位、不含账号。</string>
+    <string name="bug_report_section_export">② 怎么把包拿出来</string>
+    <string name="bug_report_export_body">方法一 · 手机下载\n1. 在车机上打开「局域网传输」，把开关打开，记下屏幕上那行地址（形如 http://192.168.x.x:18080）。\n2. 手机连上和车机同一个 WiFi。\n3. 手机浏览器输入那行地址，页面里能看到 diagnostic-开头的 zip。\n4. 点「下载」，文件就存到手机里了。\n\n方法二 · U 盘或存储卡\n1. U 盘插到车机的 USB 口。\n2. 打开车机的文件管理器，进入 Lykeke 文件夹。\n3. 找到 diagnostic-开头的 zip，复制到 U 盘。\n4. 拔下 U 盘，插到电脑上。\n\n包的完整路径在下方「生成诊断包」上方的状态里，填进文件管理器就能找到。</string>
+    <string name="bug_report_section_github">③ 怎么发给我们</string>
+    <string name="bug_report_github_body">车机上不能上传，所以先用上面任意一种方法把包弄到手机或电脑，再做下面三步。\n\n1. 手机或电脑浏览器打开：\n%1$s\n2. 点绿色的「New issue」按钮，标题写一句现象，比如「空调面板打开后闪退」。\n3. 把 zip 拖到描述框下方的附件区（手机可以点「Attach files」选文件），再写一句什么时候什么操作下出的问题，最后点「Submit new issue」。\n\n包的体积通常只有几十 KB，直接传附件即可，不用注册什么额外服务。</string>
+    <string name="bug_report_key_hint">点「生成诊断包」导出；两段教程可滑动查看</string>
+
+    <string name="toolbox_tile_key_map">按键映射</string>
+    <string name="toolbox_tile_key_map_state">把方向盘按键配成动作</string>
+    <string name="lyric_stage_mode_hint_expanded">展开：上 2 行 + 当前行 + 下 2 行（切紧凑请用方控左右键）</string>
+    <string name="lyric_stage_mode_hint_compact">紧凑：当前行 + 前后各 1 行（切展开请用方控左右键）</string>
+    <string name="key_map_title">方向盘按键映射</string>
+    <string name="key_map_keys_title">已配置的按键</string>
+    <string name="key_map_keys_empty">还没有配置任何按键。先到「方控诊断」里按一下方向盘按键，看看车机报的是哪个键码。</string>
+    <string name="key_map_keys_hint">点一个键进入动作列表；选中动作后即保存并生效。</string>
+    <string name="key_map_actions_title">可选动作</string>
+    <string name="key_map_action_line">%1$s  →  %2$s</string>
+    <!-- 未支持动作的说明：不列进可选清单，但必须写明为什么 -->
+    <string name="key_map_unsupported">以下动作本机现在做不到，已置灰，不可选：</string>
+    <!--
+      早期迭代：置灰理由改为「一句人话」，每句 ≤20 字，不许出现类名 / 方法名 / 包名 / action。
+      原来这五句是 79~236 字的技术报告，把 600 高的车机屏占掉三四行，开车的人看不懂。
+      为什么改短不算丢证据：完整查证过程搬到「接口侦察」页的「按键动作可用性」区块
+      （probe_keys_*），想深究的人在那里能看到查了什么、查到什么、结论如何。
+      探测逻辑本身一行未动（data/KeyActionProbes 等）。
+    -->
+    <string name="key_map_reason_camera360">本车机没装环视应用</string>
+    <string name="key_map_reason_voice">本车机没装语音助手</string>
+    <string name="key_map_reason_drive_mode">本车机读不到配置</string>
+    <string name="key_map_reason_navi_cast_none">本车机不支持投屏开关</string>
+    <string name="key_map_reason_navi_cast_read_only">本车机能看不能开投屏</string>
+    <string name="key_map_unavailable_line">%1$s：%2$s</string>
+    <string name="key_map_status_ready">选一个按键，再选一个动作</string>
+    <string name="key_map_status_no_selection">先在上面的列表里选一个按键</string>
+    <string name="key_map_status_saved">%1$s → %2$s 已保存并生效</string>
+    <string name="key_map_status_cleared">%1$s 的映射已清除</string>
+    <string name="key_map_status_mismatch">%1$s 保存后回读不一致，映射没落盘，请重试</string>
+    <string name="key_map_status_invalid">这个动作不在已定义范围内，未写入</string>
+    <string name="key_map_trigger_title">触发方式（同一个键可以配多档）</string>
+    <string name="key_map_trigger_single">单击：未设置</string>
+    <string name="key_map_trigger_double">双击：未设置</string>
+    <string name="key_map_trigger_long">长按：未设置</string>
+    <string name="key_map_trigger_unset">%1$s：未设置</string>
+    <string name="key_map_trigger_bound">%1$s：%2$s</string>
+    <string name="key_map_trigger_hint">先选档再选动作；同配双击时单击等0.3秒</string>
+    <string name="key_map_immediate_off">单击立即响应：关（支持双击与长按）</string>
+    <string name="key_map_immediate_on">单击立即响应：开（双击与长按不再生效）</string>
+    <string name="key_map_trigger_saved">%1$s 的%2$s动作已改为 %3$s</string>
+    <string name="key_map_trigger_cleared">%1$s 的%2$s动作已清除</string>
+    <string name="key_map_trigger_immediate_saved">已切换为：%1$s</string>    <string name="key_map_key_hint">点一下执行</string>
+    <string name="key_map_key_line">%1$s（%2$d）  →  %3$s</string>
+    <!-- 被明确设成「不动作」的键仍留在列表里，靠这个后缀区分「配成无」与「没配过」 -->
+    <string name="key_map_unmapped_tag">  · 未映射</string>
+    <!-- 动作名：下标必须与 ICustomKeyManager 的动作常量一一对应 -->
+    <string name="key_map_action_none">不动作</string>
+    <string name="key_map_action_mute">静音</string>
+    <string name="key_map_action_next">下一曲</string>
+    <string name="key_map_action_prev">上一曲</string>
+    <string name="key_map_action_camera360">360 环视</string>
+    <string name="key_map_action_home">回主页</string>
+    <string name="key_map_action_voice">语音助手</string>
+    <string name="key_map_action_drive_mode">驾驶模式</string>
+    <!-- 编号 8（原「熄屏」）已退役：动作名与不可用原因一并删除，编号不回收 -->
+    <string name="key_map_action_navi_cast">导航投屏</string>
+    <string name="key_map_action_floatball_menu">悬浮球菜单</string>
+    <!-- 退役编号 / 越界动作号的兜底文案：界面里绝不露出一个裸动作号 -->
+    <string name="key_map_action_unknown">未知动作</string>
+
+    <!--
+      ==========================================================================
+      早期迭代：悬浮 Dock 栏（包 com.lykeke.launcher.dockoverlay）。
+      文案全部本项目自拟：磁贴名与状态、设置页各段标题与说明、展开态占位。
+      ==========================================================================
+    -->
+    <string name="toolbox_tile_dock_overlay">悬浮 Dock</string>
+    <string name="toolbox_tile_dock_overlay_state">退到别的应用也留一条快捷栏</string>
+    <string name="dock_overlay_title">悬浮 Dock</string>
+    <string name="dock_overlay_switch_on">已开启</string>
+    <string name="dock_overlay_switch_off">已关闭</string>
+    <string name="dock_overlay_switch_hint">退到后台时底部出现一条细横条，点它展开</string>
+    <string name="dock_overlay_style_title">底样式</string>
+    <string name="dock_overlay_style_transparent">透明</string>
+    <string name="dock_overlay_style_semi">半透明</string>
+    <string name="dock_overlay_style_gradient">渐变</string>
+    <string name="dock_overlay_style_hint">只改底色深浅</string>
+    <string name="dock_overlay_preview_title">预览</string>
+    <string name="dock_overlay_preview_hint">退到后台后展开的样子；点格子不会打开</string>
+    <string name="dock_overlay_preview_media_hint">预览里点播放键不会真的切歌；要控制播放，退到别的应用后在那条 Dock 上点。</string>
+    <string name="dock_overlay_status_disabled">现在关着，退到后台不会有横条</string>
+    <string name="dock_overlay_status_enabled">已开启，退到后台后屏幕底部会出现横条</string>
+    <string name="dock_overlay_status_no_permission">缺少「显示在其他应用上层」授权，横条显示不出来</string>
+    <string name="dock_overlay_key_hint">点开关切换 · 点样式选中</string>
+    <string name="dock_overlay_media_idle">暂无媒体信息</string>
+    <string name="dock_overlay_media_prev">上一首</string>
+    <string name="dock_overlay_media_play_pause">播放或暂停</string>
+    <string name="dock_overlay_media_next">下一首</string>
+    <string name="dock_overlay_handle_desc">悬浮 Dock：点一下展开</string>
+
+    <!--
+      ==========================================================================
+      早期迭代：音乐进度拖动（A）+ 全局方控（B）。
+      文案全部本项目自拟中文。
+      ==========================================================================
+    -->
+    <!-- A 部分：seek 失败的回弹提示（只在「真试过但失败」时出现） -->
+    <string name="music_seek_failed">这首歌暂时拖不动，已回到原来的进度</string>
+    <!-- 进度条的无障碍描述：拖动、方向键两种操作都要说清 -->
+    <string name="music_seek_desc">播放进度，可拖动（用方控时左右键每次 5 秒）</string>
+
+    <!-- B 部分：全局方控段 -->
+    <string name="key_map_global_title">全局方控</string>
+    <string name="key_map_global_on">全局方控：已开启</string>
+    <string name="key_map_global_off">全局方控：已关闭</string>
+    <string name="key_map_global_hint">开启后在别的界面也生效；默认关闭</string>
+    <string name="key_map_global_status_media">媒体键通道可用：上一曲 / 下一曲这类媒体键不用额外授权。</string>
+    <string name="key_map_global_status_all">全键通道已授权：任何按键都能接管，包括厂商自定义键。</string>
+    <string name="key_map_global_status_need_a11y">全键通道未授权：媒体键以外的按键要先在系统设置里打开「方控码值诊断」无障碍服务。</string>
+    <string name="key_map_global_passthrough">上一曲 / 下一曲这两类按键始终原样交给播放器，本应用不拦截，避免一次按键切两首。</string>
+    <string name="key_map_global_protected">返回 / 主页 / 菜单 / 方向键 / 确认键永远不会被接管，即使给它们配了动作也一样。</string>
+    <string name="key_map_global_status_saved_on">全局方控已开启，配置立即生效</string>
+    <string name="key_map_global_status_saved_off">全局方控已关闭，配置不再生效</string>
+
+    <!-- ================================================================
+         媒体键接收器优先级（早期迭代 #102）
+         事实：manifest 里那行 priority=1000 就是 IntentFilter.SYSTEM_HIGH_PRIORITY，
+         而它的官方注释写着「应用不该用这一档或更高」。所以本应用普通安装时
+         （数据分区、不带 FLAG_SYSTEM）不能宣称「已置顶」。
+         这两句就是「如实标注」的两种落点，界面按运行期事实二选一。
+         ================================================================ -->
+    <string name="key_map_global_priority_effective">媒体键接收器优先级：已生效（本机把本应用当系统应用装的）</string>
+    <string name="key_map_global_priority_ineffective">媒体键接收器优先级：本机不生效——1000 是系统应用档位，本应用是普通安装，系统不承诺按这个值排序。媒体键仍可收到，但「先于播放器拿到」这件事不能保证。</string>
+
+    <string name="ctx_menu_title">桌面</string>
+    <string name="ctx_menu_edit_layout">编辑布局</string>
+    <string name="ctx_menu_wallpaper">更换壁纸</string>
+    <string name="ctx_menu_settings">桌面设置</string>
+
+    <string name="gesture_cast_unavailable">本车机没有可用的仪表投屏通道</string>
+    <string name="gesture_cast_failed">仪表投屏切换失败</string>
+
+    <!--
+      ==========================================================================
+      早期迭代：云盘音乐（WebDAV 只读）+ 三态来源。
+      文案全部本项目自拟中文。
+      ==========================================================================
+    -->
+    <string name="music_source_cloud">云盘</string>
+    <string name="music_source_bluetooth">蓝牙音乐</string>
+    <string name="music_source_bluetooth_hint">蓝牙音乐点此打开车机蓝牙应用</string>
+         本工程只发切波段 / 调频 / 播放 / 暂停四条 Binder 指令控制它。
+         文案全部本项目自拟。 -->
+    <string name="music_source_radio">收音机</string>
+    <string name="music_radio_band">波段</string>
+    <string name="music_radio_frequency">频率</string>
+    <string name="music_radio_status">状态</string>
+    <string name="music_radio_hint_keys">点「频率」调台 · 「波段」换波段 · 「状态」播放/暂停</string>
+    <string name="music_radio_switched">已切到收音机 %1$s</string>
+    <string name="music_radio_failed">收音机操作失败：%1$s</string>
+    <string name="music_radio_no_service">本车机没有预装收音机服务，无法作为播放来源</string>
+    <string name="music_radio_unavailable">收音机没连上，原来的来源和播放状态都没变</string>
+         文案只描述此刻正在发生的事，不含技术术语，也不提前说成败。 -->
+    <string name="music_radio_connecting">正在连接车机收音机…</string>
+         文案全部本项目自拟。 -->
+    <string name="music_radio_seek_prev">搜上一台</string>
+    <string name="music_radio_seek_next">搜下一台</string>
+    <string name="music_radio_scan">全频段扫描</string>
+    <string name="music_radio_stop">停止搜台</string>
+    <string name="music_radio_next_station">下一个已存台</string>
+    <string name="music_radio_collect">收藏此台</string>
+    <string name="music_radio_collected">已收藏</string>
+    <string name="music_radio_collect_failed">收藏没成功：%1$s</string>
+    <string name="music_radio_list_scan">搜到的台</string>
+    <string name="music_radio_list_collection">收藏</string>
+    <string name="music_radio_list_named">台名表</string>
+    <string name="music_radio_list_count">共 %1$d 个台</string>
+    <string name="music_radio_list_empty_scan">还没扫描过。按「全频段扫描」把这一段搜一遍，搜完在这里选台</string>
+    <string name="music_radio_list_empty_collection">还没有收藏的台。选好一个频点后按「收藏此台」</string>
+    <string name="music_radio_list_empty_named">车机没有返回带名字的台表</string>
+         用户按这句去找一定扑空。现改为「就地给一个按钮」——点了直接开云盘设置页，
+         文案只说用户在屏幕上看得见的那条路，不指任何不存在的页面。 -->
+    <string name="music_cloud_not_configured">还没配置云盘地址</string>
+    <string name="music_cloud_configure_action">去填云盘地址</string>
+    <string name="music_cloud_unavailable">云盘连不上，已留在当前来源</string>
+    <string name="music_cloud_empty">这个目录里没有音频文件</string>
+    <string name="music_cloud_loading">正在读取云盘目录…</string>
+    <string name="music_cloud_root">云盘根目录</string>
+    <string name="music_cloud_up">返回上一级</string>
+    <string name="music_cloud_dir_count">%1$d 个文件夹 · %2$d 首</string>
+    <string name="music_cloud_fetch_failed">云盘上的这首歌取不下来：%1$s</string>
+    <string name="music_cloud_list_hint">点文件夹进入，点歌曲播放</string>
+
+    <string name="music_wave_desc">正在播放的波形，随音乐起伏；暂停时停止</string>
+
+    <!--
+      ==========================================================================
+      早期迭代：云盘设置页（P0，补「云盘没有 UI 入口」这个洞）。
+      文案全部本项目自拟中文。
+      密码相关的措辞只说「留空即不改」，不出现任何明示或暗示原密码的内容。
+      ==========================================================================
+    -->
+    <string name="toolbox_tile_cloud_settings">云盘设置</string>
+    <string name="toolbox_tile_cloud_settings_state">填 WebDAV 地址</string>
+    <string name="cloud_settings_title">云盘音乐设置</string>
+
+    <!-- ==========================================================================
+         早期迭代（卡点 2 / 卡点 4）：这一页原先把「服务器地址 / 协议 / 自签证书 / 起始目录」
+         一股脑摊在首屏，普通人看不懂也找不到出口。本轮改成两段：
+           ① 顶部白话说明 + 一条明确退路（没有云盘就插 U 盘，本页不用填）；
+           ② 主路径只留 地址 / 用户名 / 密码 / 测试连接，高级三项收进可折叠区。
+         「协议」按卡点 4 全部改成「连接方式」；「自签证书」这类词只在高级区里出现，
+         且第一次出现时立刻用白话解释它是什么、该怎么办。
+         ========================================================================== -->
+    <string name="cloud_settings_intro_title">这是什么</string>
+    <string name="cloud_settings_intro_body">有NAS或开了WebDAV才需要填地址</string>
+    <string name="cloud_settings_fallback_title">没有 NAS 或云盘？</string>
+    <string name="cloud_settings_fallback_body">直接插 U 盘放歌也可以，这一页完全不用填。插好后回音乐页把来源切到「本地文件」。</string>
+    <string name="cloud_settings_section_advanced">高级（一般不用改） ▸</string>
+    <string name="cloud_settings_section_advanced_expanded">高级（一般不用改） ▾</string>
+    <string name="cloud_settings_section_advanced_hint">连接方式、起始目录、证书。不懂就保持默认。</string>
+    <string name="cloud_settings_address_label">地址</string>
+    <string name="cloud_settings_address_hint">例如 192.168.1.10:5005/dav</string>
+    <string name="cloud_settings_address_hint_note">NAS 在网络里的门牌号</string>
+    <string name="cloud_settings_scheme_label">连接方式</string>
+    <string name="cloud_settings_scheme_https">加密（https）</string>
+    <string name="cloud_settings_scheme_http">不加密（http）</string>
+    <string name="cloud_settings_scheme_hint">加密=上锁传输选它；不加密=明文</string>
+    <string name="cloud_settings_cert_label">证书</string>
+    <string name="cloud_settings_cert_note">高级：家用 NAS 常用「自签证书」（自己给自己签的凭证，系统的公认机构名单里没有它）。这类 NAS 请把连接方式改成「不加密（http）」即可。</string>
+    <string name="cloud_settings_user_hint">用户名，留空表示匿名访问</string>
+    <string name="cloud_settings_password_hint">密码，留空表示不改动已存的那一份</string>
+    <string name="cloud_settings_root_label">起始目录</string>
+    <string name="cloud_settings_root_hint">从哪个目录开始浏览，留空等于服务器根目录 /</string>
+    <string name="cloud_settings_test">测试连接</string>
+    <string name="cloud_settings_save">保存</string>
+    <string name="cloud_settings_status_ready">填好地址后按「保存」写入本机，密码不会明文落盘</string>
+    <string name="cloud_settings_status_url_ok">地址可用，按「保存」写入本机</string>
+    <string name="cloud_settings_status_bad_url">地址格式不对：要有主机名，且形态像 192.168.1.10:5005/dav</string>
+    <string name="cloud_settings_status_scheme_mismatch">地址写的是 http://，但连接方式选的是 https，两边改成一致再保存</string>
+    <string name="cloud_settings_status_saved">已保存。回到音乐页把来源切到云盘就能看到目录</string>
+    <string name="cloud_settings_status_failed">没保存成功，请再按一次；一直不行就去故障汇报页导出日志</string>
+    <string name="cloud_settings_status_testing">正在连服务器…</string>
+    <string name="cloud_settings_status_test_ok">连上了，服务器接受了这次探测</string>
+    <string name="cloud_settings_status_test_failed">连不上，请核对地址与账号后再试</string>
+    <string name="cloud_settings_status_test_unavailable">本机暂时不能测连接，可以先保存再回音乐页试</string>
+    <string name="cloud_settings_key_hint">点一项修改 · 点「保存」生效</string>
+
+    <string name="toolbox_tile_car_model">车型设置</string>
+    <string name="toolbox_tile_car_model_state">选车机型号</string>
+    <string name="car_model_settings_title">车型设置</string>
+    <string name="car_model_settings_choose_title">这台车是哪种车机</string>
+    <string name="car_model_settings_choose_hint">按所选档位判定能力；选错只会置灰</string>
+    <string name="car_model_settings_auto">自动识别（出厂设置，推荐）</string>
+    <string name="car_model_settings_cs11">CS11 安卓车机（2017 至 2020 款 01、02、03）</string>
+    <string name="car_model_settings_e03">E03 车机</string>
+    <string name="car_model_settings_820a">820A 车机（01、05 高配）</string>
+    <string name="car_model_settings_e01">E01 车机（06、星瑞）</string>
+    <string name="car_model_settings_detect_title">本机检测结果</string>
+    <string name="car_model_settings_detect_unknown">本机没有可用的检测结果，按自动识别处理</string>
+    <string name="car_model_settings_detect_result">探测到的车机类型：%1$s</string>
+    <string name="car_model_settings_status_ready">当前档位已保存</string>
+    <string name="car_model_settings_status_auto">当前是自动识别，能力全部按本机实测判定</string>
+    <string name="car_model_settings_status_dirty">档位改了还没保存，按「保存」写入本机</string>
+    <string name="car_model_settings_status_saved">已保存，能力卡片已按新档位重判</string>
+    <string name="car_model_settings_status_reset">已回到自动识别</string>
+    <string name="car_model_settings_status_failed">没保存成功，请再按一次；一直不行就去故障汇报页导出日志</string>
+    <string name="car_model_settings_reset">恢复自动识别</string>
+    <string name="car_model_settings_save">保存</string>
+    <string name="car_model_settings_toast_effect">档位已改，按「保存」后能力卡片会按新档位重判</string>
+    <string name="car_model_settings_key_hint">点一项修改 · 点「保存」生效</string>
+
+    <!-- ================================================================
+         车型档位切换的影响说明（早期迭代 #163）
+         选了档位之后要能说清「哪些能力会变」——不是一句「已保存」了事。
+         每一项都拆成「能力名 + 现在是放开还是收回」，因为用户真正要判断的是
+         「我换这一档，会不会把我需要的那项关掉」。
+         ================================================================ -->
+    <string name="car_model_impact_title">换这一档会变的地方</string>
+    <string name="car_model_impact_none">换这一档不改变任何能力准入：本机探到的接口照旧可用</string>
+    <string name="car_model_impact_unlock">%1$s：现在放开（仍要本机真的探到接口才算可用）</string>
+    <string name="car_model_impact_lock">%1$s：现在收回（本机即使有接口也会置灰）</string>
+    <string name="car_model_impact_car_control">车控（空调 / 胎压 / 挡位）</string>
+    <string name="car_model_impact_dashboard_cast">仪表投屏</string>
+    <string name="car_model_impact_navi_binder">导航 binder</string>
+    <string name="car_model_impact_open_service">悬浮窗开放服务</string>
+    <string name="car_model_impact_unknown_capability">这项能力</string>
+
+    <string name="dock_hide_title">按应用隐藏</string>
+    <string name="dock_hide_picker_title">隐藏 Dock 的应用</string>
+    <string name="dock_hide_picker_hint">点一下勾选 / 取消 · 点「返回」关闭</string>
+    <string name="dock_hide_section_title">哪些应用在前台时藏起这条 Dock</string>
+    <string name="dock_hide_switch_on">已开启</string>
+    <string name="dock_hide_switch_off">已关闭</string>
+    <string name="dock_hide_switch_unavailable">不可用</string>
+    <string name="dock_hide_switch_hint">选中的应用占满屏幕时这条 Dock 自动让位</string>
+    <string name="dock_hide_count">已选 %1$d / %2$d 个应用</string>
+    <string name="dock_hide_pick">选择应用</string>
+    <string name="dock_hide_status_off">现在关着，Dock 一直在</string>
+    <string name="dock_hide_status_empty">还没选应用，选了才会开始隐藏</string>
+    <string name="dock_hide_status_on">已开启，选了 %1$d 个应用</string>
+    <string name="dock_hide_status_global">已开启：由系统判定前台，选了 %1$d 个应用</string>
+    <string name="dock_hide_status_degraded">本机不支持全局隐藏，已回退到探测模式：选了 %1$d 个应用</string>
+    <string name="dock_hide_status_unsupported">本机不支持此功能：这套系统判不出此刻前台是哪个应用，Dock 会一直显示</string>
+    <string name="dock_hide_status_unavailable">本机不支持：%1$s</string>
+    <string name="dock_hide_status_no_auth">还差一步：请到 系统设置 → 特殊权限 → 使用情况访问 里允许本应用，否则 Dock 会一直显示</string>
+    <string name="dock_hide_grant">去授权</string>
+    <string name="dock_hide_key_hint">点开关切换 · 点「选择应用」挑应用 · 点「返回」关闭</string>
+    <string name="dock_hide_full">最多选 %1$d 个</string>
+
+    <!--
+      ========== 早期迭代：隐藏状态栏（差距表 #39 后半段） ==========
+      四句状态文案各说各话，一句都不能混：还没试过 / 开着 / 关着 / 本机不可用。
+      文案全部自拟，不复制任何来源项目的字符串。
+    -->
+    <string name="status_hide_title">隐藏状态栏</string>
+    <string name="status_hide_switch">隐藏状态栏</string>
+    <string name="status_hide_switch_on">已开启</string>
+    <string name="status_hide_switch_off">已关闭</string>
+    <string name="status_hide_switch_unavailable">不可用</string>
+    <string name="status_hide_hint">藏掉屏幕最上面那条系统状态栏，把整块屏留给内容</string>
+    <string name="status_hide_status_unknown">还没试过：开一次才知道这台车机支不支持</string>
+    <string name="status_hide_status_on">已开启：状态栏现在不显示，关掉开关就回来</string>
+    <string name="status_hide_status_off">现在关着，状态栏正常显示</string>
+    <string name="status_hide_status_unavailable">本机不支持：%1$s</string>
+    <string name="status_hide_reason_rejected">这套系统没有接受这条设置（全局沉浸式被固件改回去了）</string>
+    <string name="status_hide_reason_write_settings">需在系统设置里允许本应用修改系统设置</string>
+
+    <string name="toolbox_tile_home_guide">设为默认桌面</string>
+    <string name="toolbox_tile_home_guide_state">开机直接进本桌面</string>
+    <string name="home_guide_title">设为默认桌面</string>
+    <string name="home_guide_current_yes">本应用已是默认桌面，开机后系统会直接进这里</string>
+    <string name="home_guide_current_no">本应用还不是默认桌面，开机后进的是系统自带桌面</string>
+    <string name="home_guide_current_unknown">这套系统不允许查询默认桌面，无法判断当前状态</string>
+    <string name="home_guide_action">去设置默认桌面</string>
+    <string name="home_guide_action_pick">选择本应用作为桌面</string>
+    <string name="home_guide_manual_title">设置路径</string>
+    <string name="home_guide_manual">请到 设置 → 默认应用 → 主屏幕 选择本应用</string>
+    <string name="home_guide_open_failed">这台车机没提供跳转入口，请按上面的路径手动设置</string>
+    <string name="home_guide_opened">已打开系统的默认桌面设置</string>
+    <!--
+      早期迭代：平台签名那一档。两句都与上面那句并列，不互相顶替——
+      「已经替你设好了」与「得你自己去设置里点」是两件事，用户一眼要能分清。
+    -->
+    <string name="home_guide_applied">已设为默认桌面</string>
+    <string name="home_guide_refused">系统没有接受自动设置，请按下面的路径手动选择</string>
+    <string name="home_guide_section_autostart">开机自启</string>
+    <string name="home_guide_autostart_hint">非默认桌面时靠开机广播，会晚一步</string>
+    <string name="home_guide_autostart_on">已开启</string>
+    <string name="home_guide_autostart_off">已关闭</string>
+    <string name="home_guide_autostart_status_on">开机广播已接管，熄火再上电会自动恢复常驻</string>
+    <string name="home_guide_autostart_status_off">开机不会再自动恢复；熄火再上电需要手动打开本应用</string>
+    <string name="home_guide_key_hint">点按钮执行</string>
+
+         文案全部本项目自拟。口径：先说清「会发生什么」，限制写「做不到什么」，
+         不写「暂不支持」这类空话。 -->
+    <string name="home_guide_autostart_state_written">开关已保存，熄火断电再上电也会记住</string>
+    <string name="home_guide_section_target">按 HOME 键回哪个界面</string>
+    <string name="home_guide_target_default">本桌面·壁纸页</string>
+    <string name="home_guide_target_hint">点这个按钮，四档循环：壁纸页 → 车辆页 → 地图页 → 交给系统</string>
+    <string name="home_guide_target_state_on">当前：%1$s</string>
+    <string name="home_guide_target_state_not_written">这台车机没能保存这项设置，重启后可能回到原来的界面</string>
+    <string name="home_guide_limit_title">这里做不到什么</string>
+    <string name="home_guide_limit_body">改默认桌面需厂商签名，跳转仅前台生效</string>
+    <string name="home_guide_target_unreachable">本应用不在前台时拦不到 HOME 键，所以这一档只能算「尽量」；要真正生效，得先把它设成默认桌面</string>
+
+         口径：先说清「会重置什么」，再说清「不会动什么」，最后才给按钮。
+         二次确认的正文把「位置回到初始摆放」讲明白，不写「确定吗」这种没信息量的话。 -->
+    <string name="cluster_position_title">仪表显示位置</string>
+    <string name="cluster_position_state_unknown">正在查仪表副屏</string>
+    <string name="cluster_position_state_showing">仪表副屏在，歌词条当前贴顶（出厂位置）</string>
+    <string name="cluster_position_state_casting">仪表副屏在，导航投屏期间歌词条贴在下方</string>
+    <string name="cluster_position_state_absent">这台车机没接仪表副屏，位置无需调整</string>
+    <string name="cluster_position_what">会重置什么</string>
+    <string name="cluster_position_what_body">把歌词条摆回出厂位置；不动主题等设置</string>
+    <string name="cluster_position_reset">重置位置</string>
+    <string name="cluster_position_confirm_title">重置仪表显示位置</string>
+    <string name="cluster_position_confirm_body">歌词条会回到顶部，并退出「跟随导航投屏」的摆放。这一下不会改动任何设置项。要继续吗？</string>
+    <string name="cluster_position_confirm_cancel">取消</string>
+    <string name="cluster_position_confirm_ok">重置</string>
+    <string name="cluster_position_key_hint">点重置弹确认框，默认停取消，误触点不错</string>
+
+    <!-- ==========================================================================
+         早期迭代 B：就地一次性提示（三页整屏引导已删，那套文案随之清退）。
+         guide_replay_entry 资源名保留——view_quick_menu.xml 还在引它，只是改指「使用说明」。
+         ========================================================================== -->
+    <string name="guide_replay_entry">使用说明</string>
+
+    <!-- 提示条共用的确认钮；焦点自动落在它上，方向键 / 确认键都能关 -->
+    <string name="hint_acknowledge">知道了</string>
+
+    <!-- 首启（且不是默认桌面）桌面底部那一条；已是默认桌面或查不到时不弹 -->
+    <string name="first_run_hint_default_desktop">本应用还不是默认桌面：开机后会先进系统桌面。可在工具箱的「使用说明」里查看设置路径。</string>
+
+    <!-- 应用抽屉底部那一条 -->
+    <string name="hint_drawer_long_press">长按或按菜单键可以重命名、看应用信息或卸载</string>
+
+    <!-- 工具箱顶部那一条 -->
+    <string name="hint_toolbox_dpad">这里的每个功能都能点开：点磁贴直接进去，点「返回」退出</string>
+
+    <!--
+      早期迭代（差距表 #12 圆形地图裁剪）。两句都是形态回执：菜单键切完立刻报一句，
+      否则用户分不清「按了没反应」还是「已经切过去了」。文案全部自拟。
+    -->
+    <string name="map_shape_circle">地图已切成圆形显示</string>
+    <string name="map_shape_round_rect">地图已切回圆角矩形显示</string>
+
+    <!--
+      早期迭代（差距表 #49 槽位重排对话框）。标题 / 提示 / 状态三句。
+      槽位类型名复用既有的 designer_dock_type_*（八种），不另立第二套叫法。
+    -->
+    <string name="slot_reorder_title">底栏格子重排</string>
+    <string name="slot_reorder_hint">点一行选中（换类型与保存请用方控键）</string>
+    <string name="slot_reorder_status">当前第 %1$d 格 / 共 %2$d 格</string>
+
+    <!--
+      早期迭代·任务 B：需特权功能「接口先行」。
+      这一组是特权功能面板（page_privileged.xml）与高级颜色页（page_advanced_color.xml）的文案。
+
+      统一口径：每一段先写「能做什么」，紧接着写「做不到的为什么 + 缺什么权限 + 怎么接上」。
+      不许出现一句「本机不支持」就结束——那是免责声明，不是说明。
+    -->
+    <string name="toolbox_tile_privileged">特权功能</string>
+    <string name="toolbox_tile_privileged_state">需要权限的五项</string>
+
+    <string name="privileged_title">特权功能</string>
+    <string name="privileged_intro">五项都要额外权限；做不到的已置灰</string>
+    <string name="privileged_key_hint">点一项执行；置灰的项本机不支持，点了不会动</string>
+
+    <!-- ① 增强导航栏（#45） -->
+    <string name="privileged_nav_title">增强导航栏动作</string>
+    <string name="privileged_nav_back">返回</string>
+    <string name="privileged_nav_home">回桌面</string>
+    <string name="privileged_nav_recents">最近任务</string>
+    <string name="privileged_nav_display_off">息屏</string>
+    <string name="privileged_nav_state_ready">无障碍服务已连上，四个动作都能用</string>
+    <string name="privileged_nav_state_partial">已连上，但息屏这一档本机没有：%1$s</string>
+    <string name="privileged_nav_state_blocked">动作走不了：%1$s</string>
+    <string name="privileged_nav_system_bar">接管系统导航栏窗口需要系统签名（TYPE_NAVIGATION_BAR_PANEL）与 insets 供给，本工程拿不到；底栏仍是本应用自绘的，视觉与操作不受影响。</string>
+    <string name="privileged_nav_grant">去打开无障碍服务</string>
+    <string name="privileged_nav_grant_hint">跳不过去时：设置 → 无障碍 → 已下载的应用 → 本应用</string>
+    <string name="privileged_nav_grant_opened">已打开无障碍设置页</string>
+    <string name="privileged_nav_done_back">已执行：返回</string>
+    <string name="privileged_nav_done_home">已执行：回桌面</string>
+    <string name="privileged_nav_done_recents">已执行：最近任务</string>
+    <string name="privileged_nav_done_off">已执行：息屏</string>
+    <string name="privileged_nav_failed">系统没有接受这次请求：%1$s</string>
+
+    <!-- ② 按包名隐藏 Dock（#39 能做的那半） -->
+    <string name="privileged_dock_title">按包名隐藏 Dock</string>
+    <string name="privileged_dock_status">%1$s · 已选 %2$d 个应用</string>
+    <string name="privileged_dock_status_unsupported">本机这一档读不到前台是哪个应用，按包名隐藏不可用</string>
+    <string name="privileged_dock_open">去 Dock 设置里选应用</string>
+    <string name="privileged_dock_opened">已跳到 Dock 设置：按应用隐藏那段就在里面</string>
+
+    <!-- ③ 状态栏隐藏位（#39 做不到的那半） -->
+    <string name="privileged_statusbar_title">状态栏隐藏位</string>
+    <string name="privileged_statusbar_state">不可用：%1$s</string>
+    <!--
+      早期迭代：接上真实现之后，本机有 policy_control 机制时这一项真的能用，
+      状态行与按钮字样必须跟着真实开关走，不能再恒写「本机不可用」。
+      %1$s 复用既有 dock_hide_switch_on / dock_hide_switch_off，不新造一套「开/关」说法。
+    -->
+    <string name="privileged_statusbar_state_ready">%1$s · 与 Dock 设置页同一个开关</string>
+    <string name="privileged_statusbar_hide">隐藏状态栏</string>
+    <string name="privileged_statusbar_show">显示状态栏</string>
+    <string name="privileged_statusbar_toggle">隐藏状态栏（本机不可用）</string>
+    <string name="privileged_statusbar_done">已请求切换状态栏隐藏位</string>
+    <string name="privileged_statusbar_failed">系统没有接受这次请求</string>
+
+    <!-- ④ 转向盘键（#101） -->
+    <string name="privileged_steering_title">转向盘键</string>
+    <string name="privileged_steering_on">强制停止：开</string>
+    <string name="privileged_steering_off">强制停止：关（默认）</string>
+    <string name="privileged_steering_state_safe">按下转向盘键只拉起本工程导航，不关闭任何其他应用</string>
+    <string name="privileged_steering_state_risky">按下转向盘键会先关闭下面这些应用，再拉起导航：%1$s</string>
+    <string name="privileged_steering_state_blocked">强制停止不可用（缺 KILL_BACKGROUND_PROCESSES 权限）；按下转向盘键仍只拉起导航</string>
+    <string name="privileged_steering_state_empty">强制停止已开，但还没选要停的应用；按下转向盘键仍只拉起导航</string>
+    <string name="privileged_steering_risk">风险：会强行关闭别的应用，可能丢数据——正在播的歌、未保存的导航路线都会中断。默认关闭；打开前请确认你接受这个后果。</string>
+    <string name="privileged_steering_toggled_on">已打开强制停止：请确认上面那行风险</string>
+    <string name="privileged_steering_toggled_off">已关闭强制停止：现在只拉起导航</string>
+    <string name="privileged_steering_denied">本机缺少 KILL_BACKGROUND_PROCESSES 权限，这一档打不开（接入方法见文档）</string>
+
+    <!-- ⑤ 窗口层级（#153） -->
+    <string name="privileged_window_title">窗口层级</string>
+    <string name="privileged_window_state">本应用窗口：透明度 %1$s · %2$s</string>
+    <string name="privileged_window_hidden">已隐藏</string>
+    <string name="privileged_window_shown">显示中</string>
+    <string name="privileged_window_alpha_down">调淡</string>
+    <string name="privileged_window_alpha_up">调浓</string>
+    <string name="privileged_window_hide">隐藏 / 显示</string>
+    <string name="privileged_window_raise">置顶</string>
+    <string name="privileged_window_probe">系统窗口探测：%1$s</string>
+    <string name="privileged_window_no_window">这一档只对浮窗生效；本机此刻没有挂着的浮窗</string>
+    <string name="privileged_window_done_raise">已置顶</string>
+    <string name="privileged_window_done_alpha">透明度 %1$s</string>
+
+    <!-- 高级：自定义颜色（#118 / #119） -->
+    <string name="advanced_color_title">高级：自定义颜色</string>
+    <string name="advanced_color_intro">默认关闭。取色算对比度，低于3:1不存</string>
+    <string name="advanced_color_switch_on">自定义颜色：开</string>
+    <string name="advanced_color_switch_off">自定义颜色：关（默认）</string>
+    <string name="advanced_color_open">打开取色器</string>
+    <string name="advanced_color_picker_title">取色</string>
+    <string name="advanced_color_hue">色相</string>
+    <string name="advanced_color_sv">饱和度 / 明度</string>
+    <string name="advanced_color_preview">预览：文字压在这个底上</string>
+    <string name="advanced_color_ratio">对比度 %1$s（正文需 ≥ %2$s，状态色需 ≥ %3$s）</string>
+    <string name="advanced_color_restore">改回去</string>
+    <string name="advanced_color_save">用这支颜色</string>
+    <string name="advanced_color_hint">拖色条调色 · 拖方形区调明暗 · 点「用这支颜色」保存</string>
+    <string name="advanced_color_saved">已保存自定义颜色</string>
+    <string name="advanced_color_restored">已改回原来的颜色</string>
+    <string name="advanced_color_blocked">这支颜色对比度只有 %1$s，低于 3:1 无法读清，不能保存</string>
+    <string name="advanced_color_state_on">已开启，当前强调色 %1$s（对比度 %2$s）</string>
+    <string name="advanced_color_state_off">未开启；打开后才能自己调颜色</string>
+
+    <!--
+      早期迭代（差距表 #3 存储清理）。文案全部本项目自拟。
+      分档名刻意用「安全 / 低风险 / 需确认」，不写「建议清理」这类催促词——
+      这一页的职责是让人看清，不是催人点。
+    -->
+    <string name="clean_page_title">存储清理</string>
+    <string name="clean_intro">先扫描，勾选后才删。扫描不删任何东西。</string>
+    <string name="clean_scan">扫描</string>
+    <string name="clean_scan_running">正在扫描…</string>
+    <string name="clean_delete">删除勾选项</string>
+    <string name="clean_cancel">停止</string>
+    <string name="clean_status_idle">还没扫过</string>
+    <string name="clean_status_scanned">扫到 %1$d 项，合计 %2$s；其中 %3$d 项需你确认（默认未勾）</string>
+    <string name="clean_status_empty">没扫到可清理的东西</string>
+    <string name="clean_status_cancelled">扫描已停止，本次清单作废，可以重新扫</string>
+    <string name="clean_status_done">删掉 %1$d 项，释放 %2$s；失败 %3$d 项，跳过 %4$d 项</string>
+    <string name="clean_status_failed">这次一条都没删成：%1$d 项被占用或只读，下次再试</string>
+    <string name="clean_status_gone">勾选的 %1$d 项都已经不在了（可能已被系统自己清掉）</string>
+    <string name="clean_status_nothing_checked">一项都没勾，什么都没删</string>
+    <string name="clean_size_dir">目录</string>
+    <string name="clean_last_none">本机还没有清理记录</string>
+    <string name="clean_last_summary">上次：删掉 %1$d 项、失败 %2$d 项</string>
+    <string name="clean_last_entry">%1$s　%2$s　%3$s</string>
+    <string name="clean_key_hint">「需确认」那几项默认不勾，要自己点勾才会删</string>
+    <string name="clean_risk_safe">安全</string>
+    <string name="clean_risk_low">低风险</string>
+    <string name="clean_risk_review">需确认</string>
+    <string name="clean_kind_app_cache">应用缓存</string>
+    <string name="clean_kind_thumbnail">缩略图缓存</string>
+    <string name="clean_kind_log">日志</string>
+    <string name="clean_kind_empty_dir">空目录</string>
+    <string name="clean_kind_large_file">大文件</string>
+    <string name="clean_row_line">%1$s　%2$s　%3$s</string>
+
+    <!--
+      早期迭代（差距表 #4 崩溃安全模式）。
+      出口选「启动页一行提示 + 继续启动按钮」，理由见 safety/SafeModeGate 类注释。
+    -->
+    <string name="safe_mode_title">安全模式</string>
+    <string name="safe_mode_line">上次连续两次刚启动就退出，本轮先不自动拉起后台服务。</string>
+    <string name="safe_mode_continue">继续启动</string>
+    <string name="safe_mode_followup">服务已正常启动，计数已清零。</string>
+    <string name="safe_mode_hint">点「继续启动」恢复；不点就保持安全模式，本轮不拉服务</string>
+
+    <!--
+      早期迭代（差距表 #8 恢复出厂设置）。文案全部本项目自拟。
+      口径三条：
+        ① 「会重置什么」逐组列清，组标题由 domain/FactoryResetPlan 那份清单给，页面不另写一份；
+        ② 「不会删除什么」必须明说（云盘凭据 / 音乐库索引），删了重填成本太高；
+        ③ 二次确认框里再写一遍会重置什么、不会删什么——用户按下去那一刻看得见，不靠记忆。
+    -->
+    <string name="factory_reset_page_title">恢复出厂设置</string>
+    <string name="factory_reset_intro">只重置你调过的设置，不动数据。按「开始重置…」后会再确认一次。</string>
+    <string name="factory_reset_group_designer">桌面版式（磁贴显隐 / 顺序 / 尺寸 / 三个设计页）</string>
+    <string name="factory_reset_group_dock">底栏与悬浮 Dock（格子内容 / 高度档 / 外观）</string>
+    <string name="factory_reset_group_shortcuts">桌面快捷方式与小部件位置</string>
+    <string name="factory_reset_group_look">壁纸与主题（含夜间变暗 / 毛玻璃 / 歌词形态 / 桌宠外观）</string>
+    <string name="factory_reset_group_tasks">任务计划（定时任务与它的触发条件）</string>
+    <string name="factory_reset_group_keys">快捷键映射（方向盘按键与全局开关）</string>
+    <string name="factory_reset_group_pages">各功能页的开关（空调 / 行车提醒 / 胎压 / HUD / 悬浮球 / 局域网 / 车型档）</string>
+    <string name="factory_reset_group_startup">启动偏好（当前桌面 / 默认桌面 / 新手引导 / 应用别名 / 最近任务）</string>
+    <string name="factory_reset_group_count">　共 %1$s 项设置</string>
+    <string name="factory_reset_group_count_prefix">　共 %1$s 项设置 + %2$s 组按条记的清单</string>
+    <string name="factory_reset_protected_line">不会删除：云盘地址与密码、音乐库索引缓存（共 %1$s 类）。这两样重填或重扫的成本太高，恢复出厂不动它们。</string>
+    <string name="factory_reset_start">开始重置…</string>
+    <string name="factory_reset_confirm_title">确认恢复出厂设置？</string>
+    <string name="factory_reset_confirm_body">会重置：桌面版式、底栏与悬浮 Dock、快捷方式与小部件位置、壁纸与主题、任务计划、快捷键映射、各功能页开关、启动偏好。\n\n会保留：云盘地址与密码、音乐库索引缓存、安全模式计数、更新检查记录。\n\n重置会立即写入本机，没有撤销。确认后请回桌面重新设置。</string>
+    <string name="factory_reset_confirm_ok">确认重置</string>
+    <string name="factory_reset_confirm_cancel">不重置</string>
+    <string name="factory_reset_status_idle">还没有重置。按「开始重置」后还要再确认一次</string>
+    <string name="factory_reset_status_pending">上次重置没做完（可能中途断电）。按「开始重置」可以把它补完</string>
+    <string name="factory_reset_status_not_started">这一步没做成：写不进本机存储，什么都没有改动，可以再试一次</string>
+    <string name="factory_reset_status_done">已恢复出厂：重置了 %1$d 项设置，受保护的那几样原样保留</string>
+    <string name="factory_reset_status_partial">重置了 %1$d 项，还有 %2$d 项写不进去。标记已留着，下次启动会自动把它清完</string>
+    <string name="factory_reset_status_unavailable">本机存储不可用，无法执行重置，什么都没有改动</string>
+    <string name="factory_reset_key_hint">点「开始重置…」执行；执行前还会再问一次</string>
+
+    <!--
+      早期迭代（差距表 #7 U 盘插入用途选择）。文案全部本项目自拟。
+      口径：三选项各自说「会发生什么」，不写「USB」这种技术名词堆砌；
+      「忽略」必须说清它意味着「什么都不做」，否则用户会怀疑盘没被识别。
+    -->
+    <string name="usb_ask_title">「%1$s」插上了</string>
+    <string name="usb_ask_music">当音乐源（扫一遍里面的歌）</string>
+    <string name="usb_ask_gallery">看图库（只当图片目录用）</string>
+    <string name="usb_ask_ignore">忽略（什么都不做）</string>
+    <string name="usb_ask_later">先不选</string>
+    <string name="usb_ask_unrememberable">这块盘没有可识别的卷标识，下次插上还会再问一次</string>
+    <string name="usb_unsupported">这块 U 盘读不了（格式或权限不支持），没有扫描任何内容</string>
+    <string name="usb_detached_stopped">U 盘已拔出，正在用的本地曲目已从列表里清掉</string>
+
+    <!--
+      早期迭代：主机内嵌（把第三方应用的画面嵌在桌面里显示）。
+      文案全部本项目自拟。
+
+      状态行口径（派单 §3）：一行说清「能不能用」+ 一句人话原因。
+      三档来自 HostEmbedCapability 的三态；「原因」那句本身由那边给，不在这里另写一份，
+      这里只提供档位标签。两句标签必须互不相同——合成一句「不支持」，
+      用户就会对着一个自己签个名就能开的开关干瞪眼。
+
+      勾叉用 ✓ / ✗ 而不是彩色 emoji：本工程「车辆信号探测结果」已在用同一对字符，
+      老车机（API 19）与裁过字体的厂商 ROM 上都验证能画出来；彩色 emoji 在这些机器上是豆腐块。
+    -->
+    <string name="host_embed_state_prefix">主机内嵌：</string>
+    <string name="host_embed_state_ok">✓ 可用</string>
+    <string name="host_embed_state_no_privilege">✗ 没有平台签名授权</string>
+    <string name="host_embed_state_unsupported">✗ 系统版本不支持</string>
+    <string name="host_embed_state_unknown">✗ 判定结果未知</string>
+
+    <!--
+      早期迭代：平台签名三件套的状态行（紧贴「主机内嵌」那一行，格式一致）。
+      左边是功能名，右边是「✓ 可用 / ✗ 没有平台签名授权 —— 人话原因」。
+      原因那句一律由 domain 能力门的 reasonOf 给出，这里只提供左边的功能名与两档标签——
+      原因写死在资源里就会出现「探测页说一套、能力门说另一套」。
+    -->
+    <string name="platform_privilege_silent_install">静默安装</string>
+    <string name="platform_privilege_media_control">媒体直读</string>
+    <string name="platform_privilege_default_home">默认桌面</string>
+    <string name="platform_privilege_secure_settings">系统开关</string>
+    <string name="platform_privilege_foreground_identity">前台识别</string>
+    <string name="platform_privilege_ok">✓ 可用</string>
+    <string name="platform_privilege_no">✗ 没有平台签名授权</string>
+    <string name="host_embed_bar_title">屏幕里是别的应用（嵌在桌面里）</string>
+    <string name="host_embed_exit">返回桌面</string>
+
+    <!--
+      早期迭代：胎压设置页（OBD 地址 + 四级阈值）。
+
+      补的是这一段缺口：tire/TireSettings 的 setObdAddress / setThresholds 早就写好了，
+      但全仓零 UI 调用方 —— 用户接第三方胎压模块时既填不进 OBD 盒子地址、
+      也调不了报警阈值，功能实际不可用。
+
+      文案全部本项目自拟；句子里不出现任何品牌名，
+      也不承诺「一定连得上」（连不连得上看盒子型号）。
+    -->
+    <string name="toolbox_tile_tire_settings">胎压设置</string>
+    <string name="toolbox_tile_tire_settings_state">填 OBD 盒子地址、调四级报警阈值</string>
+    <string name="tire_settings_title">胎压设置</string>
+    <string name="tire_settings_intro">改胎压盒子的蓝牙地址与报警四道线。改完按各自「保存」写入。</string>
+
+    <!--
+      早期迭代：胎压设置页顶部新增「四轮圆形仪表」那块（界面规范.md §8.8）。
+      这一页才是 §8.8 说的「胎压设置页（四轮圆形仪表）」的真身——
+      桌面那张卡是缩略版（有高度上限），这一页是 88dp 的完整尺寸。
+    -->
+    <string name="tire_settings_gauges_title">四轮胎压</string>
+    <string name="tire_settings_gauges_hint">还没读到胎压：进车辆模式并通电后才有读数</string>
+
+    <string name="tire_settings_address_title">胎压盒子（OBD 蓝牙）</string>
+    <string name="tire_settings_address_label">蓝牙地址</string>
+    <string name="tire_settings_address_hint">例如 00:11:22:33:44:55</string>
+    <string name="tire_settings_address_note">填 OBD 盒子地址；留空走原车信号</string>
+    <string name="tire_settings_address_save">保存地址</string>
+    <string name="tire_settings_address_saved">地址已保存，下次连接盒子时生效</string>
+    <string name="tire_settings_address_effect_now">地址已保存，正在用新地址重连</string>
+    <string name="tire_settings_address_saved_failed">地址没保存成功，请再按一次；一直不行就去故障汇报页导出日志</string>
+
+    <string name="tire_settings_threshold_title">报警阈值</string>
+    <string name="tire_settings_threshold_note">四条线须递增；越界判危险，中间两段判警告</string>
+    <string name="tire_settings_field_danger_low">危险下限</string>
+    <string name="tire_settings_field_warn_low">警告下限</string>
+    <string name="tire_settings_field_normal_high">正常上限</string>
+    <string name="tire_settings_field_warn_high">警告上限</string>
+    <string name="tire_settings_unit_suffix">单位：%1$s</string>
+    <string name="tire_settings_threshold_save">保存阈值</string>
+    <string name="tire_settings_threshold_reset">恢复默认</string>
+    <string name="tire_settings_threshold_saved">阈值已保存，胎压卡的分档已经按新线重算</string>
+    <string name="tire_settings_threshold_saved_failed">阈值没保存成功，请再按一次；一直不行就去故障汇报页导出日志</string>
+    <string name="tire_settings_threshold_reset_done">已填回出厂的四条线，按「保存阈值」才写入本机</string>
+
+    <string name="tire_settings_error_not_number">%1$s不是数字，请填小数，例如 2.4</string>
+    <string name="tire_settings_error_not_positive">%1$s必须大于 0</string>
+    <string name="tire_settings_error_order">%1$s必须小于%2$s</string>
+    <string name="tire_settings_error_invalid">四条线没通过校验，请按「危险下限 &lt; 警告下限 &lt; 正常上限 &lt; 警告上限」逐条核对</string>
+    <string name="tire_settings_key_hint">方向键逐项移动 · 确认键进输入框 / 按按钮</string>
+
+    <string name="memory_clean_page_title">释放内存</string>
+    <string name="memory_clean_intro">勾选后清理；不勾不动任何应用。</string>
+    <string name="memory_clean_list">列出可清理的应用</string>
+    <string name="memory_clean_run">清理勾上的应用</string>
+    <string name="memory_clean_confirm_button">再按一次确认清理</string>
+    <string name="memory_clean_confirm_prefix">即将清理以下应用（再按一次确认按钮才会执行）：</string>
+    <string name="memory_clean_status_ready">按「列出可清理的应用」看看能清哪些</string>
+    <string name="memory_clean_status_unavailable">本车机不放行释放内存，要清后台请在系统设置里手动停应用</string>
+    <string name="memory_clean_status_empty">这台车没有可清理的后台应用，或者系统不给看后台清单</string>
+    <string name="memory_clean_status_listed">列出了 %1$d 个可清理的应用，勾选要清的</string>
+    <string name="memory_clean_status_selected">已勾 %1$d 个，约 %2$s；按「清理勾上的应用」</string>
+    <string name="memory_clean_status_nothing_checked">一个都没勾，什么都不会清理</string>
+    <string name="memory_clean_status_confirm">请确认上面的清单，再按一次才会真的清理</string>
+    <string name="memory_clean_status_done">已向 %1$d 个应用发出清理请求</string>
+    <string name="memory_clean_status_failed">清理请求没发出去，请再试一次；一直不行就去故障汇报页导出日志</string>
+    <string name="memory_clean_key_hint">方向键逐项移动 · 确认键勾选 / 按按钮</string>
+
+    <string name="clock_page_title">日期与时间</string>
+    <string name="clock_intro">不对时会误判日夜与定时任务，手动对一次</string>
+    <string name="clock_now_prefix">现在：</string>
+    <string name="clock_now_unknown">读不出系统时间</string>
+    <string name="clock_field_year">年</string>
+    <string name="clock_field_month">月</string>
+    <string name="clock_field_day">日</string>
+    <string name="clock_field_hour">时</string>
+    <string name="clock_field_minute">分</string>
+    <string name="clock_field_second">秒</string>
+    <string name="clock_time_apply">应用这个时间</string>
+    <string name="clock_zone_apply">应用这个时区</string>
+    <string name="clock_zone_label">时区</string>
+    <string name="clock_use_now">填入当前时间</string>
+    <string name="clock_status_ready">改完会回读确认，没生效会如实告诉你</string>
+    <string name="clock_status_view_only">本应用没有平台签名授权，改不了系统时间，只能跳到系统设置里手动改</string>
+    <string name="clock_status_zone_view_only">本应用没有平台签名授权，改不了时区，只能跳到系统设置里手动改</string>
+    <string name="clock_status_invalid">时、分、秒有一格不合法，请改到 0~23 / 0~59 之间</string>
+    <string name="clock_status_done">时间已改好并回读确认</string>
+    <string name="clock_status_zone_done">时区已改好并回读确认</string>
+    <string name="clock_status_refused">系统拒绝了这次改动（多半是没拿到平台签名授权）</string>
+    <string name="clock_status_reverted">改完又被系统改回去了，可能开着「自动确定时间」，请去系统设置里关掉它</string>
+    <string name="clock_status_unconfirmed">改动报成功了，但回读读不到系统时间，按没改处理</string>
+    <string name="clock_status_failed">改动失败，请再试一次；一直不行就去故障汇报页导出日志</string>
+    <string name="clock_manual_path">手动路径：系统设置 → 日期与时间</string>
+    <string name="clock_key_hint">方向键逐项移动 · 确认键改数字 / 按按钮</string>
+
+    <string name="bug_report_logs_source_system">系统日志快照（本机已授权读系统日志）</string>
+    <string name="bug_report_logs_source_app">本应用自己的日志（没有平台签名授权，读不到系统日志）</string>
+    <string name="bug_report_logs_capture">抓一份日志</string>
+    <string name="bug_report_logs_captured">已抓 %1$d 行，落盘到 %2$s</string>
+    <string name="bug_report_logs_empty">这次没抓到内容</string>
+
+    <string name="platform_privilege_kill_background">释放内存</string>
+    <string name="platform_privilege_clock">离线对时</string>
+    <string name="platform_privilege_read_logs">系统日志</string>
+    <string name="memory_clean_title">释放内存</string>
+
+    <!-- ==========================================================================
+         早期迭代 #118 / #119：HSV 取色器与取色弹层。
+
+         措辞口径：不写「随便调」，写清「实时看得到、点确定才记住、读不清会拦住」——
+         用户要知道自己在改什么、什么时候落地、什么时候不让存。
+         ========================================================================== -->
+    <string name="color_picker_title">自定义主题色</string>
+    <string name="color_picker_confirm">确定</string>
+    <string name="color_picker_cancel">取消</string>
+    <string name="color_picker_open">自定义主题色…</string>
+    <string name="color_picker_entry_hint">自己调一支强调色：拖动三条滑块时全站立刻变色，点「确定」才会记住；对比度低于 3:1 时不让保存。</string>
+    <string name="color_picker_current">当前：自定义色 %1$s（对比度 %2$s）</string>
+    <string name="color_picker_ratio">对比度 %1$s（正文需 ≥ %2$s）</string>
+    <string name="color_picker_blocked">这支颜色对比度只有 %1$s，低于 3:1 无法读清，不能保存</string>
+    <!-- 三档提示：恢复路径是「取消」，不写「改回去」（本弹层没有那颗按钮）。 -->
+    <string name="color_picker_warn_pass">对比度达标，可以保存</string>
+    <string name="color_picker_warn_low">对比度偏低：当强调色够用，压正文可能读不清，建议换一支</string>
+    <string name="color_picker_warn_block">对比度不足 3:1，看不清：换一支颜色，或点「取消」保持原来的</string>
+
+    <!-- ==========================================================================
+         早期迭代：文件管理页（扫目录 → 列安装包 → 装 / 删）。
+
+         措辞口径：说清「扫哪儿、扫多深、点下去发生什么」——用户要把一个 APK 装到车机上，
+         最怕的是点了没反应、或者不知道刚才那个包去哪了。
+         一律不写「一键」「智能」，写实际行为。
+         ========================================================================== -->
+    <string name="file_browser_title">文件管理</string>
+    <string name="file_browser_entry">文件管理</string>
+    <!-- 传输页的出口：传完的包就在同一个目录里，一句话指过去，不合并两页。 -->
+    <string name="file_browser_open_from_transfer">打开文件管理，装刚传过来的包</string>
+    <string name="file_browser_intro">只扫两目录；点行安装，长按出操作表</string>
+    <string name="file_browser_key_hint">方向键移动 · 确认键装 · 菜单键出表</string>
+    <string name="file_browser_rescan">重新扫描</string>
+    <string name="file_browser_sort">排序：按时间</string>
+    <string name="file_browser_sort_time">排序：按时间</string>
+    <string name="file_browser_sort_name">排序：按名称</string>
+    <string name="file_browser_sort_size">排序：按大小</string>
+    <string name="file_browser_multi">多选</string>
+    <string name="file_browser_multi_on">退出多选</string>
+    <string name="file_browser_delete">删除</string>
+    <string name="file_browser_delete_checked">删除勾选的（%1$d）</string>
+    <string name="file_browser_install">安装</string>
+
+    <!-- 空态与扫描结果：分开说「没扫到」与「目录不存在」，两者下一步不同 -->
+    <string name="file_browser_empty">没找到安装包</string>
+    <string name="file_browser_empty_hint">把 APK 放进下载目录，或用「局域网传输」传过来，再点上面的「重新扫描」。</string>
+    <string name="file_browser_status_scanning">正在扫描…</string>
+    <string name="file_browser_status_scanned">找到 %1$d 个安装包 · 共 %2$s</string>
+    <string name="file_browser_status_no_roots">本机没有可读的存储目录，插上 U 盘后点「重新扫描」</string>
+    <string name="file_browser_status_nothing_checked">还没勾选任何一行</string>
+    <string name="file_browser_status_deleted">已删除 %1$d 个 · 释放 %2$s</string>
+    <string name="file_browser_status_delete_failed">%1$d 个没删掉：文件可能在一个只读的挂载点上</string>
+
+    <!-- 版本行：读不到就明说，不显示一个假的 v (0) -->
+    <string name="file_browser_version_unknown">版本读不到</string>
+    <string name="file_browser_row">%1$s\n%2$s · %3$s</string>
+    <string name="file_browser_row_multi">[%1$s] %2$s\n%3$s · %4$s</string>
+
+    <!-- 安装结果。失败要说下一步，不能只说「失败」 -->
+    <string name="file_browser_install_started">已打开系统安装器，请在安装器里点「安装」</string>
+    <string name="file_browser_install_silent">已提交给系统静默安装，装完自动生效</string>
+    <string name="file_browser_install_denied">需要先允许本应用「安装未知应用」，点下面的按钮去设置里打开</string>
+    <string name="file_browser_install_no_installer">本车机没有可用的安装器，请用 U 盘或经 ADB 安装</string>
+    <string name="file_browser_install_uri_failed">安装包共享失败，换一个目录里的包试试</string>
+    <string name="file_browser_install_file_gone">安装包已经不在了，重新扫描一次</string>
+    <string name="file_browser_install_failed">安装没有发起成功，换一个包试试</string>
+    <string name="file_browser_install_unreadable">这个包的版本读不到，可能没下载完整，不宜安装</string>
+    <string name="file_browser_install_guard_signature">这是本应用的升级包，但签名与已装版本不一致，需先卸载旧版（会丢配置）</string>
+    <string name="file_browser_install_guard_downgrade">这是本应用的升级包，但版本号没有递增，已拒绝降级安装</string>
+    <string name="file_browser_unknown_sources">去打开「安装未知应用」</string>
+
+    <!-- 权限：拒绝之后必须说清「哪一块看得到、哪一块看不到」 -->
+    <string name="file_browser_permission_ask">要列出下载目录里的安装包，需要「读取存储」权限。传输目录里的包不受影响，仍然可以装。</string>
+    <string name="file_browser_permission_denied">没有「读取存储」权限：下载目录和 U 盘里的包看不到，只能列出传输目录里的。要全看，去系统设置里给本应用打开这项权限。</string>
+    <string name="file_browser_permission_grant">申请「读取存储」权限</string>
+    <string name="file_browser_permission_settings">去系统设置里授权</string>
+
+    <!-- 二次确认与操作表 -->
+    <string name="file_browser_confirm_delete_title">删除安装包</string>
+    <string name="file_browser_confirm_delete_one">确定删除「%1$s」？删了就找不回来了。</string>
+    <string name="file_browser_confirm_delete_many">确定删除勾选的 %1$d 个安装包？删了就找不回来了。</string>
+    <string name="file_browser_confirm_ok">删除</string>
+    <string name="file_browser_confirm_cancel">取消</string>
+    <string name="file_browser_actions_title">%1$s</string>
+    <string name="file_browser_action_install">安装这个包</string>
+    <string name="file_browser_action_delete">删除这个包</string>
+    <string name="file_browser_action_check">勾选 / 取消勾选</string>
+
+    <!--
+      本地曲库页（早期迭代，界面规范.md §8.11）。
+
+      放在文件末尾而不是音乐那一段旁边：差距表里有一批
+      「strings.xml:行号」锚点，音乐段前面插东西会把它们整体顶掉。
+      新增条目一律追加在末尾，锚点行号不动。
+
+      分类片用「艺人」还是「歌手」以本页为准：界面规范.md §8.11 与实拍文件名
+      都写「歌手」（另一种叫法「艺人」是别家的文案，本页自绘，
+      用本工程自己的说法）。
+    -->
+    <string name="music_library_title">曲库</string>
+    <string name="music_library_tab_songs">歌曲</string>
+    <string name="music_library_tab_album">专辑</string>
+    <string name="music_library_tab_artist">歌手</string>
+    <string name="music_library_tab_folder">文件夹</string>
+    <string name="music_library_group_count">%1$d 首</string>
+    <!-- 五态：正常 / 空 / 错误 / 加载。每态都要有一句人话原因。 -->
+    <string name="music_library_empty_title">曲库是空的</string>
+    <string name="music_library_empty_hint">插上 U 盘，或把歌拷进车机的 Music 文件夹</string>
+    <string name="music_library_error_title">读不到曲库</string>
+    <string name="music_library_error_hint">车机没读到存储里的音乐：U 盘可能没插好，或者这一台没有音乐文件</string>
+    <string name="music_library_loading_title">正在扫描曲库…</string>
+    <string name="music_library_loading_hint">正在找 U 盘和 Music 文件夹里的歌</string>
+
+    <!--
+      早期迭代：收藏 / 歌单 / 队列（界面规范.md §8.12）。
+
+      全部追加在末尾（不动前面各段的行号——差距表里有 strings.xml 的行号锚点）。
+
+      **文案口径**：每处都要有一句「人话原因」，不写「IO 异常」「操作失败」这类
+      用户读不懂的话；文案里点了名的动作必须真能按到（早期迭代卡点 3 的同一条规矩）。
+    -->
+    <string name="music_library_tab_favorite">收藏</string>
+    <string name="music_library_tab_playlist">歌单</string>
+
+    <!-- 收藏页五态 -->
+    <string name="music_favorite_empty_title">还没有收藏</string>
+    <string name="music_favorite_empty_hint">在「歌曲」那一页挑一首，按「收藏」存起来；存过的歌会一直留在车机上</string>
+    <string name="music_favorite_error_title">收藏没能存上</string>
+    <string name="music_favorite_error_hint">车机的存储可能满了或者写不进去，拔掉 U 盘再试一次</string>
+    <string name="music_favorite_loading_title">正在读收藏…</string>
+    <string name="music_favorite_loading_hint">车机正在把存过的歌读出来</string>
+
+    <!-- 歌单页五态 -->
+    <string name="music_playlist_empty_title">还没有歌单</string>
+    <string name="music_playlist_empty_hint">按下面的「新建歌单」建一个，然后把想听的歌放进去</string>
+    <string name="music_playlist_error_title">歌单没能存上</string>
+    <string name="music_playlist_error_hint">车机的存储可能满了或者写不进去，拔掉 U 盘再试一次</string>
+    <string name="music_playlist_loading_title">正在读歌单…</string>
+    <string name="music_playlist_loading_hint">车机正在把建好的歌单读出来</string>
+         详情页只有「回到歌单」一枚动作片，那句里点名的动作根本按不到）。 -->
+    <string name="music_playlist_detail_empty_title">这条歌单还是空的</string>
+    <string name="music_playlist_detail_empty_hint">按「回到歌单」回去，再回曲库给歌按行尾的「加入歌单」</string>
+    <!-- 歌单列表行：名称 + 曲目数；内置「喜欢」带一个标记 -->
+    <string name="music_playlist_track_count">%1$d 首</string>
+    <string name="music_playlist_system_tag">内置</string>
+    <!--
+      新建 / 重命名用的三个预设名。
+
+      **为什么是预设而不是自由输入**：车机上没有中文输入法（也不装第三方键盘），
+      自由输入意味着用户在方向键上敲不出「通勤」这两个字。三个预设名覆盖了
+      绝大多数场景（通勤 / 夜路 / 我的歌单），重命名就是在三个之间换一个。
+      自由取名留到下一轮（要单独设计字符循环输入）。
+    -->
+    <string name="music_playlist_name_1">通勤</string>
+    <string name="music_playlist_name_2">夜路</string>
+    <string name="music_playlist_name_3">我的歌单</string>
+    <string name="music_playlist_pick_name_title">选一个名字</string>
+    <string name="music_playlist_pick_name_hint">左右键选名字，确定键用这个名字</string>
+
+    <!-- 动作片文案 -->
+    <string name="music_action_favorite">收藏</string>
+    <string name="music_action_favorite_remove">取消收藏</string>
+    <string name="music_action_playlist_new">新建歌单</string>
+    <string name="music_action_playlist_rename">重命名</string>
+    <string name="music_action_playlist_delete">删除</string>
+    <string name="music_action_playlist_cancel_pick">取消选择</string>
+    <string name="music_action_playlist_add">加入歌单</string>
+    <string name="music_action_playlist_confirm_delete">再按一次就删掉</string>
+    <string name="music_action_playlist_remove_track">移出歌单</string>
+    <string name="music_action_playlist_back">回到歌单</string>
+
+    <!-- 收藏页 / 歌单页的标题（取证页与嵌入使用；曲库页那两片用的是 tab 文案） -->
+    <string name="music_favorites_title">收藏</string>
+    <string name="music_playlist_title">歌单</string>
+
+    <!-- 队列页 -->
+    <string name="music_queue_title">播放队列</string>
+    <string name="music_queue_empty_title">队列是空的</string>
+    <string name="music_queue_empty_hint">在曲库里选一首歌起播，这里就会列出接下来要放的歌</string>
+    <string name="music_queue_error_title">队列没能存上</string>
+    <string name="music_queue_error_hint">车机的存储可能满了或者写不进去，拔掉 U 盘再试一次</string>
+    <string name="music_queue_loading_title">正在读队列…</string>
+    <string name="music_queue_loading_hint">车机正在把接下来要放的歌读出来</string>
+    <!--
+      早期迭代：队列分组。组头 = 「这批歌从哪来」+ 「N 首」。
+      四种批都真的能起播（见 QueueGroup 类注释）；云盘 / 收音机不进队列，
+      播放列表 / 最近播放点歌走整库重建，都不单独造组。
+    -->
+    <string name="music_queue_group_library">本地曲库</string>
+    <string name="music_queue_group_album">专辑 · %1$s</string>
+    <string name="music_queue_group_artist">歌手 · %1$s</string>
+    <string name="music_queue_group_folder">文件夹 · %1$s</string>
+    <string name="music_queue_group_ungrouped">未分组</string>
+    <string name="music_queue_group_count">%1$d 首</string>
+    <string name="music_action_queue_up">上移</string>
+    <string name="music_action_queue_down">下移</string>
+    <string name="music_action_queue_remove">移除</string>
+    <string name="music_action_queue_clear">清空队列</string>
+    <!-- 当前曲标记：与「正在放」三字对齐 -->
+    <string name="music_queue_current">正在放</string>
+
+    <!--
+      早期迭代：分组详情页（专辑 / 艺人 / 文件夹）与最近播放页。
+      **全部追加在末尾**，前面的行号锚点不动。
+    -->
+    <!-- 曲库页第七片 -->
+    <string name="music_library_tab_recent">最近</string>
+
+    <!-- 最近播放页 -->
+    <string name="music_recent_title">最近播放</string>
+    <string name="music_recent_subtitle">按最近播放的先后倒着排，最多留 %1$d 首</string>
+    <string name="music_recent_empty_title">还没有播放记录</string>
+    <string name="music_recent_empty_hint">在曲库里挑一首歌起播，这里就会按听过的先后列出来；关机再开也还在</string>
+    <string name="music_recent_error_title">最近播放没能存上</string>
+    <string name="music_recent_error_hint">车机的存储可能满了或者写不进去，拔掉 U 盘再试一次</string>
+    <string name="music_recent_loading_title">正在读最近播放…</string>
+    <string name="music_recent_loading_hint">车机正在把最近听过的歌读出来</string>
+
+    <!-- 分组详情页：副标题 -->
+    <string name="music_detail_count">%1$d 首</string>
+    <string name="music_detail_album_subtitle">%1$s · %2$d 首</string>
+    <string name="music_detail_artist_subtitle">%1$s · %2$d 首</string>
+    <string name="music_detail_folder_subtitle">%1$s · %2$d 首</string>
+    <!-- 封面位的内容描述（无障碍朗读用） -->
+    <string name="music_detail_album_cover_desc">专辑封面</string>
+
+    <!-- 分组详情页：底部动作 -->
+    <string name="music_detail_action_play">播放</string>
+    <string name="music_detail_action_queue">加入队列</string>
+    <string name="music_detail_action_favorite">收藏</string>
+    <string name="music_detail_favorite_done">已收藏这一组的 %1$d 首</string>
+
+    <!-- 分组详情页：五态文案（三页各一套，不共用一句） -->
+    <string name="music_detail_album_empty_title">这张专辑里没有歌</string>
+    <string name="music_detail_album_empty_hint">曲库里没找到这张专辑的曲子，换一张专辑看看</string>
+    <string name="music_detail_artist_empty_title">这位歌手没有歌</string>
+    <string name="music_detail_artist_empty_hint">曲库里没找到这位歌手的曲子，换一位歌手看看</string>
+    <string name="music_detail_folder_empty_title">这个文件夹里没有歌</string>
+    <string name="music_detail_folder_empty_hint">这个文件夹里没有能播的曲子，换一个文件夹看看</string>
+    <string name="music_detail_error_title">读不到这一组</string>
+    <string name="music_detail_error_hint">车机没读到这一组的歌：U 盘可能没插好，或者那一组已经被挪走了</string>
+    <string name="music_detail_loading_title">正在读这一组…</string>
+    <string name="music_detail_loading_hint">车机正在把这一组的歌读出来</string>
+
+    <!--
+      早期迭代：曲库页信息结构重排（左侧导航 + 4 页签 + 全部播放行 +
+      圆角描边空态卡，界面规范.md §8.11）。
+
+      文案**全部本工程自写**。
+    -->
+    <!-- 「全部播放」行左半：点了按当前列表顺序起播 -->
+    <string name="music_library_play_all">全部播放</string>
+
+    <!--
+      ============ 早期迭代：P3 界面（搜索 / A-Z / 清除记录 / 分享歌词） ============
+      文案全部自写，措辞刻意「说人话、点名的动作真能按到」（早期迭代卡点 3 的规矩）。
+    -->
+
+    <!-- 曲库页顶部那枚搜索入口（**不是输入框**：车机没有软键盘，按下去才进搜索页） -->
+    <string name="music_library_search_entry">搜索曲库</string>
+    <!-- 入口右端的小字：说清「按一下就进去」，不让人等光标 -->
+    <string name="music_library_search_entry_hint">按确定键</string>
+
+    <!-- 搜索页标题 -->
+    <string name="music_library_search_title">搜索曲库</string>
+    <!-- 还没敲任何字母时，查询行显示这一句（它就是「当前查询串」的位置） -->
+    <string name="music_library_search_placeholder">按下面的字母开始搜</string>
+    <!-- 退格一枚字符 -->
+    <string name="music_library_search_backspace">退格</string>
+    <!-- 清空整个查询串 -->
+    <string name="music_library_search_clear">清空</string>
+    <!-- 空态（自带底板的那张卡里；%1$d 是命中数，恒为 0，留参数只为与其它空态同一形状） -->
+    <string name="music_library_search_empty_title">没找到</string>
+    <string name="music_library_search_empty_hint">没有匹配的歌；按「退格」或「清空」重搜</string>
+
+    <!-- 索引栏最后一格「#」的说明（无障碍读屏 / 取证页用） -->
+    <string name="music_az_other">其它</string>
+
+    <!-- 最近播放：清除全部记录（二次确认） -->
+    <string name="music_recent_clear">清除记录</string>
+    <string name="music_recent_clear_confirm_title">清除全部播放记录？</string>
+    <string name="music_recent_clear_confirm_message">清掉之后这 %1$d 条记录就找不回来了（歌本身还在曲库里）。</string>
+    <string name="music_recent_clear_confirm_ok">清除</string>
+    <string name="music_recent_cleared">已清除播放记录</string>
+    <string name="music_recent_clear_failed">没清掉：车机存储写不进去，稍后再试</string>
+
+    <!-- 分享歌词（纯文本 + 剪贴板，不做图片、不做系统分享） -->
+    <string name="music_lyric_share_action">分享歌词</string>
+    <string name="music_lyric_share_title">分享歌词</string>
+    <string name="music_lyric_share_copy">复制</string>
+    <string name="music_lyric_share_copied">歌词已复制</string>
+    <string name="music_lyric_share_copy_failed">复制失败：车机的剪贴板这会儿用不了</string>
+
+    <!-- 「添加来源」页标题 -->
+    <string name="music_sources_title">音乐服务器</string>
+    <!-- 已添加区标题（%1$d 是台数） -->
+    <string name="music_sources_added_title">已添加（%1$d 台）</string>
+    <!-- 添加表单区标题 -->
+    <string name="music_sources_form_title">添加一台</string>
+    <!-- 空态 -->
+    <string name="music_sources_empty_title">还没有添加服务器</string>
+    <string name="music_sources_empty_hint">填地址即可入曲库；不填也能插 U 盘</string>
+    <!-- 字段提示 -->
+    <string name="music_sources_name_hint">名称（比如「客厅」）</string>
+    <string name="music_sources_address_hint">地址（192.168.1.10 或 nas.local）</string>
+    <string name="music_sources_port_hint">端口（留空按类型默认）</string>
+    <string name="music_sources_user_hint">用户名（不填就匿名访问）</string>
+    <string name="music_sources_password_hint">密码</string>
+    <!-- 动作 -->
+    <string name="music_sources_save">保存</string>
+    <string name="music_sources_refresh">刷新</string>
+    <string name="music_sources_edit">改</string>
+    <string name="music_sources_delete">删</string>
+    <!-- 状态行 -->
+    <string name="music_sources_status_ready">填好地址之后按「保存」，回到曲库就能看到这台服务器的歌</string>
+    <string name="music_sources_status_saved">已保存。回到曲库就能看到这台服务器的歌</string>
+    <string name="music_sources_status_updated">已改好。</string>
+    <string name="music_sources_status_deleted">已删掉这一台。</string>
+    <string name="music_sources_status_no_address">地址还没填：写主机名或 IP，比如 192.168.1.10</string>
+    <string name="music_sources_status_bad_port">端口不合法：填 1 到 65535 之间的数字，留空就按类型默认</string>
+    <string name="music_sources_status_duplicated">这一台已经加过了：同样的地址和端口只能加一次</string>
+    <string name="music_sources_status_failed">没存上：车机存储写不进去，稍后再试</string>
+    <string name="music_sources_status_syncing">正在连服务器…</string>
+    <string name="music_sources_status_sync_failed">没连上：%1$s</string>
+    <string name="music_sources_status_sync_ok">已同步：%1$d 首远端的歌</string>
+    <string name="music_sources_status_none_configured">还没有配任何服务器，插 U 盘也能听歌。</string>
+    <!-- 「全部播放」行的计数（%1$d 是本机可播的曲目数；远端的不混进来，见 §8.14.5） -->
+    <string name="music_library_playable_count">%1$d 首可播</string>
+    <!-- 曲库页的服务器入口 -->
+    <string name="music_library_sources_entry">音乐服务器</string>
+    <string name="music_library_sources_entry_hint">可以连 NAS</string>
+    <!-- 曲库页的同步状态行 -->
+    <string name="music_library_sources_syncing">正在连服务器…</string>
+    <string name="music_library_sources_sync_failed">没连上：%1$s</string>
+    <string name="music_library_sources_sync_ok">已连上 %1$d 首远端的歌</string>
+
+    <!-- 认证方式区的标题 -->
+    <string name="music_sources_auth_title">认证方式</string>
+    <!-- 两片：令牌认证（默认）/ 明文 hex -->
+    <string name="music_sources_auth_token">令牌认证</string>
+    <string name="music_sources_auth_password">明文 hex</string>
+    <!-- 说明一行小字：LDAP 账号只能用「明文 hex」；普通账号用「令牌」 -->
+    <string name="music_sources_auth_hint">LDAP 账号只能用「明文 hex」；普通账号用「令牌」</string>
+    <!-- 「测试连接」按钮 -->
+    <string name="music_sources_test_connection">测试连接</string>
+    <!-- 测试连接三态（%1$s 是服务器回的话 / 错误码翻的人话） -->
+    <string name="music_sources_probe_connecting">正在连接…</string>
+    <string name="music_sources_probe_ok">连上了：%1$s</string>
+    <string name="music_sources_probe_ok_plain">连上了，这套地址和密码能用</string>
+    <string name="music_sources_probe_failed">连不上：%1$s</string>
+    <!-- 曲库页的远端索引状态（%1$d 是远端曲目条数） -->
+    <string name="music_library_sources_index_cached">显示的是上次缓存的 %1$d 首（没连上）</string>
+    <string name="music_library_sources_index_live">已连上 %1$d 首</string>
+
+    <!-- P5：曲库页本机行行尾第三枚动作片 -->
+    <string name="music_action_tag_edit">改标签</string>
+    <!-- P5：「编辑标签」页 -->
+    <string name="music_tag_edit_title">编辑标签</string>
+    <string name="music_tag_field_title">标题</string>
+    <string name="music_tag_field_artist">艺术家</string>
+    <string name="music_tag_field_album">专辑</string>
+    <string name="music_tag_cover_pick">换封面</string>
+    <string name="music_tag_cover_desc">当前封面</string>
+    <string name="music_tag_save">保存</string>
+    <!-- P5：状态行四句人话（成功 / 失败 / 没文件 / 正在保存） -->
+    <string name="music_tag_status_saving">正在保存…</string>
+    <string name="music_tag_status_saved">保存好了。回到曲库就能看到新的名字</string>
+    <string name="music_tag_status_failed">没保存上：这个格式不支持改标签，或者文件是只读的</string>
+    <string name="music_tag_status_no_file">这个文件不在了，没法改标签</string>
+    <!-- P5：换封面两态 -->
+    <string name="music_tag_status_cover_picked">封面选好了，保存后就写进去</string>
+    <string name="music_tag_status_cover_failed">这张图读不出来，换一张试试</string>
+
+    <!-- P6：音乐页的「投屏」入口与设备浮层 -->
+    <string name="music_cast_action">投屏</string>
+    <string name="music_cast_devices_title">投屏设备</string>
+    <string name="music_cast_scanning">正在找设备…</string>
+    <string name="music_cast_found">找到 %1$d 台</string>
+    <string name="music_cast_none">没找到设备（确认在同一 WiFi）</string>
+    <string name="music_cast_connected">正在投到「%1$s」</string>
+    <string name="music_cast_stop">停止投屏</string>
+    <string name="music_cast_failed">投屏失败：%1$s</string>
+
+    <!-- 海拔（车辆模式的一张卡） -->
+    <string name="altitude_title">海拔</string>
+
+    <!--
+      告警浮层带（早期迭代，方向 C）。
+      整条带只有这一处新增文案：「查看」动作片的那四个字。
+      带上其余文字（大数字 / 一句人话）全部由各告警源产出
+      （`desktop/TireAlertTexts` / `desktop/DriveAlertTexts` 等，复用 strings.xml 里既有的
+      胎压 / 车门 / 电池文案），**本文件不再为带另造一套措辞** —— 同一件事两套说法，用户学不到任何东西。
+      早期迭代：车门 / 电池两条告警源接进聚合器，带需要这两条的读数与说明；
+      这两条在原文里没有现成措辞，故在此各补一条（与卡片行同源，不另造说法）。
+    -->
+    <string name="alert_band_action">查看</string>
+    <string name="alert_door_title">%1$d 门未关</string>
+    <string name="alert_door_detail">行车中车门未关，请检查</string>
+    <string name="alert_battery_title">充电异常</string>
+    <string name="alert_battery_detail">电池充电异常，请检查充电系统</string>
+
+    <!--
+      早期迭代：桌面卡片双排布局（每行几张）。
+      文案只写「现在的档」，不复述「双排布局」这种内部叫法。
+    -->
+    <string name="tile_columns_title">每行卡片数</string>
+    <string name="tile_columns_one">每行 1 张</string>
+    <string name="tile_columns_two">每行 2 张</string>
+    <string name="tile_columns_hint">切换只重排位置，卡片本身与顺序都不动</string>
+
+    <!--
+      早期迭代：防烧屏屏保。
+      「任意键 / 点一下」两句话写在屏保层自己身上（desktop/ScreensaverView 的
+      那个退出点），不在每页各写一遍。屏保内容只有一行时间，这一句是它唯一的说明。
+    -->
+    <string name="screensaver_exit_hint">点一下或按任意键退出</string>
+
+    <string name="config_backup_title">配置备份</string>
+    <string name="config_backup_hint">导出一份桌面配置，出问题时把短码报过来就能复现</string>
+    <string name="config_backup_export">导出配置</string>
+    <string name="config_backup_import_hint">点一条导入；导入前会先核对版本</string>
+    <string name="config_backup_file_row">%1$s</string>
+    <string name="config_backup_list_empty">还没有导出过配置</string>
+    <string name="config_backup_status_idle">还没操作</string>
+    <string name="config_backup_exporting">正在导出…</string>
+    <string name="config_backup_export_done">已导出，短码 %1$s · %2$s 项\n%3$s</string>
+    <string name="config_backup_importing">正在导入…</string>
+    <string name="config_backup_import_done">已导入 %1$s 项配置</string>
+    <string name="config_backup_unavailable">本机没有可用的配置存储</string>
+    <string name="config_backup_failed_io">没成功：读写文件出错，配置一个字节都没改</string>
+    <string name="config_backup_failed_unknown">没成功：原因不明，配置一个字节都没改</string>
+    <string name="config_backup_failed_version_old">没导入：这份备份比当前版本旧，请用当前版本重新导出一次</string>
+    <string name="config_backup_failed_version_new">没导入：这份备份比当前版本新，先把桌面更新到同一版本</string>
+    <string name="config_backup_failed_no_version">没导入：文件里没有版本号，不像是本功能导出的配置</string>
+    <string name="config_backup_failed_not_config">没导入：这不是本功能的配置文件</string>
+    <string name="config_backup_failed_empty">没导入：文件是空的</string>
+    <string name="config_backup_failed_not_found">没导入：找不到这个文件</string>
+    <string name="config_backup_failed_no_settings">没导入：文件里没有可用的配置项</string>
+    <string name="hvac_mini_title">Mini 空调</string>
+    <string name="hvac_mini_temp_minus">降低温度</string>
+    <string name="hvac_mini_temp_plus">升高温度</string>
+    <string name="hvac_mini_fan_minus">降低风量</string>
+    <string name="hvac_mini_fan_plus">升高风量</string>
+    <string name="hvac_mini_unavailable">空调不可用：%1$s</string>
+
+         预设名与预设表一一对应，只在这一处定义。 -->
+    <string name="hvac_quick_title">快速模式</string>
+    <string name="hvac_quick_presets_title">预设</string>
+    <string name="hvac_quick_slots_title">自定义槽</string>
+    <string name="hvac_quick_save">存入</string>
+    <string name="hvac_quick_recall">调出</string>
+    <string name="hvac_quick_slot">槽%1$d</string>
+    <string name="hvac_quick_unavailable">空调不可用：%1$s</string>
+    <string name="hvac_preset_cool_strong">强冷</string>
+    <string name="hvac_preset_cool_comfort">凉快</string>
+    <string name="hvac_preset_warm_strong">强热</string>
+    <string name="hvac_preset_warm_comfort">暖和</string>
+    <string name="hvac_preset_defrost">除霜</string>
+    <string name="hvac_preset_vent">通风</string>
+    <string name="hvac_preset_eco">经济</string>
+
+    <string name="hvac_extras_title">座椅与舒适</string>
+    <string name="hvac_seat_memory_title">加热通风记忆</string>
+    <string name="hvac_seat_memory_unsupported">本机不支持座椅记忆：%1$s</string>
+    <string name="hvac_seat_memory_unavailable">加热通风记忆不可用：%1$s</string>
+    <string name="hvac_auto_temp_experimental">自动调温（实验性）</string>
+    <string name="hvac_auto_temp_unavailable">自动调温不可用：%1$s</string>
+    <string name="hvac_extras_turn_on">开启</string>
+    <string name="hvac_extras_turn_off">关闭</string>
+    <string name="hvac_switch_mini">紧凑档</string>
+    <string name="hvac_switch_full">完整档</string>
+
+         Android 6+ 新装默认没有「显示在其他应用上层」，球与桌宠共用一个服务，
+         于是两样一起消失。三档文案由 floatball/FloatBallAccess 给出，
+         这里只写「为什么」与「下一步」，不写技术名词（车主语言）。 -->
+    <string name="float_ball_permission_hint">悬浮球与桌宠需要「显示在其他应用上层」权限才能显示</string>
+    <string name="float_ball_action_grant">去授权</string>
+    <string name="float_ball_action_on">打开</string>
+    <string name="float_ball_action_off">关闭</string>
+    <string name="float_ball_state_on">已开启，桌面上的悬浮球与桌宠会一直显示</string>
+    <string name="float_ball_state_off">现在关着，桌面上没有悬浮球与桌宠</string>
+    <string name="float_ball_state_blocked">缺少「显示在其他应用上层」授权，球与桌宠显示不出来。点「去授权」打开系统设置</string>
+    <string name="float_ball_state_blocked_manual">缺少「显示在其他应用上层」授权，球与桌宠显示不出来。本机把授权页裁掉了，请到 设置 → 应用 → 本应用 → 权限 里手动打开</string>
+    <!-- 磁贴的名字与一句话状态：与「悬浮 Dock」同一档用语，不写英文。 -->
+    <string name="float_ball_title">悬浮球与桌宠</string>
+    <string name="float_ball_tile_state">桌面上的小球和宠物</string>
+    <string name="float_ball_turned_on">悬浮球与桌宠已打开</string>
+    <string name="float_ball_turned_off">悬浮球与桌宠已关闭</string>
+
+         一键触发预设场景的磁贴文案 -->
+    <string name="toolbox_tile_scenes">动效场景</string>
+    <string name="toolbox_tile_scenes_state">一键触发预设场景</string>
+
+    <!-- 动效场景页文案 -->
+    <string name="scenes_title">动效场景</string>
+    <string name="scenes_status_ready">选择一个场景，一键触发</string>
+    <string name="scenes_key_hint">方向键选择，确认键触发</string>
+
+    <!-- 场景名称与描述 -->
+    <string name="scene_my_car_name">我上车</string>
+    <string name="scene_my_car_desc">开启空调至 22℃，风量 3，吹面模式</string>
+    <string name="scene_night_cruise_name">夜间巡航</string>
+    <string name="scene_night_cruise_desc">切夜间档，音量 50%，壁纸切动态</string>
+
+    <!-- 执行状态 -->
+    <string name="scenes_executing">执行中…</string>
+    <string name="scenes_success">场景已触发</string>
+    <string name="scenes_partial_success">部分动作已执行</string>
+    <string name="scenes_failed">执行失败</string>
+
+         三档由 domain/OverlayPermissionState 给出（唯一判据）。文案口径：
+         只写「现在是什么」与「下一步在哪」，不承诺「打开后一定正常」——
+         授权开关在系统那一侧，我们只负责把他送到那一页。
+         拿不到状态就照实写「无法判定」，不给会把人领偏的指路。 -->
+    <string name="overlay_state_granted">已授权，系统允许本应用显示在其他应用上层</string>
+    <string name="overlay_state_denied">未授权，系统不允许本应用显示在其他应用上层。点「去授权」到系统设置里打开</string>
+    <string name="overlay_state_denied_manual">未授权，系统不允许本应用显示在其他应用上层。本机没有这一页，请到 设置 → 应用 → 本应用 → 权限 里手动打开</string>
+    <string name="overlay_state_unknown">无法判定：本机没有可用的查询接口，授权状态请在系统设置里确认</string>
+    <string name="clock_fields_label">设置时间（年 / 月 / 日 / 时 / 分 / 秒）</string>
+
+    <string name="dock_overlay_home_desc">回到桌面</string>
+    <string name="dock_overlay_preview_home_hint">预览里点回桌面不会退出当前设置页。</string>
+    <string name="fly_screen_title">副屏导航投影</string>
+    <string name="fly_screen_hint">副屏接入时自动投导航画面</string>
+    <string name="fly_screen_switch_on">已开启</string>
+    <string name="fly_screen_switch_off">已关闭</string>
+    <string name="fly_screen_idle">等待导航引导</string>
+    <string name="fly_screen_idle_dist">—</string>
+    <string name="fly_screen_turn_desc">转向指示</string>
+
+    <string name="vehicle_control_row_desc">常用车控快捷入口</string>
+    <string name="vehicle_control_climate">空调</string>
+    <string name="vehicle_control_seat">座椅记忆</string>
+    <string name="vehicle_control_drive">驾驶模式</string>
+    <string name="vehicle_control_tire">胎压</string>
+    <string name="vehicle_control_bt">蓝牙音乐</string>
+    <string name="vehicle_control_360">360全景</string>
+    <string name="vehicle_control_bt_unavailable">未检测到蓝牙音乐应用或设备未连接</string>
+    <string name="vehicle_control_avm_unavailable">未检测到 360 全景相机应用</string>
+
+    <string name="app_container_bar_desc">桌面应用容器</string>
+    <string name="app_container_title">应用</string>
+    <string name="app_container_all_title">全部应用</string>
+    <string name="app_container_count_unit">%1$d 款</string>
+    <string name="app_container_count_separator"> · %1$d</string>
+    <string name="app_container_count_unknown">—</string>
+    <string name="app_container_expand">展开</string>
+    <string name="app_container_expand_all">全部 %1$d 款</string>
+    <string name="app_container_collapse">收起</string>
+    <string name="app_container_page_prev">上一页</string>
+    <string name="app_container_page_next">下一页</string>
+    <string name="app_container_page_indicator">第 %1$d / %2$d 页</string>
+    <string name="app_container_empty_collapsed">桌面暂无应用 · 按这里刷新</string>
+    <string name="app_container_empty_title">还没有可打开的应用</string>
+    <string name="app_container_empty_hint">安装应用后会自动出现在这里</string>
+    <string name="app_container_rescan">重新扫描</string>
+    <string name="app_container_error_msg">读取已装应用失败，请重试</string>
+    <string name="app_container_retry">重试</string>
+    <string name="app_container_loading_desc">正在加载应用</string>
+
+    <string name="toolbox_tile_ambient_light">氛围灯</string>
+    <string name="toolbox_tile_ambient_light_state">待适配与状态查看</string>
+    <string name="ambient_page_title">氛围灯</string>
+    <string name="ambient_channel_pending">通道未接入</string>
+    <string name="ambient_channel_ready">通道已接入</string>
+    <string name="ambient_channel_busy">通道占用中</string>
+    <string name="ambient_channel_failed">通道异常</string>
+    <string name="ambient_action_refresh">刷新</string>
+    <string name="ambient_action_refreshing">刷新中…</string>
+    <string name="ambient_action_back">返回</string>
+    <string name="ambient_item_master">全局总控</string>
+    <string name="ambient_item_music_sync">音乐同步</string>
+    <string name="ambient_state_available">可用</string>
+    <string name="ambient_state_unavailable">不可用</string>
+    <string name="ambient_state_unverified">未核实</string>
+    <string name="ambient_section_zones">── 分区 ──</string>
+    <string name="ambient_zones_empty">暂无已验证分区</string>
+    <string name="ambient_ctrl_master_unavailable">总开关 · 不可用</string>
+    <string name="ambient_ctrl_music_unverified">音乐同步 · 未核实</string>
+    <string name="ambient_ctrl_zone_unavailable">分区控制 · 不可用</string>
+    <string name="ambient_card_observed_title">车端观测</string>
+    <string name="ambient_card_prefs_title">偏好意图</string>
+    <string name="ambient_obs_master_unknown">总开关：—</string>
+    <string name="ambient_obs_master_value">总开关：%1$s</string>
+    <string name="ambient_obs_color_unknown">颜色：—</string>
+    <string name="ambient_obs_color_value">颜色：%1$d</string>
+    <string name="ambient_pref_master_unset">总开关：未设置</string>
+    <string name="ambient_pref_master_on">总开关：已设置开</string>
+    <string name="ambient_pref_master_off">总开关：已设置关</string>
+    <string name="ambient_pref_music_unset">音乐同步：未设置</string>
+    <string name="ambient_pref_music_value">音乐同步：%1$d</string>
+    <string name="ambient_pref_zone_unset">分区开关：未设置</string>
+    <string name="ambient_pref_zone_on">分区开关：已设置开</string>
+    <string name="ambient_pref_zone_off">分区开关：已设置关</string>
+    <string name="ambient_outcome_accepted">已受理（待读回）</string>
+    <string name="ambient_outcome_not_implemented">当前通道待适配（NOT_IMPLEMENTED）</string>
+    <string name="ambient_outcome_no_evidence">无有效接口证据（NO_INTERFACE_EVIDENCE）</string>
+    <string name="ambient_outcome_domain_unknown">值域未核实（DOMAIN_UNKNOWN）</string>
+    <string name="ambient_outcome_no_permission">权限不足（NO_PERMISSION）</string>
+    <string name="ambient_outcome_disconnected">服务未连接（DISCONNECTED）</string>
+    <string name="ambient_outcome_timeout">请求超时（TIMEOUT）</string>
+    <string name="ambient_outcome_failed">执行失败（FAILED）</string>
+    <string name="ambient_outcome_prefs_save_failed">偏好保存失败（适配器已受理）</string>
+    <string name="ambient_status_busy">会话占用中，请稍后再试</string>
+    <string name="ambient_status_failed">会话打开失败</string>
+</resources>

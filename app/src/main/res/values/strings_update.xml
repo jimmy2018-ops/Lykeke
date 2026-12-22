@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  应用自更新页文案（P12 本软件自更新）。
+  单独一个文件是为了不与并行开发中的其他页面挤同一个 strings.xml；
+  Android 允许按功能拆 values 文件，键名在整个应用内仍唯一。
+  文案全部本项目自写。
+-->
+<resources>
+    <string name="page_update_entry">应用更新</string>
+    <string name="update_title">应用更新</string>
+    <string name="update_current_version">当前版本 %1$s</string>
+    <string name="update_unknown_version">未知</string>
+    <string name="update_footer_never">从未检查过 · 版本来源：GitHub Releases</string>
+    <string name="update_footer_checked">上次检查 %1$s · 版本来源：GitHub Releases</string>
+
+    <string name="update_check">检查更新</string>
+    <string name="update_download">下载安装包</string>
+    <string name="update_install">立即安装</string>
+    <string name="update_install_again">重新安装</string>
+    <string name="update_install_silent_again">再静默装一次</string>
+    <string name="update_dismiss">忽略此版本</string>
+    <string name="update_dismissed">已忽略此版本</string>
+
+    <string name="update_state_idle">点「检查更新」看看有没有新版本</string>
+    <string name="update_state_checking">正在检查新版本…</string>
+    <string name="update_state_up_to_date">已是最新版本</string>
+    <string name="update_state_available">发现新版本 %1$s</string>
+    <string name="update_state_dismissed">该版本已被忽略，不再主动提醒</string>
+    <string name="update_state_downloading">正在下载安装包…</string>
+    <string name="update_state_ready">安装包已就绪，点「立即安装」交给系统安装器</string>
+    <string name="update_state_installing">已打开系统安装器，请在安装器里确认安装</string>
+    <string name="update_state_installing_silent">已静默提交给系统（平台签名授权），装完会自动生效，不用去安装器点确认</string>
+    <string name="update_state_error">更新没有成功</string>
+
+    <string name="update_published_format">发布时间 %1$s</string>
+    <string name="update_size_format">安装包 %1$s</string>
+    <string name="update_size_kb">%1$d KB</string>
+    <string name="update_size_mb">%1$.1f MB</string>
+
+    <string name="update_notes_label">更新说明</string>
+    <string name="update_notes_empty">发布者没有填写更新说明</string>
+    <string name="update_no_apk">该版本没有附带安装包，请到发布页手动下载</string>
+    <string name="update_hint">本应用不会静默安装，安装由系统安装器确认；装完请重新打开应用</string>
+    <string name="update_key_hint">方向键切换 · 确认键执行</string>
+
+         为什么是这四句而不是「成功 / 失败」两句：Android 不提供安装结果回调，
+         本应用能判定的只有「本包换没换」。所以这里按「能确定什么就说什么」分档，
+         不确定的不替用户下结论——见 update/InstallOutcome 的类注释。 -->
+    <string name="update_outcome_waiting">已交给系统安装器，正等你确认</string>
+    <string name="update_outcome_succeeded">装好了：本机已经是新版本，重新打开应用即可使用</string>
+    <string name="update_outcome_not_completed">还没装成：本机版本号与安装前一样</string>
+    <string name="update_outcome_rejected">没能交给系统安装器</string>
+    <string name="update_outcome_none">还没有安装记录</string>
+
+    <string name="update_outcome_not_completed_hint">可能是系统安装器里点了取消，也可能是车机固件拦下了这次安装。可以按「再装一次」重来；一直拦就改用 U 盘：把安装包拷进 U 盘插到车上，用文件管理器点开安装。</string>
+    <string name="update_outcome_rejected_hint">先按提示放行「安装未知应用」，再回来按「再装一次」。这台车机如果没有可用的安装器，就只能走 U 盘安装。</string>
+    <string name="update_outcome_installed_format">上次更新已装好：现在是 %1$s</string>
+    <string name="update_outcome_label">安装结果</string>
+</resources>

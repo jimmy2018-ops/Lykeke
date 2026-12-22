@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  桌面空位提示（「桌面还没有快捷方式 / 按这里添加」）日间档底板。
+
+  为什么要有这块底：这一格原来直接压壁纸（bg_item_selector 的常态分支 bg_item_normal
+  是 #00000000 全透明），而日间档字色是 text_primary_light(#1A1A1A)——深字压深壁纸
+  实测几乎看不见。壁纸是用户自选图，亮度不可控，只换字色永远有一半壁纸不达标，
+  所以改成「先把底固定下来，再让字压这块底」：底是 glass_fill_day（55% 白），
+  与磁贴同一套玻璃语言，最坏情况（纯黑壁纸）合成 #B3B3B3，深字仍有 8.30:1。
+
+  焦点态：底不变，只把边换成 2dp 的 card_stroke_focused_light（对白底 4.10:1 ≥3:1）。
+  不用 focus_border(#38BDF8)——它压白底只有 2.14:1，是全工程已登记的偏离项。
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/card_stroke_focused_light" />
+        </shape>
+    </item>
+
+    <item android:state_pressed="true">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_focus_width"
+                android:color="@color/card_stroke_focused_light" />
+        </shape>
+    </item>
+
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/glass_fill_day" />
+            <corners android:radius="@dimen/card_radius" />
+            <stroke
+                android:width="@dimen/glass_edge_width"
+                android:color="@color/glass_edge" />
+        </shape>
+    </item>
+
+</selector>

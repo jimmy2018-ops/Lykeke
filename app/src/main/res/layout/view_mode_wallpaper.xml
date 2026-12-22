@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  壁纸模式视图（桌面默认档）。
+  根节点不带 android:background：壁纸底由内层 WallpaperBackdropView 自绘铺满，
+  磁贴半透明叠在壁纸上。全部控件 focusable，供无触摸屏车机旋钮遍历。
+
+  竖向三段铺满内容区（不留空白带）：
+    ① 上排大字时间（+ 播放中的音乐卡）
+    ② 大卡行：layout_weight=1，吃掉剩余高度——小卡行隐藏时大卡随之扩展填满，
+       不会在卡片与 Dock 之间留一条空白带（§9.4 第 3 条：空行不占位）
+    ③ 小卡行：出厂隐藏（迷你时钟出厂隐藏，顶部大字时钟已经显示同一时间），
+       整行 GONE 不占位；用户在编辑态打开小磁贴后才有高度
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <!-- 内层根：壁纸底（静态 / 视频 / 动态三态复用现有机制） -->
+    <com.lykeke.launcher.desktop.WallpaperBackdropView
+        android:id="@+id/wp_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/mode_content_padding_horizontal"
+        android:paddingTop="@dimen/mode_content_padding_top"
+        android:paddingEnd="@dimen/mode_content_padding_horizontal"
+        android:paddingBottom="@dimen/nav_bar_content_inset">
+
+        <!-- 上排：大字时间块 + 首位磁贴（设计器把配置里的第一块放这里当大卡） -->
+        <LinearLayout
+            android:id="@+id/ll_wallpaper_top"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!--
+              早期迭代修 P1：**宽度不能写死**。
+              原来这里固定 @dimen/mode_wallpaper_clock_width（145dp），
+              而「11月21日 周六」这一行在 16sp 下要 150dp 以上，
+              结果日期被硬切成「11月21日 周」。
+              改成 wrap_content：容器按最长那行撑开，时钟与日期都不再被切。
+              145/195/250 三档令牌仍保留给别处引用，这里只是不再用它限宽。
+            -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="@dimen/mode_wallpaper_clock_width"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tv_wallpaper_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="00:00"
+                    android:shadowColor="@color/wallpaper_text_shadow"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textSize="@dimen/text_number_hero"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tv_wallpaper_date"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="—"
+                    android:shadowColor="@color/wallpaper_text_shadow"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textSize="@dimen/text_card_body"
+                    android:maxLines="1"
+                    android:minWidth="@dimen/mode_wallpaper_clock_width" />
+            </LinearLayout>
+
+            <com.lykeke.launcher.desktop.MusicCardView
+                android:id="@+id/card_music_wallpaper"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/tire_card_compact_height"
+                android:layout_marginStart="@dimen/card_spacing"
+                android:layout_weight="1"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- 大卡行：吃掉剩余高度，小卡行隐藏时由它填满，卡片之间不留空白 -->
+        <LinearLayout
+            android:id="@+id/ll_wallpaper_tiles"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="@dimen/card_spacing"
+            android:layout_weight="1"
+            android:gravity="bottom"
+            android:minHeight="@dimen/mode_wallpaper_tiles_min_height"
+            android:orientation="horizontal">
+
+            <!--
+              早期迭代：胎压卡从 2 份改成 3 份（天气 3 → 2）。
+
+              **为什么改权重**：胎压卡这一格要放 2×2 四只正圆仪表 + 四个环外轮位名
+              （界面规范.md §8.8）。2 份宽度下那一格只有 ~210dp 宽，
+              扣掉内边距后每只圆只剩 ~90dp，勉强够；改成 3 份之后每只圆有 ~140dp，
+              四只圆排开才不挤在一块里。
+
+              **为什么天气反而减到 2 份**：天气卡的内容是一句话 + 一个刷新按钮，
+              2 份宽度足够；两个卡都撑大只会让「天气加载中...」那行更空。
+            -->
+            <com.lykeke.launcher.desktop.WeatherCardView
+                android:id="@+id/card_weather_wallpaper"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/tire_card_compact_height"
+                android:layout_gravity="bottom"
+                android:layout_weight="2" />
+
+            <com.lykeke.launcher.desktop.TireCardView
+                android:id="@+id/card_tire_wallpaper"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/tire_card_compact_height"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="@dimen/card_spacing"
+                android:layout_weight="2.5" />
+        </LinearLayout>
+
+        <com.lykeke.launcher.desktop.VehicleControlStripView
+            android:id="@+id/view_vehicle_control_strip"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/vehicle_control_strip_height"
+            android:layout_marginTop="@dimen/card_spacing" />
+
+        <com.lykeke.launcher.desktop.AppContainerBarView
+            android:id="@+id/view_app_container_bar"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/app_container_bar_height"
+            android:layout_marginTop="@dimen/card_spacing" />
+
+        <!-- 小磁贴行：SIZE_SMALL / SIZE_WIDE 档的磁贴按序铺在这里；没有可显示项时整行 GONE、不占位 -->
+        <LinearLayout
+            android:id="@+id/ll_wallpaper_small"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/card_spacing"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+    </LinearLayout>
+</FrameLayout>

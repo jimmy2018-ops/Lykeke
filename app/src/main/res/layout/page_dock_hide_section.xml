@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  「按应用隐藏 Dock」段（早期迭代 #39）。本文件不单独成页，而是被
+  dockoverlay/DockOverlaySettingsPage 通过 include 挂进悬浮 Dock 设置页的第三段。
+
+  为什么独立成一个布局文件：DockOverlaySettingsPage 那个类已经贴着单文件行数门槛，
+  再往里塞一整段控件会把类撑破。拆成 include 之后，页面的 Java 侧只多三行 findViewById。
+
+  无触摸屏：开关是按钮、授权引导是按钮、选应用是按钮，三样都可获焦，
+  方向键自上而下走完、确认键执行，不依赖坐标点击。
+
+  配色一律取既有令牌（fg / muted_fg），零新增色值；文案全部在 strings.xml，本文件不内联中文。
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dock_hide_section"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/dock_hide_title"
+            android:textColor="@color/fg"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_dock_hide_switch"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/dock_hide_switch_off" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:text="@string/dock_hide_section_title"
+        android:textColor="@color/fg"
+        android:textSize="14sp" />
+
+    <TextView
+        android:id="@+id/tv_dock_hide_switch_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:text="@string/dock_hide_switch_hint"
+        android:textColor="@color/muted_fg"
+        android:textSize="13sp" />
+
+    <!-- 已选几个 + 选应用入口：一行两格，方向键左右走 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_dock_hide_count"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="@color/muted_fg"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_dock_hide_pick"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/dock_hide_pick" />
+    </LinearLayout>
+
+    <!--
+      状态行：本机不支持 / 没授权 / 开关关着 / 已开启四句各不同。
+      没授权时旁边的「去授权」按钮才会出现——点了直接跳系统那个开关，
+      不跳空白页（跳不过去由页面自己给文字路径）。
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tv_dock_hide_status"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/dock_hide_status_off"
+            android:textColor="@color/muted_fg"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btn_dock_hide_grant"
+            style="@style/Button.Small"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/dock_hide_grant"
+            android:visibility="gone" />
+    </LinearLayout>
+</LinearLayout>

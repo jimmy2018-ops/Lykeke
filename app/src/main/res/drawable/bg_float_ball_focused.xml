@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  悬浮球聚焦 / 按下态（早期迭代）：同一颗白点，只是更亮一档、轮廓更重一档、略大一圈，**仍是白系**。
+
+  与 bg_float_ball 的差别三处，为的是「看得出变化」而不是「换个颜色」：
+  - 本体白 40% → 60%（@color/dock_icon_secondary）；
+  - 轮廓 1dp → 2dp（仍是 @color/wallpaper_text_shadow），浅色与深色壁纸上都看得出加粗；
+  - 点直径 24dp → 28dp（内缩 6dp → 4dp），聚焦时轻微放大，手感更明确。
+
+  为什么不用 @color/focus_border 那种蓝：白点在聚焦时变蓝，等于把本轮的动作整个作废。
+  三处都用既有令牌，colors.xml 零新增。
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:bottom="@dimen/float_ball_dot_inset_focused"
+        android:left="@dimen/float_ball_dot_inset_focused"
+        android:right="@dimen/float_ball_dot_inset_focused"
+        android:top="@dimen/float_ball_dot_inset_focused">
+        <shape android:shape="oval">
+            <solid android:color="@color/dock_icon_secondary" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/wallpaper_text_shadow" />
+        </shape>
+    </item>
+</layer-list>
