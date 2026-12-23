@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build-tmp
-          ./gradlew testReleaseUnitTest -Pflavor=platform --console=plain --no-daemon 2>&1 | tee build-tmp/ci-unit-tests.log
+          ./gradlew testDebugUnitTest --console=plain --no-daemon 2>&1 | tee build-tmp/ci-unit-tests.log
           # 门禁断言：0 失败 + 至少跑过 1 个测试（防止任务被跳过导致假绿）
           fails=$(grep -c 'FAILED' build-tmp/ci-unit-tests.log || true)
           if [ "$fails" -ne 0 ]; then
