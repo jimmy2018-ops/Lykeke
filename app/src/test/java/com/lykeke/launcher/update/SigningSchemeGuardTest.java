@@ -14,10 +14,10 @@ import java.nio.charset.Charset;
  *
  * <p>守的是四件「一旦写反就静默出错、跑起来看不出」的事：
  * <ol>
- *       不该靠人记得加 {@code -Pflavor=platform}。这条同时钉住「默认档不许再退回
- *       release」，也不许再把 {@code -Pflavor=platform} 写成只有显式指定才可达；</li>
- *   <li><b>默认档缺平台材料时必须失败，不许悄悄换成我方 release 钥匙</b>：
- *       材料缺失却产出一个「装得上、没特权」的包，用户会以为特权生效了，实际没有——
+ *   <li><b>默认档是平台公签</b>：不该靠人记得加 {@code -Pflavor=platform}。
+ *       我方自有 release 钥匙档已整体移除（用户决定），默认档只许是 platform；</li>
+ *   <li><b>缺平台材料时必须当场失败</b>：材料缺失却产出一个「装得上、没特权」的包，
+ *       用户会以为特权生效了，实际没有——</li>
  *   <li><b>缺材料不许回落 debug</b>：{@code release} 块里一旦出现
  *       {@code signingConfig signingConfigs.debug}，就会产出「看起来正常、其实白装」的废包；</li>
  *   <li><b>密钥与口令不进仓库</b>：{@code .gitignore} 必须拦住 {@code signing/}
@@ -33,7 +33,6 @@ public class SigningSchemeGuardTest {
     private static final String APP_GRADLE = "app/build.gradle";
     private static final String ROOT_GRADLE = "build.gradle";
     private static final String GITIGNORE = ".gitignore";
-    private static final String GEN_SCRIPT = "仓库校验闸门";
 
     /** AOSP 公开测试密钥的证书 SHA-256（小写、无冒号）。 */
     private static final String AOSP_TESTKEY_SHA256 =
@@ -51,7 +50,7 @@ public class SigningSchemeGuardTest {
                 gradle.contains("findProperty('flavor') ?: 'release'"));
         assertTrue("平台签名要指向平台密钥库",
                 gradle.contains("signing/platform/platform.p12"));
-        assertTrue("release 钥匙仍要可达（无平台口令机器的退路）",
+        assertFalse("我方 release 钥匙档已移除，不许再指向它的密钥库",
                 gradle.contains("signing/release/release.p12"));
     }
 
@@ -74,9 +73,7 @@ public class SigningSchemeGuardTest {
                 gradle.contains("LYNKCO_PLATFORM_STORE_PASSWORD"));
         assertTrue("报错要写清 properties 文件路径",
                 gradle.contains("signing/platform/keystore.properties"));
-        assertTrue("报错要给出无特权退路",
-                gradle.contains("-Pflavor=release"));
-        // 关键：缺材料时不许改成挂我方 release 钥匙（那就是「装得上、没特权」的假绿灯）
+        // 关键：缺材料时的唯一结局是终止构建（那就是「装得上、没特权」的假绿灯）
         assertFalse("缺平台材料时不许回落我方 release 钥匙",
                 gradle.contains("chosen == null ? signingConfigs.findByName('release')"));
     }
@@ -85,20 +82,20 @@ public class SigningSchemeGuardTest {
     public void platformKeyOnlyReachableThroughThePlatformFlavor() {
         String gradle = read(APP_GRADLE);
 
-        // platform 的两个用处都必须在 platformFlavor 判真之后
-        int flavorCheck = gradle.indexOf("def platformFlavor = signingFlavor == 'platform'");
-        assertTrue("必须能判出 platform 方案", flavorCheck > 0);
+        // 平台钥匙只许在材料判定之后、经由唯一的 platform 签名配置挂上
+        int readyCheck = gradle.indexOf("def platformSigningReady =");
+        assertTrue("必须先判定平台材料是否齐全", readyCheck > 0);
 
-        int chosen = gradle.indexOf("def chosen = platformFlavor");
-        assertTrue("选钥匙必须经过 platformFlavor 判定", chosen > flavorCheck);
+        int chosen = gradle.indexOf("def chosen = platformSigningReady ?");
+        assertTrue("release 产物选钥匙必须经过 platformSigningReady 判定", chosen > readyCheck);
 
-        // 「platform 分支」与「release 分支」的三元表达式里，
-        // 各侧必须挂自己那把钥匙
         String tail = gradle.substring(chosen);
-        assertTrue("三元表达式的真分支要挂 platform 签名",
-                tail.contains("(platformSigningReady ? signingConfigs.findByName('platform')"));
-        assertTrue("三元表达式的假分支要挂我方 release 签名",
-                tail.contains("(releaseSigningReady ? signingConfigs.findByName('release')"));
+        assertTrue("chosen 只许挂 platform 这把钥匙",
+                tail.contains("signingConfigs.findByName('platform')"));
+        assertFalse("我方 release 钥匙已整体移除，不许再有它的 ready 判定",
+                gradle.contains("releaseSigningReady"));
+        assertFalse("不许再注册或查找名为 release 的签名配置",
+                gradle.contains("findByName('release')"));
     }
 
     @Test
@@ -141,12 +138,11 @@ public class SigningSchemeGuardTest {
 
         assertFalse("release 绝不许回落 debug 签名",
                 gradle.contains("signingConfig signingConfigs.debug"));
-        // 这条守卫跟着改成查「自动生成」，而不是查那条已删除的告警任务。
-        assertTrue("release 缺密钥要有自动生成",
-                gradle.contains("ensureReleaseKey"));
-        assertTrue("自动生成要打印证书指纹", gradle.contains("新密钥证书 SHA-256"));
-        // 查**代码**里还有没有那条告警任务。注释里提到它（说明为什么删掉）不算——
-        // 所以这里比对的是去注释后的代码，而不是整份文件。
+        // 我方 release 钥匙的自动生成已随该档整体移除（用户决定）：
+        // 缺材料时的唯一结局是硬失败，不再有「换一把钥匙继续出包」的路径。
+        // 查**代码**而不是整份文件——注释里提到它（说明为什么删掉）不算。
+        assertFalse("不许再有我方 release 钥匙的自动生成",
+                codeOnly(gradle).contains("ensureReleaseKey"));
         assertFalse("绝不许再产出「保持未签名」这条路径",
                 codeOnly(gradle).contains("warnReleaseUnsigned"));
     }
@@ -228,36 +224,13 @@ public class SigningSchemeGuardTest {
         return sb.toString();
     }
 
-    /**
-     * 自动生成密钥必须在**配置期**发生。
-     *
-     * <p>签名配置在配置期定型；若等任务执行时再生成，`signingConfigs` 早已按
-     * 「材料不全」算完，产物仍然是未签名包——那就是换了个地方的同一个 bug。
-     */
-    @Test
-    public void releaseKeyGenerationRunsAtConfigurationTime() {
-        String gradle = read(APP_GRADLE);
-
-        int flavorResolve = gradle.indexOf("def signingFlavor =");
-        int generation = gradle.indexOf("ensureReleaseKey()");
-        assertTrue("找不到 signingFlavor 解析", flavorResolve > 0);
-        assertTrue("必须在配置期直接调用 ensureReleaseKey()", generation > 0);
-        assertTrue("自动生成要发生在 signingFlavor 解析之后（否则不知道要不要 release 档）",
-                generation > flavorResolve);
-        // 必须是裸调用，不是包在任务动作里（那样签名配置早已定型，产物还是未签名）
-        assertFalse("生成逻辑不许塞进任务动作里（那样产物还是未签名）",
-                codeOnly(gradle).contains("ensureReleaseKey()\n    }"));
-        assertTrue("生成后要把口令写回变量，同一次构建立刻挂上签名",
-                codeOnly(gradle).contains("releaseSigningReady = true"));
-    }
-
     @Test
     public void missingMaterialLeavesSigningConfigUnset() {
         String gradle = read(APP_GRADLE);
 
-        // 只有 ready 时才注册 signingConfigs；chosen 为 null 时整条 signingConfig 都不设
-        assertTrue("release 签名块要由 releaseSigningReady 把关",
-                gradle.contains("if (releaseSigningReady) {"));
+        // 只有材料齐全时才注册 signingConfigs；chosen 为 null 时整条 signingConfig 都不设
+        assertTrue("platform 签名块要由 platformSigningReady 把关",
+                gradle.contains("if (platformSigningReady) {"));
         assertTrue("chosen 为 null 时不设 signingConfig",
                 gradle.contains("if (chosen != null) {"));
     }
@@ -281,7 +254,7 @@ public class SigningSchemeGuardTest {
 
         // 口令只能从环境变量或 keystore.properties 读
         assertTrue("storePassword 必须从环境变量或 properties 取",
-                gradle.contains("LYNKCO_RELEASE_STORE_PASSWORD")
+                gradle.contains("LYNKCO_PLATFORM_STORE_PASSWORD")
                         || gradle.contains("signingPassword("));
         // 不允许出现「storePassword '字面量'」这种写法
         assertFalse("构建脚本里不许写死 release 口令",
@@ -297,19 +270,6 @@ public class SigningSchemeGuardTest {
             assertFalse(path + " 里不许出现 AOSP 测试密钥指纹",
                     read(path).toLowerCase(java.util.Locale.US).contains(AOSP_TESTKEY_SHA256));
         }
-    }
-
-    // ---------------- 生成脚本存在且能拒绝覆盖 ----------------
-
-    @Test
-    public void keyGeneratorExistsAndRefusesToOverwrite() {
-        String script = read(GEN_SCRIPT);
-
-        assertTrue("脚本要生成到 signing/release/release.p12",
-                script.contains("signing/release"));
-        assertTrue("已存在时必须要求 -Force 才覆盖", script.contains("-Force"));
-        assertTrue("口令优先取环境变量", script.contains("LYNKCO_RELEASE_STORE_PASSWORD"));
-        assertTrue("要打印证书指纹以便核对", script.contains("SHA256:"));
     }
 
     // ---------------- 版本号纪律 ----------------

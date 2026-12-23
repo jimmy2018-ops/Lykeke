@@ -64,7 +64,7 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 
 - 它不会自动授予所有特权：privileged 级权限还要进 `/system/priv-app`。
 - 它不会覆盖原车桌面：本应用包名 `com.lykeke.launcher`，平台签名只允许覆盖**同包名**的系统应用。
-- 厂商自签的量产车机上，这把测试密钥无效；改用 `-Pflavor=release` 或直接 debug 包。
+- 厂商自签的量产车机上，这把测试密钥无效，只能装 debug 包（无平台特权）。
 
 ## OTA 与签名连续性
 
@@ -94,12 +94,12 @@ adb install -r app-release.apk
 
 需要 JDK 17+、Android SDK Platform 34 与 Build-Tools、能拉到 Maven 中央仓库的网络。普通开发构建无需厂商 SDK、私有接口文档或平台签名材料。
 
-刚 clone 下来没有 `signing/platform/` 材料时，先用这条出包（密钥第一次自动生成）：
+刚 clone 下来没有 `signing/platform/` 材料时，release 构建会当场失败（这是刻意的：缺材料绝不静默换钥匙），先用 debug 档出包：
 
 ```bash
 cd lynkco-android
-./gradlew assembleRelease -Pflavor=release
-# 产物：app/build/outputs/apk/release/app-release.apk
+./gradlew assembleDebug
+# 产物：app/build/outputs/apk/debug/app-debug.apk
 ```
 
 默认档（不带 `-P`）出的是 AOSP 平台公签包，缺材料会明确报错，不悄悄退成别的签名：
@@ -113,7 +113,7 @@ cd lynkco-android
 
 **测试**：`./gradlew test` 跑单元测试，跑完自动接「装 debug 包 → 起桌面 → 抓 logcat → 判崩溃」（任务 `collectLaunchLog`），需要在线 adb 设备或模拟器；崩溃报告落 `build-tmp/logs/crash_report.txt`。只跑纯单测用 `./gradlew testDebugUnitTest`。
 
-签名档速查：默认 `assembleRelease` = 平台公签（AOSP 公开测试密钥，指纹 `c8a2e9bc…92ab8`）；`-Pflavor=release` = 我方自有 release key，无特权；`-Pflavor=system` = 平台公签 + `sharedUserId=android.uid.system`，产物改名 `app-release-system.apk`，只能装在确认用这把钥签的系统上。详见 `docs/签名方案.md`。
+签名档速查：默认 `assembleRelease` = 平台公签（AOSP 公开测试密钥，指纹 `c8a2e9bc…92ab8`）；`-Pflavor=system` = 平台公签 + `sharedUserId=android.uid.system`，产物改名 `app-release-system.apk`，只能装在确认用这把钥签的系统上。详见 `docs/签名方案.md`。
 
 ## 贡献反馈
 

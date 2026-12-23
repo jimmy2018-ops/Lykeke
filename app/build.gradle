@@ -2,12 +2,11 @@ plugins {
     id 'com.android.application'
 }
 
-// ---------------- 双签名方案（早期迭代落地，早期迭代把默认档改成平台公签） ----------------
-// 两把钥匙、两种用途，**默认走平台公签**（用户决定：上车要拿平台特权，
-// 不想每次记得加 -Pflavor=platform）：
+// ---------------- 单签名方案（平台公签，唯一档） ----------------
+// 只用一把钥匙：**平台公签**（用户决定：上车要拿平台特权）。
 //
 //   platform（默认）  signing/platform/platform.p12    ← 平台公签（AOSP 公开测试密钥）
-//   release           signing/release/release.p12      ← 我方自有密钥，无平台口令机器的退路
+//   system            同一把平台密钥 + sharedUserId=android.uid.system（显式选）
 //
 // platform 这把**就是领克 / 吉利车机的平台签名**：平台上跑了很久的「参考软件-画中画公签版」
 // 与「原装车机底栏插件」用的就是同一张证书，三份 APK 的 SHA-256 逐位相同
@@ -18,17 +17,15 @@ plugins {
 // 所以它默认出包、用于上车，但别把「签自我方」当成正版证明。
 //
 // 密钥与口令一律不进仓库：signing/ 整目录已在 .gitignore，口令从环境变量或
-// signing/<flavor>/keystore.properties 读。**任何情况下都不回落 debug key**——
+// signing/platform/keystore.properties 读。**任何情况下都不回落 debug key**——
 // debug 签名的包能装上但没有任何身份，静默回落只会产出「看起来正常、其实白装」的废包。
 //
-// **默认档缺平台材料时也绝不回落到我方 release 钥匙，而是当场失败**（早期迭代）：
-// 用户要的是「默认就能拿特权」。材料缺失却静默产出一个普通签名的包，装到车上会以为
-// 有特权、实际没有——那就是早期迭代修过的那类「绿灯撒谎」，只是换了个出口。
+// 我方自有 release 钥匙已整体移除（用户决定）：它本来就是「能装但无特权」的退路，
+// 与本包存在的全部意义（拿平台特权）相悖，留着只会多出一个静默换身份的出口。
+// **缺平台材料时当场失败**：不产未签名包，也不产普通签名的包。
 
 def platformStoreFile = rootProject.file('signing/platform/platform.p12')
 def platformPropsFile = rootProject.file('signing/platform/keystore.properties')
-def releaseStoreFile = rootProject.file('signing/release/release.p12')
-def releasePropsFile = rootProject.file('signing/release/keystore.properties')
 
 // 宿主机是不是 Windows。早期迭代提到文件前面：配置期自动生成密钥时就要用它，
 // 而原来它只服务文件末尾的产物验签工具定位。同样的判断只写一处。
@@ -61,7 +58,6 @@ def signingPassword = { Properties props, String propKey, String envKey ->
 }
 
 def platformProps = readSigningProps(platformPropsFile)
-def releaseProps = readSigningProps(releasePropsFile)
 
 def platformStorePassword = signingPassword(platformProps, 'storePassword', 'LYNKCO_PLATFORM_STORE_PASSWORD')
 def platformKeyAlias = platformProps.getProperty('keyAlias', 'lynkco-platform')
@@ -70,141 +66,15 @@ if (platformKeyPassword == null) {
     platformKeyPassword = platformStorePassword
 }
 
-def releaseStorePassword = signingPassword(releaseProps, 'storePassword', 'LYNKCO_RELEASE_STORE_PASSWORD')
-def releaseKeyAlias = releaseProps.getProperty('keyAlias', 'lynkco-release')
-def releaseKeyPassword = signingPassword(releaseProps, 'keyPassword', 'LYNKCO_RELEASE_KEY_PASSWORD')
-if (releaseKeyPassword == null) {
-    releaseKeyPassword = releaseStorePassword
-}
-
 // 材料「齐全」= 密钥库在 + 口令拿得到。缺任何一项都不注册签名配置；
-// 默认档 / system 档缺材料会在 preReleaseBuild 直接终止构建（早期迭代），
-// release 档缺材料会在配置期先自动生成（早期迭代），生成不成同样在 preReleaseBuild 终止。
-//
-// 这两个变量必须声明在 ensureReleaseKey **之前**：那个闭包会赋值 releaseSigningReady，
-// 而 Groovy 闭包只认「定义时已在作用域里」的脚本变量；声明在后面，
-// 赋值会被当成 Project 的属性写入，报 Could not set unknown property。
+// platform / system 两档缺材料都会在 preReleaseBuild 直接终止构建（早期迭代起）。
 def platformSigningReady = platformStoreFile.isFile() && platformStorePassword != null
-def releaseSigningReady = releaseStoreFile.isFile() && releaseStorePassword != null
 
-// ---------------- 早期迭代：release 档缺密钥时**自动生成**，绝不产出未签名包 ----------------
-//
-// 早期迭代修掉了「默认档缺材料 → 产出 app-release-unsigned.apk + BUILD SUCCESSFUL」，
-// 但那条只盖住了 platform / system 两档。`-Pflavor=release` 当时保留了「未签名 + 告警」，
-// 理由是「未签名的 release 是合法产物，本地自测用」。
-//
-// 这个理由站不住：用户克隆仓库、跑构建、拿到 SUCCESS、兴冲冲装车 → 装不上。
-// 与早期迭代修的是**同一类绿灯撒谎**，只是那条出口当时没一起堵。
-// 早期迭代按用户决定改成**自动生成**：release 档是「无特权但能装」的退路，
-// 新克隆应当一条命令就拿到能装的包，而不是要求先跑一个必须记得的脚本。
-//
-// 自动生成的四条硬要求（缺一条都会变成新的静默失败）：
-//   ① 落盘到 signing/release/（整目录已被 .gitignore 拦截，密钥不进仓库）；
-//   ② 打印证书指纹（证明生成的是什么，也方便与后续构建对账）；
-//   ③ 后续构建复用同一把（不每次重生——每重生一次就等于换签名，已装的包全部装不上）；
-//   ④ 生成失败就**硬失败**，不静默退回未签名。
-//
-// 触发条件只有三个同时成立：selected Flavor 是 release、库文件不在、当前任务真的要出 release 包。
-// **文件在但口令读不出**时不生成：那把库是真密钥，覆盖它就是销毁已发布的身份，
-// 只能由人处理（脚本 `-Force` 也要人自己敲）。
-def ensureReleaseKey = {
-    if (releaseStoreFile.isFile()) {
-        // 复用已有材料：打印指纹，让「这次用的是哪把钥匙」在日志里可查。
-        logger.lifecycle("[签名方案] release 密钥已存在，复用 ${releaseStoreFile.name}（不重新生成）")
-        return
-    }
-    def keytool = new File(new File(System.getProperty('java.home'), 'bin'),
-            isWindowsHost ? 'keytool.exe' : 'keytool')
-    if (!keytool.isFile()) {
-        throw new GradleException("[签名方案] release 档需要自动生成密钥，但找不到 keytool：${keytool}\n"
-                + '[签名方案] keytool 随 JDK 一起来，请确认 Gradle 当前 JDK（java.home）是完整的 JDK 而不只是 JRE。')
-    }
-    // 口令现生成一串 32 字符强随机，只落 signing/release/keystore.properties（不入库）。
-    // 不用固定口令：所有克隆共用同一个口令等于没有口令。
-    def alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
-    def rng = new java.security.SecureRandom()
-    def sb = new StringBuilder(32)
-    32.times { sb.append(alphabet.charAt(rng.nextInt(alphabet.length()))) }
-    def password = sb.toString()
-    def alias = 'lynkco-release'
-    def dir = releaseStoreFile.parentFile
-    if (!dir.isDirectory() && !dir.mkdirs()) {
-        throw new GradleException("[签名方案] 建不了目录 ${dir}，无法生成 release 密钥。"
-                + '请检查该路径的写权限，或用环境变量 LYNKCO_RELEASE_STORE_PASSWORD 自行提供材料。')
-    }
-    logger.lifecycle('')
-    logger.lifecycle("[签名方案] 首次以 -Pflavor=release 构建，自动生成我方 release 密钥：${releaseStoreFile}")
-    logger.lifecycle('[签名方案] 生成失败会让本次构建失败——绝不退回「未签名」再报 SUCCESS。')
-    def result = new StringBuilder()
-    try {
-        def process = new ProcessBuilder([keytool.absolutePath, '-genkeypair',
-                                          '-keystore', releaseStoreFile.absolutePath,
-                                          '-storetype', 'PKCS12',
-                                          '-storepass', password,
-                                          '-keypass', password,
-                                          '-alias', alias,
-                                          '-keyalg', 'RSA',
-                                          '-keysize', '4096',
-                                          '-validity', '10950',
-                                          '-dname', 'CN=Lykeke 车机桌面, OU=Release, O=Lykeke 车机桌面, '
-                                                  + 'L=Shanghai, ST=Shanghai, C=CN'])
-                .redirectErrorStream(true).start()
-        process.inputStream.eachLine('UTF-8') { result.append(it).append('\n') }
-        if (!process.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) {
-            process.destroyForcibly()
-            throw new GradleException('[签名方案] keytool 生成密钥超过 120 秒没结束，已强杀')
-        }
-        if (process.exitValue() != 0) {
-            throw new GradleException("[签名方案] keytool 生成失败（退出码 ${process.exitValue()}）：\n${result}")
-        }
-    } catch (IOException e) {
-        throw new GradleException("[签名方案] 起不了 keytool：${e.message}")
-    }
-    // 口令落盘（目录已被 .gitignore 整片拦截；目录级 .gitignore 再兜一层）
-    def localIgnore = new File(dir, '.gitignore')
-    if (!localIgnore.isFile()) {
-        localIgnore.setText('# 密钥材料一律不入库（本目录由 app/build.gradle 生成）\n'
-                + '*\n!.gitignore\n', 'UTF-8')
-    }
-    releasePropsFile.setText("# 由 app/build.gradle（早期迭代自动生成）写入。**不入库**。\n"
-            + "# 生成时间：${new Date().format('yyyy-MM-dd HH:mm:ss')}\n"
-            + "storePassword=${password}\nkeyAlias=${alias}\nkeyPassword=${password}\n", 'UTF-8')
-    // 现读本进程里的口令变量并赋值，让**同一次构建**立刻挂上签名配置，不必等下一轮。
-    releaseStorePassword = password
-    releaseKeyAlias = alias
-    releaseKeyPassword = password
-    releaseSigningReady = true
-    // 打印指纹：既是「生成了什么」的凭证，也是后续构建核对复用的依据。
-    def list = new StringBuilder()
-    def listProcess = new ProcessBuilder([keytool.absolutePath, '-list', '-v',
-                                          '-keystore', releaseStoreFile.absolutePath,
-                                          '-storetype', 'PKCS12',
-                                          '-alias', alias,
-                                          '-storepass', password])
-            .redirectErrorStream(true).start()
-    listProcess.inputStream.eachLine('UTF-8') { list.append(it).append('\n') }
-    listProcess.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)
-    def matcher = java.util.regex.Pattern.compile('SHA256:\\s*([0-9A-Fa-f:]+)').matcher(list.toString())
-    if (!matcher.find()) {
-        throw new GradleException("[签名方案] 密钥已生成，但 keytool 读不出证书指纹：\n${list}\n"
-                + '[签名方案] 读不出指纹就无法核对后续构建用的是不是同一把，本次构建不予通过。')
-    }
-    logger.lifecycle("[签名方案] 新密钥证书 SHA-256：${matcher.group(1).replace(':', '').toUpperCase(java.util.Locale.ROOT)}")
-    logger.lifecycle('[签名方案] 密钥与口令只落在 signing/release/（已被 .gitignore 拦截），不入库。')
-    logger.lifecycle('[签名方案] **换签名意味着已装的包必须卸载重装**，这把钥匙要留着：丢了就只能重建，')
-    logger.lifecycle('[签名方案] 那时所有装了本包的车上都必须先卸载。备份 signing/release/ 请自行保管。')
-    logger.lifecycle('')
-}
-
-//材料齐全与否见文件上方 platformSigningReady / releaseSigningReady 两行，
-// 必须在 ensureReleaseKey 之前声明（Groovy 闭包作用域要求）。
-
-// 签名方案开关：-Pflavor=platform（默认，早期迭代起）| release | system
+// 签名方案开关：-Pflavor=platform（默认）| system
 // **不接受其它值**：拼错的一个字母应当让构建当场报错，而不是静默退成某个默认。
 //
-// 三档的区别只有两处，必须说清：
+// 两档的区别只有一处，必须说清：
 //   platform 平台公签                            manifest 里零 sharedUserId
-//   release  我方自有密钥                          manifest 里零 sharedUserId
 //   system   平台公签 + sharedUserId=android.uid.system
 //
 // 为什么 system 必须单独出一个 APK、而不是「有就用没有就忽视」：
@@ -215,24 +85,14 @@ def ensureReleaseKey = {
 //      INSTALL_FAILED_SHARED_USER_INCOMPATIBLE）。
 // ③ 是硬失败，所以默认包里绝不能出现这个属性；要它的场合只有一个——
 // 「确认这台车机是 AOSP 测试密钥签的系统，要装进 system uid 拿特权」。
+// 我方自有 release 档已移除（用户决定）：它是「能装但无特权」的退路，
+// 与拿平台特权的目的相悖，且多一把钥匙就多一个静默换身份的出口。
 def signingFlavor = (findProperty('flavor') ?: 'platform').toString().trim().toLowerCase()
-if (!(signingFlavor in ['platform', 'release', 'system'])) {
-    throw new GradleException("[签名方案] -Pflavor 只接受 platform（默认）、release 或 system，收到：${signingFlavor}")
+if (!(signingFlavor in ['platform', 'system'])) {
+    throw new GradleException("[签名方案] -Pflavor 只接受 platform（默认）或 system，收到：${signingFlavor}")
 }
 def platformFlavor = signingFlavor == 'platform' || signingFlavor == 'system'
 def systemFlavor = signingFlavor == 'system'
-
-// release 档缺密钥 → 配置期就自动生成，让 signingConfigs 这一次就能挂上。
-//
-// 为什么必须在配置期（而不是挂个任务在 preReleaseBuild 里执行）：签名配置是在
-// android.signingConfigs 里注册、在 buildTypes.release 里选定的，两者都发生在配置期。
-// 若等任务执行时再生成，签名配置早已按「材料不全」定了型，产物仍然是未签名包。
-// 这也是本脚本唯一一处「配置期做重活」的地方：只跑一次 keytool（<2 s），且只在新克隆上跑。
-if (!platformFlavor && !releaseStoreFile.isFile()) {
-    ensureReleaseKey()
-    releaseProps = readSigningProps(releasePropsFile)
-    releaseSigningReady = releaseStoreFile.isFile() && releaseStorePassword != null
-}
 
 // ---------------- 早期迭代：悬浮球造型档（构建期开关） ----------------
 //
@@ -300,7 +160,7 @@ android {
 
     signingConfigs {
         // 平台公签：与领克 / 吉利车机平台同一张证书（AOSP 测试密钥），只为拿平台特权，零安全语义。
-        // 早期迭代起它是**默认档**；缺材料时构建失败（见下方 assertDefaultSigningMaterial）。
+        // 它是唯一档；缺材料时构建失败（见下方 assertPlatformSigningMaterial）。
         if (platformSigningReady) {
             platform {
                 storeFile platformStoreFile
@@ -309,29 +169,15 @@ android {
                 keyAlias platformKeyAlias
                 keyPassword platformKeyPassword
             }
-        }
-        // 我方自有 release key：无平台口令的机器上用它出「能装但无特权」的包。
-        if (releaseSigningReady) {
-            release {
-                storeFile releaseStoreFile
-                storeType 'PKCS12'
-                storePassword releaseStorePassword
-                keyAlias releaseKeyAlias
-                keyPassword releaseKeyPassword
-            }
-        }
-    }
+        }    }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // 默认档挂平台公签；-Pflavor=release 挂我方 release key；-Pflavor=system 也挂平台签名。
-            // 缺材料时 chosen 为 null：默认档与 system 档由 assertDefaultSigningMaterial 硬失败，
-            // release 档保持未签名（合法产物）——任何一档都绝不回落 debug。
-            def chosen = platformFlavor
-                    ? (platformSigningReady ? signingConfigs.findByName('platform') : null)
-                    : (releaseSigningReady ? signingConfigs.findByName('release') : null)
+            // 平台公签是唯一档位；缺材料时 chosen 为 null，
+            // 由 assertPlatformSigningMaterial 硬失败——绝不回落 debug、也绝不产未签名包。
+            def chosen = platformSigningReady ? signingConfigs.findByName('platform') : null
             if (chosen != null) {
                 signingConfig chosen
             }
@@ -369,53 +215,6 @@ android {
         abortOnError false
     }
 
-    // 材料缺失时的明确提示：构建日志里必须看得见「未签名」和「缺的是哪一把」，不许静默。
-    // 挂在 preBuild 上，assembleDebug / assembleRelease / test 都会先跑到。
-    //
-    // 早期迭代改向：release 档不再「保持未签名 + 告警」。缺密钥时自动生成（见文件上方
-    // ensureReleaseKey），生成不出来就让构建失败。理由见那段注释：
-    // 「未签名 + SUCCESS」与早期迭代修掉的那类绿灯撒谎是同一件事。
-    //
-    // 这里留下的是**生成失败后的硬失败**，挂在 preReleaseBuild 上——与平台档同一时机，
-    // 不挂在 preBuild：assembleDebug / 单测跟 release 密钥毫无关系，
-    // 刚克隆的机器跑单测不该被一条 release 口令卡死。
-    if (!platformFlavor) {
-        def releaseMaterialMissing = !releaseSigningReady
-        tasks.register('assertReleaseSigningMaterial') {
-            doLast {
-                // 两个检查点：配置期生成过（signingConfigs 已注册，material 在），
-                // 以及任务执行期材料被外部删掉。任一情况到这儿都是「无签名可用」。
-                if (releaseStoreFile.isFile() && releaseStorePassword != null) {
-                    logger.lifecycle("[签名方案] release 档签名材料就绪：${releaseStoreFile.name}")
-                    return
-                }
-                def lines = [
-                        '',
-                        '[签名方案] 错误：-Pflavor=release 缺签名材料，且自动生成没有成功。',
-                        "[签名方案] 密钥库：${releaseStoreFile}" + (releaseStoreFile.isFile()
-                                ? '（文件在，缺的是口令）' : '（**文件本身也不在**）'),
-                        "[签名方案] 口令文件：${releasePropsFile}" + (releasePropsFile.isFile()
-                                ? '' : '（不在）'),
-                        '[签名方案] 自动生成需要 JDK 的 keytool（随 Gradle 当前 JDK 提供）。',
-                        '[签名方案] 也可手动生成（步骤见 docs/签名方案.md）',
-                        '[签名方案] 或用环境变量 LYNKCO_RELEASE_STORE_PASSWORD 提供已有口令。',
-                        '[签名方案] 为什么必须停在这里：未签名的 APK【装不上】，',
-                        '[签名方案] 而构建报 SUCCESS 会让你以为拿到了一个能装的包。',
-                        '[签名方案] 详见 docs/签名方案.md §4',
-                        ''
-                ]
-                lines.each { logger.error(it) }
-                throw new GradleException('')
-            }
-        }
-        tasks.matching { it.name == 'preReleaseBuild' }.configureEach {
-            dependsOn 'assertReleaseSigningMaterial'
-        }
-        if (releaseMaterialMissing) {
-            logger.lifecycle('[签名方案] release 档材料未就绪，构建 preReleaseBuild 时自动生成或失败')
-        }
-    }
-
     // 平台公签档的显式告知：这条构建出来的是**能拿平台特权**的包，签名不是「我方私钥」。
     // 不打印出来的话，很容易把这把全世界都有的钥匙当成正版凭证。
     if (platformFlavor) {
@@ -443,26 +242,19 @@ android {
         tasks.named('preBuild').configure { dependsOn 'warnPlatformFlavor' }
     }
 
-    // 早期迭代：三档都要有自己的档位说明。
+    // 早期迭代：两档都要有自己的档位说明。
     //
-    // 为什么必须补：上面两条都把「打印档位」挂在了条件里——`warnPlatformFlavor` 只在
-    // platform/system 两档注册，`warnReleaseUnsigned` 只在**材料缺失**时注册。
-    // 于是最常用的那条路（材料齐全时的默认档）构建日志里**一个字都不提档位**，
-    // 「本次出的到底是哪一种包」只能靠人去翻命令行历史。三个档位本来就该各有各的一句。
-    //
-    // 这一条与上面两条不冲突、也不重复：它们是「缺材料」与「这是平台公签」的告警，
-    // 本条是**三档都固定打印**的档位说明。挂在 preBuild 上，与它们同一时机。
+    // 为什么必须补：档位打印不能挂在条件里——材料齐全时的默认档构建日志里
+    // **一个字都不提档位**，「本次出的到底是哪一种包」只能靠人去翻命令行历史。
+    // 本条是**两档都固定打印**的档位说明，挂在 preBuild 上，与告警同一时机。
     def flavorNote = signingFlavor == 'system'
             ? '平台公签 + sharedUserId=android.uid.system（进阶，显式选）'
-            : (signingFlavor == 'platform'
-                    ? '平台公签，零 sharedUserId（默认档，上车的包）'
-                    : '我方自有 release 密钥，零 sharedUserId（无平台口令机器的退路）')
-    def flavorSigned = signingFlavor == 'release' ? releaseSigningReady : platformSigningReady
-    // 缺材料时三档的去向不同，这一句必须跟着变（早期迭代）：
-    // release 出未签名包并告警；platform/system 直接终止构建，写「未签名」就又是谎话。
+            : '平台公签，零 sharedUserId（默认档，上车的包）'
+    def flavorSigned = platformSigningReady
+    // 缺材料时两档都直接终止构建；写「未签名」就又是谎话。
     def flavorMaterialNote = flavorSigned
             ? '密钥材料齐全，本次会签名'
-            : (signingFlavor == 'release' ? '密钥材料不齐，本次产物【未签名】' : '密钥材料不齐，本次构建会**失败**')
+            : '密钥材料不齐，本次构建会**失败**'
     tasks.register('warnSigningFlavor') {
         doLast {
             logger.lifecycle('')
@@ -490,8 +282,6 @@ android {
     // 「绿灯撒谎」是同一类错，只是换了个出口：一个是「构建成功但装不上」，
     // 一个是「装得上但没特权」。所以缺材料就停，并给出可执行的动作。
     //
-    // release 档不变：未签名的 release 是合法产物（本地自测），只告警。
-    //
     // 为什么挂在 preReleaseBuild 而不是 preBuild：这条只与**release 产物**有关。
     // assembleDebug / testDebugUnitTest 用的是 debug 钥匙，跟平台口令毫无关系；
     // 没有平台材料的机器（例如刚 clone 下来的人）仍然应该能跑 debug、能跑单测。
@@ -516,7 +306,6 @@ android {
                         '[签名方案] 为什么必须停在这里：默认档存在的全部意义就是拿平台特权；',
                         '[签名方案] 缺材料却悄悄用我方钥匙签，会产出一个「装得上、没特权」的包，',
                         '[签名方案] 用户会以为特权生效了，实际没有——这比构建失败更坏。',
-                        '[签名方案] 若你只是想要一个能装但无特权的包：-Pflavor=release',
                         '[签名方案] 详见 docs/签名方案.md §4',
                         ''
                 ]
@@ -729,14 +518,14 @@ def readCertificateSha256 = { File store, String alias, String storePw, String l
 }
 
 /** 本档位该用的签名材料（密钥库 + 别名 + 口令）；缺材料直接抛错，绝不用猜的值去验签。 */
-def signingMaterialOf = { boolean isPlatform ->
-    if (!(isPlatform ? platformSigningReady : releaseSigningReady)) {
-        def store = isPlatform ? platformStoreFile : releaseStoreFile
+def signingMaterialOf = {
+    if (!platformSigningReady) {
+        def store = platformStoreFile
         throw new GradleException("[产物验签] 没有可用来核对指纹的签名材料：${store.isFile() ? store.toString() + ' 在，但口令没找到' : store.toString() + ' 不在'}")
     }
-    [file: isPlatform ? platformStoreFile : releaseStoreFile,
-     alias: isPlatform ? platformKeyAlias : releaseKeyAlias,
-     password: isPlatform ? platformStorePassword : releaseStorePassword]
+    [file: platformStoreFile,
+     alias: platformKeyAlias,
+     password: platformStorePassword]
 }
 
 /** 对一个 APK 跑 apksigner verify，并核对证书指纹。任何一条不过就抛 GradleException。 */
@@ -802,11 +591,11 @@ tasks.register('verifyReleaseApkSignature') {
     // 单独敲 `gradlew verifyReleaseApkSignature` 仍然可用——任务本身不依赖产物来源，
     // 目录里没有 APK 时由 apksIn 报「没有任何 APK，无法验签」。
     doLast {
-        def material = signingMaterialOf(platformFlavor)
+        def material = signingMaterialOf()
         def dir = new File(layout.buildDirectory.get().asFile, 'outputs/apk/release')
         // 期望指纹仍然**现读**（材料里的 keystore），不写死：
-        // 默认档现读出来就是平台公签那张证书，-Pflavor=release 现读出来就是我们的 release key。
-        logger.lifecycle("[产物验签] 档位 ${signingFlavor}（${platformFlavor ? '平台公签 / AOSP 公开测试密钥' : '我方 release key'}）")
+        // 现读出来就是平台公签那张证书（唯一档位）。
+        logger.lifecycle("[产物验签] 档位 ${signingFlavor}（平台公签 / AOSP 公开测试密钥）")
         apksIn(dir).each { verifyApkSignature(it, material.file, material.alias, material.password, signingFlavor) }
     }
 }
