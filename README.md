@@ -1,5 +1,9 @@
 # Lykeke · 领克 / 吉利老车机桌面 & 工具箱
- ![logo](docs/screenshots/readme/logo.png) 
+
+<p align="center">
+  <img src="docs/screenshots/readme/logo.png" alt="Lykeke Logo" width="200">
+</p>
+
 
 给领克 / 吉利那批老安卓车机用的第三方桌面/工具：既能当桌面，把导航、音乐、天气、车控做成常驻卡片摆在眼前；也是个工具箱，做车辆信号探测、歌词检索、HUD 出图、文件装包。
 
