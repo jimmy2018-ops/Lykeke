@@ -68,7 +68,7 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 
 ## OTA 与签名连续性
 
-更新包必须与车上现有包签名一致，否则系统拒绝安装；详见 `docs/签名方案.md`。
+更新包必须与车上现有包签名一致，否则系统拒绝安装（`INSTALL_FAILED_UPDATE_INCOMPATIBLE`）；换签名后唯一出路是卸载重装，会丢失全部配置。详见 `docs/签名方案.md`。
 
 ## 安装使用
 

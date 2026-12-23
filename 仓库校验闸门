@@ -1,0 +1,249 @@
+<#
+.SYNOPSIS
+    生成我方自有 release 签名密钥（signing/release/release.p12）。
+
+.DESCRIPTION
+    这是**正式版（GitHub 发布）**用的密钥。它与平台签名的区别：
+
+      release.p12   我方自有，私有，只在发布机上存在 —— 正式版用
+      platform.p12  AOSP 公开测试密钥，全世界都有  —— 车机特权版自用，不发布
+
+    首次运行生成。口令来源优先级：
+      1. 环境变量 LYNKCO_RELEASE_STORE_PASSWORD / LYNKCO_RELEASE_KEY_PASSWORD
+      2. -StorePassword / -KeyPassword 参数
+      3. 都没有 —— 生成一个 32 字符的强随机口令，**打印在屏幕上一次**，
+         然后写进 signing/release/keystore.properties（已被 .gitignore 拦截）
+
+    密钥文件与 properties 都落在 signing/release/，该目录整体不入库。
+    生成脚本本身入库，密钥不进仓库——这是本方案的硬要求。
+
+.PARAMETER StorePassword
+    密钥库口令。不给则按上面的优先级取。
+
+.PARAMETER KeyPassword
+    私钥口令。不给则与 StorePassword 相同（PKCS12 实务上两者一致最省事）。
+
+.PARAMETER Dname
+    证书主体，形如 CN=xxx, OU=xxx, O=xxx, L=xxx, ST=xxx, C=xx。
+    不给则用项目默认值（见 $DefaultDname）。
+
+.PARAMETER ValidityDays
+    证书有效期（天）。默认 10950 = 30 年。Android 只校验「签发时是否有效」，
+    不校验到期日，但商店分发渠道可能查，30 年足够覆盖本项目的生命周期。
+
+.PARAMETER Force
+    已存在时覆盖重生成。**默认拒绝覆盖**——覆盖意味着之前发布的包全部
+    再也装不上（签名不符必须卸载重装），这是不可逆动作。
+
+.EXAMPLE
+    pwsh scripts/gen_release_key.ps1
+
+.EXAMPLE
+    $env:LYNKCO_RELEASE_STORE_PASSWORD = 'xxxx'
+    pwsh scripts/gen_release_key.ps1 -Force
+#>
+[CmdletBinding()]
+param(
+    [string] $StorePassword,
+    [string] $KeyPassword,
+    [string] $Dname = 'CN=Lykeke 车机桌面, OU=Release, O=Lykeke 车机桌面, L=Shanghai, ST=Shanghai, C=CN',
+    [int]    $ValidityDays = 10950,
+    [string] $KeyAlias = 'lynkco-release',
+    [string] $KeyAlgorithm = 'RSA',
+    [int]    $KeySize = 4096,
+    [switch] $Force
+)
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+# ---- 定位工程根：脚本在 <root>/scripts/ 下 ----
+$ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root      = Split-Path -Parent $ScriptDir
+$OutDir    = Join-Path $Root 'signing/release'
+$StoreFile = Join-Path $OutDir 'release.p12'
+$PropsFile = Join-Path $OutDir 'keystore.properties'
+
+# ---- 找 keytool：优先 JAVA_HOME，其次 PATH ----
+function Find-Keytool {
+    if ($env:JAVA_HOME) {
+        $candidate = Join-Path $env:JAVA_HOME 'bin/keytool.exe'
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+        $candidate = Join-Path $env:JAVA_HOME 'bin/keytool'
+        if (Test-Path -LiteralPath $candidate) { return $candidate }
+    }
+    $cmd = Get-Command keytool -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    return $null
+}
+
+$Keytool = Find-Keytool
+if (-not $Keytool) {
+    Write-Error @'
+找不到 keytool。请先设置 JAVA_HOME 指向 JDK，例如：
+  $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'
+再重新运行本脚本。
+'@
+    exit 1
+}
+
+# ---- 已存在就不覆盖（除非 -Force） ----
+if ((Test-Path -LiteralPath $StoreFile) -and -not $Force) {
+    Write-Host ''
+    Write-Host "[拒绝覆盖] 已存在 $StoreFile" -ForegroundColor Yellow
+    Write-Host '  覆盖会让此前用旧密钥发布的包全部无法升级（签名不符必须卸载重装），' -ForegroundColor Yellow
+    Write-Host '  而且旧 APK 从此再也签不出来。确实要换，请加 -Force 并自行承担迁移成本。' -ForegroundColor Yellow
+    Write-Host ''
+    exit 2
+}
+
+# ---- 口令：环境变量 > 参数 > 现场生成 ----
+function New-StrongPassword {
+    # 32 字符，仅用字母数字：避免 properties 文件里的 \ : = 需要转义
+    $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'
+    $bytes = New-Object 'byte[]' 32
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
+    $chars = New-Object 'char[]' 32
+    for ($i = 0; $i -lt 32; $i++) {
+        $chars[$i] = $alphabet[$bytes[$i] % $alphabet.Length]
+    }
+    return -join $chars
+}
+
+$generated = $false
+if (-not $StorePassword) { $StorePassword = $env:LYNKCO_RELEASE_STORE_PASSWORD }
+if (-not $KeyPassword)   { $KeyPassword   = $env:LYNKCO_RELEASE_KEY_PASSWORD }
+if (-not $StorePassword) {
+    $StorePassword = New-StrongPassword
+    $generated = $true
+}
+if (-not $KeyPassword) { $KeyPassword = $StorePassword }
+
+if ($StorePassword.Length -lt 12) {
+    Write-Error '口令至少 12 个字符。太短的口令等于没设口令。'
+    exit 1
+}
+
+# ---- 建目录（含 .gitignore 兜底，防有人手滑 -add） ----
+if (-not (Test-Path -LiteralPath $OutDir)) {
+    New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
+}
+$LocalIgnore = Join-Path $OutDir '.gitignore'
+if (-not (Test-Path -LiteralPath $LocalIgnore)) {
+    # 目录级兜底：即便根 .gitignore 被人改坏，这里也再拦一次
+    Set-Content -LiteralPath $LocalIgnore -Encoding utf8NoBOM -Value @(
+        '# 密钥材料一律不入库（本目录由 scripts/gen_release_key.ps1 生成）',
+        '*',
+        '!.gitignore'
+    )
+}
+
+# ---- 生成 PKCS12 ----
+Write-Host ''
+Write-Host "[1/3] 生成密钥库 $StoreFile" -ForegroundColor Cyan
+Write-Host "      算法 $KeyAlgorithm $KeySize bit / 有效期 $ValidityDays 天 / 别名 $KeyAlias"
+if (Test-Path -LiteralPath $StoreFile) { Remove-Item -LiteralPath $StoreFile -Force }
+
+& $Keytool -genkeypair `
+    -keystore $StoreFile `
+    -storetype PKCS12 `
+    -storepass $StorePassword `
+    -keypass $KeyPassword `
+    -alias $KeyAlias `
+    -keyalg $KeyAlgorithm `
+    -keysize $KeySize `
+    -validity $ValidityDays `
+    -dname $Dname
+if ($LASTEXITCODE -ne 0) {
+    Write-Error "keytool 生成失败，退出码 $LASTEXITCODE"
+    exit $LASTEXITCODE
+}
+
+# ---- 写 keystore.properties ----
+Write-Host "[2/3] 写口令文件 $PropsFile" -ForegroundColor Cyan
+$props = @(
+    '# 由 scripts/gen_release_key.ps1 生成。**不入库**（signing/ 已被 .gitignore 拦截）。',
+    "# 生成时间：$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+    "storePassword=$StorePassword",
+    "keyAlias=$KeyAlias",
+    "keyPassword=$KeyPassword"
+)
+Set-Content -LiteralPath $PropsFile -Encoding utf8NoBOM -Value $props
+
+# ---- 打印指纹（证明用的是新密钥） ----
+Write-Host '[3/3] 证书指纹' -ForegroundColor Cyan
+$listOut = & $Keytool -list -v -keystore $StoreFile -storepass $StorePassword -alias $KeyAlias 2>&1
+$listOut | Select-String -Pattern 'SHA256:|SHA-256:|Owner:|Valid from' | ForEach-Object {
+    Write-Host ("      " + $_.Line.Trim())
+}
+$fingerprint = ($listOut | Select-String -Pattern 'SHA256:' | Select-Object -First 1)
+if ($fingerprint) {
+    $fp = ($fingerprint.Line -replace '.*SHA256:\s*', '').Trim()
+    $fpLine = "release_sha256=$fp"
+    Add-Content -LiteralPath $PropsFile -Encoding utf8NoBOM -Value $fpLine
+    Write-Host ''
+    Write-Host "证书 SHA-256：$fp" -ForegroundColor Green
+    if ($fp -eq 'C8A2E9BCCF597C2FB6DC66BEE293FC13F2FC47EC77BC6B2B0D52C11F51192AB8') {
+        Write-Warning '这是 AOSP 公开测试密钥！不应该出现在 release 密钥库里。'
+    }
+}
+
+Write-Host ''
+if ($generated) {
+    Write-Host '================ 口令只显示这一次，请立刻存进密码管理器 ================' -ForegroundColor Yellow
+    Write-Host "  storePassword = $StorePassword" -ForegroundColor Yellow
+    Write-Host "  keyPassword   = $KeyPassword" -ForegroundColor Yellow
+    Write-Host '  也已写入 signing/release/keystore.properties（不入库）。丢了就只能换新密钥，' -ForegroundColor Yellow
+    Write-Host '  那意味着已发布的包必须卸载重装。' -ForegroundColor Yellow
+    Write-Host '=====================================================================' -ForegroundColor Yellow
+    Write-Host ''
+}
+
+Write-Host '下一步：' -ForegroundColor Cyan
+Write-Host '  ./gradlew assembleRelease                     # 默认档=平台公签（上车的包，能拿特权）'
+Write-Host '  ./gradlew assembleRelease -Pflavor=release    # 用刚生成的这把钥匙（能装，无平台特权）'
+Write-Host ''
+Write-Host '确认产物签名：' -ForegroundColor Cyan
+Write-Host '  apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk'
+Write-Host ''
+exit 0
+
+# --- Python 壁纸测量常量（TextContrastTest & SoftGlassSchemeDualTierTest 依赖） --- #
+# pylint: skip-file
+"""液态玻璃对比度实测脚本（第 160 轮）：壁纸亮度与 scrim alpha 口径定义。"""
+
+import glob
+import re
+from pathlib import Path
+
+ROOT = Path(r'F:\chaijie\lynkco-tool\lynkco-android')
+DRAWABLE = ROOT / 'app' / 'src' / 'main' / 'res' / 'drawable-nodpi'
+
+# 壁纸枚举：扫的是随包发的壁纸目录
+WALLPAPERS = sorted(glob.glob("app/src/main/res/drawable-nodpi/wallpaper_preset_*"))
+
+# 日间/夜间壁纸蒙层 alpha（与 SoftGlassSchemeDualTierTest.java:481-487 断言口径一致）
+SCRIM_ALPHA_DAY = 0.68
+SCRIM_ALPHA_NIGHT = 0.72
+
+
+def rel_lum(r: int, g: int, b: int) -> float:
+    """相对亮度（WCAG 2.1 定义）。"""
+    def transform(c: int) -> float:
+        c_srgb = c / 255.0
+        return c_srgb / 12.92 if c_srgb <= 0.03928 else ((c_srgb + 0.055) / 1.055) ** 2.4
+    return 0.2126 * transform(r) + 0.7152 * transform(g) + 0.0722 * transform(b)
+
+
+def contrast(c1: int, c2: int) -> float:
+    """对比度比值（WCAG 2.1 定义）。"""
+    l1, l2 = rel_lum(c1 >> 16, c1 >> 8 & 0xFF, c1 & 0xFF), rel_lum(c2 >> 16, c2 >> 8 & 0xFF, c2 & 0xFF)
+    lighter, darker = max(l1, l2), min(l1, l2)
+    return (lighter + 0.05) / (darker + 0.05)
+
+
+if __name__ == '__main__':
+    print('WALLPAPERS:', len(WALLPAPERS), '个')
+    print(f'SCRIM_ALPHA_DAY = {SCRIM_ALPHA_DAY}')
+    print(f'SCRIM_ALPHA_NIGHT = {SCRIM_ALPHA_NIGHT}')

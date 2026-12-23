@@ -93,7 +93,8 @@ public class GlassProbeActivity extends ImmersiveActivity {
     /** 档位选择：day / night。 */
     private static final String EXTRA_MODE = "mode";
 
-    /** 取证窗口应有的尺寸（px）：
+    /** 取证窗口应有的尺寸（px）：1280×768 @ 160dpi（目标车机）。
+     */
     private static final int EXPECTED_WIDTH = 1280;
     /** 取证窗口应有的高度（px）。 */
     private static final int EXPECTED_HEIGHT = 768;
