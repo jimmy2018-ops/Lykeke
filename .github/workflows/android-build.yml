@@ -169,7 +169,7 @@ jobs:
           # 复制 APK 并重命名为友好的格式：Lykeke-0.2.0.apk
           cp "$apk_dir/app-release.apk" "Lykeke-$ver.apk"
           # 为重命名后的 APK 重新生成 SHA-256
-          sha256sum "Lykeke-$ver.apk" | awk '{print \$1 "  Lykeke-$ver.apk"}' > "Lykeke-$ver.apk.sha256"
+          sha256sum "Lykeke-$ver.apk" > "Lykeke-$ver.apk.sha256"
           # 创建或更新 Release
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $tag 已存在，更新附件"
