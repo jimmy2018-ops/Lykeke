@@ -50,6 +50,21 @@ jobs:
           (yes || true) | "$SDKMGR" --licenses >/dev/null
           "$SDKMGR" "platforms;android-34" "build-tools;34.0.0" >/dev/null
 
+      - name: JVM 单测门禁（功能与 OTA 回归，669 个测试类）
+        run: |
+          set -euo pipefail
+          mkdir -p build-tmp
+          ./gradlew testReleaseUnitTest -Pflavor=platform --console=plain --no-daemon 2>&1 | tee build-tmp/ci-unit-tests.log
+          # 门禁断言：0 失败 + 至少跑过 1 个测试（防止任务被跳过导致假绿）
+          fails=$(grep -c 'FAILED' build-tmp/ci-unit-tests.log || true)
+          if [ "$fails" -ne 0 ]; then
+            echo "::error::单元测试存在 $fails 个 FAILED"
+            exit 1
+          fi
+          grep -qE '[1-9][0-9]* tests? (completed|executed)' build-tmp/ci-unit-tests.log \
+            || grep -qE 'BUILD SUCCESSFUL' build-tmp/ci-unit-tests.log \
+            || { echo "::error::未检测到单测执行证据（任务可能被跳过）"; exit 1; }
+
       - name: 注入平台签名材料（仅本步骤可见，不回显任何值）
         env:
           LYNKCO_PLATFORM_KEYSTORE_B64: ${{ secrets.LYNKCO_PLATFORM_KEYSTORE_B64 }}
@@ -97,6 +112,39 @@ jobs:
           grep -q 'SHA-256：' "$apk.verify.txt" \
             || { echo "::error::验签摘要缺少证书 SHA-256 行"; exit 1; }
 
+      - name: OTA 升级签名连续性门禁（证书摘要钉死 + versionCode 单调）
+        run: |
+          set -euo pipefail
+          apk_dir=app/build/outputs/apk/release
+          apk=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk')
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          # 1) 证书摘要必须与 OtaSignatureContinuityTest 钉死的 PLATFORM_CERT 一致，
+          #    否则已装平台公签档的设备无法升级（INSTALL_FAILED_UPDATE_INCOMPATIBLE）。
+          pinned_cert="c8a2e9bccf597c2fb6dc66bee293fc13f2fc47ec77bc6b2b0d52c11f51192ab8"
+          "$BT/apksigner" verify --print-certs "$apk" > build-tmp/apk-certs.txt
+          actual_cert=$(grep -oE 'SHA-256 digest: [0-9a-f]+' build-tmp/apk-certs.txt | head -1 | cut -d' ' -f3)
+          echo "OTA 证书摘要：期望 $pinned_cert"
+          echo "OTA 证书摘要：实际 $actual_cert"
+          if [ "$actual_cert" != "$pinned_cert" ]; then
+            echo "::error::OTA 升级签名连续性被破坏：产物证书与钉死值不一致，已装设备将无法原地升级"
+            exit 1
+          fi
+          # 2) APK 内 versionCode 必须与 android/VERSION_CODE 声明一致，且严格大于上一发布档（1）。
+          declared_code=$(tr -d '\r\n' < android/VERSION_CODE)
+          "$BT/aapt" dump badging "$apk" > build-tmp/apk-badging.txt
+          apk_code=$(grep -oE "versionCode='[0-9]+'" build-tmp/apk-badging.txt | head -1 | grep -oE '[0-9]+')
+          echo "versionCode：声明 $declared_code / APK 实际 $apk_code"
+          if [ "$apk_code" != "$declared_code" ]; then
+            echo "::error::APK versionCode 与 android/VERSION_CODE 不一致"
+            exit 1
+          fi
+          if [ "$apk_code" -le 1 ]; then
+            echo "::error::OTA 升级要求 versionCode 严格递增（上一发布档为 1，本次须 ≥ 2），实际 $apk_code"
+            exit 1
+          fi
+          cp build-tmp/apk-certs.txt "$apk.ota-pin.txt"
+          cp build-tmp/apk-badging.txt "$apk.badging.txt"
+
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
         with:
@@ -105,5 +153,7 @@ jobs:
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/release/*.sha256
             app/build/outputs/apk/release/*.verify.txt
+            app/build/outputs/apk/release/*.ota-pin.txt
+            app/build/outputs/apk/release/*.badging.txt
           if-no-files-found: error
           retention-days: 14
