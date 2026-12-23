@@ -88,9 +88,9 @@ public class AmbientSessionRevocationTest {
         // delivery 只排队、永不执行：消费者既不消费结果，也不 close 会话。
         ParkingExecutor parkingDelivery = new ParkingExecutor();
 
-        CountDownLatch slotSignal = provider.slotFreedSignal();
         ListenerCollector l1 = new ListenerCollector();
         IAmbientPageSession s1 = provider.open(parkingDelivery, l1);
+        CountDownLatch slotSignal = provider.slotFreedSignal();
         awaitControllerPublished((AmbientPageSessionImpl) s1);
 
         s1.refresh();
@@ -138,9 +138,9 @@ public class AmbientSessionRevocationTest {
                     }
                 });
 
-        CountDownLatch slotSignal = provider.slotFreedSignal();
         ListenerCollector l1 = new ListenerCollector();
         IAmbientPageSession s1 = provider.open(new ParkingExecutor(), l1);
+        CountDownLatch slotSignal = provider.slotFreedSignal();
         awaitControllerPublished((AmbientPageSessionImpl) s1);
 
         s1.refresh();
@@ -153,7 +153,7 @@ public class AmbientSessionRevocationTest {
         assertEquals("release 阻塞期间新 open 必 BUSY",
                 AmbientPageResult.Kind.BUSY, l2.last().kind);
 
-        // 放行 release：成功后清槽（清槽信号），可重开（新会话拿到 READY）。
+        // 放行 release：成功后清槽（清槽信号），可重开（新会话拿到 DENIED）。
         releaseGate.countDown();
         assertTrue("release 应已跑完",
                 releaseFinished.await(TIMEOUT_MS, TimeUnit.MILLISECONDS));
@@ -183,9 +183,9 @@ public class AmbientSessionRevocationTest {
                     }
                 });
 
-        CountDownLatch slotSignal = provider.slotFreedSignal();
         ListenerCollector l1 = new ListenerCollector();
         IAmbientPageSession s1 = provider.open(INLINE, l1);
+        CountDownLatch slotSignal = provider.slotFreedSignal();
         l1.awaitKind(AmbientPageResult.Kind.READY);
         // 用户主动关页：DENIED 不得再投递，release 只走 close 这一条。
         s1.close();
@@ -224,9 +224,9 @@ public class AmbientSessionRevocationTest {
 
         // 排队型 delivery：daemon 线程 + 闸门，实现「排队但不执行」。
         final StubDelivery delivery = new StubDelivery();
-        CountDownLatch slotSignal = provider.slotFreedSignal();
         ListenerCollector l1 = new ListenerCollector();
         IAmbientPageSession s1 = provider.open(delivery, l1);
+        CountDownLatch slotSignal = provider.slotFreedSignal();
 
         // 等后台构造把 READY 投进槽（槽内已有普通结果）。
         delivery.awaitQueued(1);
@@ -272,9 +272,9 @@ public class AmbientSessionRevocationTest {
                     }
                 });
 
-        CountDownLatch slotSignalBefore = provider.slotFreedSignal();
         ListenerCollector l1 = new ListenerCollector();
         IAmbientPageSession s1 = provider.open(INLINE, l1);
+        CountDownLatch slotSignalBefore = provider.slotFreedSignal();
         l1.awaitKind(AmbientPageResult.Kind.READY);
 
         int before = l1.count();

@@ -159,13 +159,16 @@ public class SharedFileGuardTest {
 
     @Test
     public void rejectsSymlinkEscapingTheDirectory() throws IOException {
+        // 收件目录为子目录 inbox：secret 放在收件目录之外（TemporaryFolder 根），
+        // 符号链接从 inbox 内指向外部目标，guard 的 canonical 前缀校验必须拒绝。
+        File inbox = folder.newFolder("inbox");
         File outside = folder.newFile("secret.txt");
-        File link = new File(root(), "link.txt");
+        File link = new File(inbox, "link.txt");
         if (!createSymbolicLink(link, outside)) {
             return;     // 平台不支持建符号链接（无权限）：跳过，不假装测过
         }
         assertNull("符号链接指到目录外必须被 canonical 前缀校验挡住",
-                SharedFileGuard.resolve(root(), "link.txt"));
+                SharedFileGuard.resolve(inbox, "link.txt"));
     }
 
     // ---------------- 工具 ----------------
