@@ -94,7 +94,7 @@ final class TileColumnsSection {
      * 一行「标题 + 换档按钮」。
      *
      * <p>两段横排：左边标题占满剩余宽度，右边一个按钮。这一形态与
-     * {@code page_daynight.xml} 的「毛玻璃」那一行同族（同一页里的同类开关不该长得不一样）。
+     * {@code page_daynight.xml} 的「背景模糊」那一行同族（同一页里的同类开关不该长得不一样）。
      */
     private void build() {
         LinearLayout row = new LinearLayout(contextOf(host));

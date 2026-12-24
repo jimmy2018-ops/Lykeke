@@ -30,7 +30,7 @@ import java.util.Locale;
  * {@code TireCardView} / {@code VehicleCardView} / {@code MusicCardView}）：<ol>
  *   <li>卡片底交给 {@link CardChrome} 缓存：切档只换一个已有的 {@code Drawable} 引用，
  *       不再每次 {@code setBackgroundResource} 走一遍 XML 解析 + 重建 + requestLayout；</li>
- *   <li>底上再贴一层毛玻璃（{@link PagePanelStyle#applyGlassBackground}），
+ *   <li>底上再贴一层背景模糊（{@link PagePanelStyle#applyGlassBackground}），
  *       开关关或本机不能模糊时零动作；</li>
  *   <li>档位没变直接 return，整条上色链一次都不走。</li>
  * </ol>

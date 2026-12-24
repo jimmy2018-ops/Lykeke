@@ -107,7 +107,7 @@ public class SectionFollowTierTest {
     /**
      *
      * <p>全工程唯一一处「段走 {@code applyPanel} 而不是 {@code applySection}」——
-     * {@code ui/DayNightSettingsPage} 的「显示效果」段（它的底由毛玻璃开关决定，
+     * {@code ui/DayNightSettingsPage} 的「显示效果」段（它的底由背景模糊开关决定，
      * 改走 {@code applySection} 会把开关语义一起改掉）。
      *
      * <p>{@code applySection} 自己管「换底 + 按档字色 + 段间距」，所以天然跟档；

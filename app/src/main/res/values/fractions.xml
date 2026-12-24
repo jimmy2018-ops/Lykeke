@@ -12,7 +12,7 @@
     <item name="page_panel_alpha" type="fraction">90%</item>
     <item name="glass_sheen_alpha" type="fraction">6%</item>
     <!--
-      毛玻璃合成位图上的玻璃底色淡染（早期迭代 V-2）：糊过的壁纸本身是中间调，
+      背景模糊合成位图上的玻璃底色淡染（早期迭代 V-2）：糊过的壁纸本身是中间调，
       直接当卡底要么发灰要么发白；按日夜档各染一层 glass_fill_day / glass_fill_night，
       日间偏亮、夜间偏深，与不走模糊时那块 85% 玻璃底同源同族。
     -->

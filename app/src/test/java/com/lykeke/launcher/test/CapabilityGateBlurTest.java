@@ -13,7 +13,7 @@ import org.junit.Test;
 
 /**
  *
- * <p>毛玻璃只有一条实现：{@code RenderScript ScriptIntrinsicBlur}（API 17+）。
+ * <p>背景模糊只有一条实现：{@code RenderScript ScriptIntrinsicBlur}（API 17+）。
  * API 19 是本项目硬件下限，所以 {@code FEATURE_BLUR_SCRIPT} 在目标车机上必然可用——
  * 这正是不能跳过它、只做新 API 路径的原因。
  *

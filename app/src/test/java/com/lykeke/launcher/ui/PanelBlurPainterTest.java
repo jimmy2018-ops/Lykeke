@@ -87,8 +87,8 @@ public class PanelBlurPainterTest {
     public void unboundAvailabilityFallsBackToTheCapabilityGate() {
         PanelBlurPainter.bindAvailability(null);
         // 回落口径：JVM 上 CapabilityGate.getInstance() 读到的 SDK_INT 是测试桩（0），
-        // 两个毛玻璃档都不可用，所以这里必须是 false。真机上（API 19+）会是 true，
-        // 那正是「没进设置页也要能上毛玻璃」所必需的回落。
+        // 两个背景模糊档都不可用，所以这里必须是 false。真机上（API 19+）会是 true，
+        // 那正是「没进设置页也要能上背景模糊」所必需的回落。
         assertEquals("回落到能力门，而不是恒 false 或恒 true",
                 PagePanelStyle.blurAvailable(), PanelBlurPainter.canBlur());
     }

@@ -56,7 +56,7 @@
 
 | 控件 | 基类 | 用途 |
 |---|---|---|
-| `GlassLayout` | LinearLayout | 毛玻璃卡片容器（统一卡片外观） |
+| `GlassLayout` | LinearLayout | 背景模糊卡片容器（统一卡片外观） |
 | `BlurScrimFrame` | FrameLayout | 模糊遮罩层 |
 | `DesignCanvas` | FrameLayout | 设计画布容器 |
 | `FitStrip` | FrameLayout | 适配条 |

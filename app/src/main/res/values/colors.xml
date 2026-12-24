@@ -98,7 +98,7 @@
     -->
     <color name="warn_day">#FF92400E</color>
 
-    <!-- 车载毛玻璃遮罩与胶囊徽章 -->
+    <!-- 车载背景模糊遮罩与胶囊徽章 -->
     <color name="overlay_scrim">#CC05080E</color>
     <!-- 快捷菜单遮罩：70% 深色，符合新版式 50%~75% 规则 -->
     <color name="quick_menu_scrim">#B305080E</color>

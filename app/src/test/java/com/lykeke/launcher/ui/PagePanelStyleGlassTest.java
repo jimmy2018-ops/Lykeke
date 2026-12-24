@@ -121,7 +121,7 @@ public class PagePanelStyleGlassTest {
         String code = read(STYLE);
         assertTrue("公有入口只做「读设置 + 委托」",
                 code.contains("applyGlassBackground(view, night, isBlurEnabled(), PanelBlurPainter.canBlur())"));
-        assertTrue("毛玻璃必须复用既有的 PanelBlurBackdrop，不许另立第二条虚化来源",
+        assertTrue("背景模糊必须复用既有的 PanelBlurBackdrop，不许另立第二条虚化来源",
                 code.contains("PanelBlurBackdrop.of("));
         assertTrue("开关仍是既有落盘键 blur_enabled，零新增 key",
                 code.contains("DayNightSettingsPage.KEY_BLUR_ENABLED"));

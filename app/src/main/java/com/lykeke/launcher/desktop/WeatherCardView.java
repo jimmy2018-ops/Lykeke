@@ -128,7 +128,7 @@ public class WeatherCardView extends LinearLayout implements AdaptiveGlassCard {
      *
      * <p>没有这个标记时，宿主首次推「日间档」会被同档短路吃掉——字色还停在布局里那套
      * 日间值上看不出问题，但<b>玻璃不会贴</b>（贴玻璃那句就在这条链上），
-     * 于是一整屏卡片从开机起就没有毛玻璃，且没有任何报错。这个标记只回答
+     * 于是一整屏卡片从开机起就没有背景模糊，且没有任何报错。这个标记只回答
      * 「这条链跑过没有」，不参与任何配色判断。</p>
      */
     private boolean paletteApplied;

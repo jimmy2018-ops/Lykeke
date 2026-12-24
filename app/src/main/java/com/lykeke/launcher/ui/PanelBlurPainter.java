@@ -82,7 +82,7 @@ public final class PanelBlurPainter {
     }
 
     /**
-     * 本机能不能做毛玻璃。
+     * 本机能不能做背景模糊。
      *
      * <p><b>两级来源</b>：优先用注入的判定（设置页据此决定开关出不出现，与开关共用同一个布尔）；
      * 没注入时回落到能力门 {@link PagePanelStyle#blurAvailable()}。回落这一条是必需的：

@@ -932,7 +932,7 @@ LEFT/RIGHT 换位、UP/DOWN 换类型、确认/ENTER 确认退出、BACK 回滚�
 `GestureZones.isBottomBand`（5 用例）与 `VideoRotation.nextIndex`（6 用例）写 JVM 单测；
 分区路由、转场位移、落盘时机与设备手感全部只靠设备实测（V1~V9）验收，不写假单测。
 
-### 2.17 毛玻璃底图统一管线（早期迭代定案）
+### 2.17 背景模糊底图统一管线（早期迭代定案）
 
 **一个底图来源、一个开关、两类消费者。** 面板、浮层遮罩、桌面卡片三类目标全部走
 同一个 `ui/PanelBlurBackdrop.of(view, night)`（裁当前壁纸的那一块 → `ui/PanelBlurPainter`
@@ -1879,14 +1879,14 @@ public interface ICapabilityGate {
 | 降级方式 | 含义 | 例子 |
 |---|---|---|
 | **旧 API 替代** | 同一功能、不同系统接口 | 最近任务：`GET_TASKS`（API 19）→ `UsageStatsManager`（API 22+） |
-| **静态降级** | 效果减弱但功能不丢 | 毛玻璃：`RenderScript ScriptIntrinsicBlur`（API 17+）→ `RenderEffect`（API 31+）；更低版本退半透明 |
+| **静态降级** | 效果减弱但功能不丢 | 背景模糊：`RenderScript ScriptIntrinsicBlur`（API 17+）→ `RenderEffect`（API 31+）；更低版本退半透明 |
 
 能力门与 `PlatformType`（CS11 / E03 / 820A / E01）的分工**不变**：
 `PlatformType` 只用于日志与提示文案，**永远不进判定分支**；
 新增分档能力时同样**禁止**写 `if (platform == CS11)` 这类按机型写死的分支。
 
 **先例**：`FEATURE_HOTSPOT_TETHER`（API 26 起反射拿不到 `startTethering`）
-就是「低版本可行、高版本不可行」的反向分档，本轮新增的最近任务 / 毛玻璃是同型问题的正向分档。
+就是「低版本可行、高版本不可行」的反向分档，本轮新增的最近任务 / 背景模糊是同型问题的正向分档。
 
 ---
 
