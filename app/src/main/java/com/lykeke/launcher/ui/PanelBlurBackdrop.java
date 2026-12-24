@@ -27,18 +27,18 @@ import java.io.File;
  * 本类不认识「开关」也不读配置，只回答「给我这一块面板的底图」。
  *
  * <p><b>为什么裁的是「屏幕上那一块」而不是整张壁纸</b>：面板在屏幕上有位置，
- * 糊过的底应当对得上它背后那块壁纸，才有「透过毛玻璃看壁纸」的空间感；
+ * 糊过的底应当对得上它背后那块壁纸，才有「透过模糊底图看壁纸」的空间感；
  * 把整张壁纸缩成面板大小，看到的是一团没有位置信息的色块。
  *
  * <p><b>任何一步拿不到都返回 null</b>（壁纸解码失败、还没测量、OOM、RenderScript 缺席），
- * 由上层原样保留半透明面板——不为了「看起来有毛玻璃」去画一块没有壁纸信息的色块。
+ * 由上层原样保留半透明面板——不为了「看起来有背景模糊」去画一块没有壁纸信息的色块。
  */
 final class PanelBlurBackdrop {
 
     /**
      *
      * <p>原先不论日夜都用 {@code quick_menu_scrim}（#B305080E，70% 黑）——那是给浮层压暗底用的，
-     * 毛玻璃一默认开，日间卡片就被它染成黑卡（实拍：白壁纸上的卡片变成了深灰）。
+     * 底图模糊一默认开，日间卡片就被它染成黑卡（实拍：白壁纸上的卡片变成了深灰）。
      * 现在日间取 {@code glass_fill_day}（白 85%）、夜间取 {@code glass_fill_night}（深蓝 85%），
      * 与不走模糊时那块玻璃底同源同族，两档都不会再偏离 85% 不透明红线。
      */
@@ -314,7 +314,7 @@ final class PanelBlurBackdrop {
 
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(stroke);
-            // 毛玻璃一默认开，卡片就会重新长出一圈青框——改成与常态同一个内发光色。
+            // 底图模糊一默认开，卡片就会重新长出一圈青框——改成与常态同一个内发光色。
             paint.setColor(context.getResources().getColor(R.color.glass_edge));
             canvas.drawRoundRect(rect, radius, radius, paint);
             return new BitmapDrawable(context.getResources(), target);

@@ -1,7 +1,7 @@
 package com.lykeke.launcher.ui;
 
 /**
- * 毛玻璃「拿哪张图去糊」的来源判定（纯逻辑，零 Android import，差距表 #27 / #28）。
+ * 背景模糊「拿哪张图去糊」的来源判定（纯逻辑，零 Android import，差距表 #27 / #28）。
  *
  * <hr>
  * 它能看到卡片背后的<b>真实内容</b>（播放中的封面、进度、卡片本身），而壁纸路线只看得到底。
@@ -64,7 +64,7 @@ public final class BlurSource {
      * {@code MAX_EDGE_PX}（512），但它是「拿到位图之后」才缩——那时整屏位图已经分配过了，
      * 老车机上 2.6MB 的峰值就在这一瞬间。先按 2 倍缩再交给它，峰值降到 1/4。
      *
-     * <p>2 倍而不是 4 倍：再缩下去细节全丢，糊出来是一团纯色，与「毛玻璃」不是一回事。
+     * <p>2 倍而不是 4 倍：再缩下去细节全丢，糊出来是一团纯色，与「背景模糊」不是一回事。
      */
     public static final int SNAPSHOT_SCALE = 2;
 
@@ -77,7 +77,7 @@ public final class BlurSource {
      * <p>判定顺序是<b>由便宜到贵</b>：开关 → 能力 → 尺寸 → 内存 → 有没有底图。
      * 先问贵的（比如先试着截图）会在明显要降级的情况下白花一次分配。
      *
-     * @param enabled       毛玻璃开关
+     * @param enabled       背景模糊开关
      * @param blurAvailable 本机有没有模糊路径
      * @param width         目标视图宽（像素）
      * @param height        目标视图高（像素）
@@ -106,7 +106,7 @@ public final class BlurSource {
     /**
      * 对应 {@link #choose} 的降级原因（四条 SOURCE_SCRIM 各有各的说法，界面要分开写）。
      *
-     * @param enabled       毛玻璃开关
+     * @param enabled       背景模糊开关
      * @param blurAvailable 本机有没有模糊路径
      * @param width         目标视图宽
      * @param height        目标视图高
@@ -196,7 +196,7 @@ public final class BlurSource {
     public static String describeReason(int reason) {
         switch (reason) {
             case REASON_DISABLED:
-                return "毛玻璃开关关着";
+                return "背景模糊开关关着";
             case REASON_NO_BLUR:
                 return "本机没有可用的模糊路径";
             case REASON_NOT_MEASURED:

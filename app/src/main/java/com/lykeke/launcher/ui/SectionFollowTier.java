@@ -52,11 +52,11 @@ final class SectionFollowTier {
          *
          * <p><b>为什么要有这个分支</b>：全工程有一处段走的是 {@code applyPanel}
          * 而不是 {@code applySection}——{@code ui/DayNightSettingsPage} 的「显示效果」段，
-         * 它的底由<b>毛玻璃开关</b>决定（改走 {@code applySection} 会把开关语义一起改掉）。
+         * 它的底由<b>背景模糊开关</b>决定（改走 {@code applySection} 会把开关语义一起改掉）。
          * 那一条支 {@code applySection} 不管字色，于是切档时没人补——段停在装配那一刻的档上。
          */
         final boolean panelSection;
-        /** 走 {@code applyPanel} 的那一支：底是否走毛玻璃（由开关决定）。 */
+        /** 走 {@code applyPanel} 的那一支：底是否走模糊底图（由开关决定）。 */
         final boolean blur;
 
         Entry(View view, boolean first, boolean night) {
@@ -110,7 +110,7 @@ final class SectionFollowTier {
      *
      * @param section 段容器；为 null 时什么都不做
      * @param night   该段当前用的档
-     * @param blur    该段的底是否走毛玻璃（由开关决定）
+     * @param blur    该段的底是否走模糊底图（由开关决定）
      * @param first   该段是不是它那一页的第一段
      */
     static void registerPanelSection(View section, boolean night, boolean blur, boolean first) {

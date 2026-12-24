@@ -144,7 +144,7 @@ public final class CapabilityGate implements ICapabilityGate {
     private static final String REASON_FILE_PROVIDER =
             "本车机系统版本较低，安装包改用本机文件路径交给安装器";
     private static final String REASON_BLUR_SCRIPT =
-            "本车机系统版本不支持毛玻璃效果";
+            "本车机不支持背景模糊";
     private static final String REASON_MEDIA_SESSION =
             "本车机系统版本较低，读不到播放器的实时进度，进度条按占位显示";
     private static final String REASON_RECENT_TASKS_LEGACY =

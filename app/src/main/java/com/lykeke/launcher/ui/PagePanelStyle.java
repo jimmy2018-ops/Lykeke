@@ -46,8 +46,8 @@ public final class PagePanelStyle {
 
     /**
      *
-     * <p>用户没选过 {@code blur_enabled} 时按这一档生效——毛玻璃是本轮全站玻璃视觉的主效果，
-     * 默认关着等于最平的那一版。开关仍在日夜设置页，用户关掉后落盘值覆盖本常量。
+     * <p>用户没选过 {@code blur_enabled} 时按这一档生效——玻璃各层不依赖底图模糊，
+     * 底图默认跟着走只是未选态的默认。开关仍在日夜设置页，用户关掉后落盘值覆盖本常量。
      */
     static final boolean DEFAULT_BLUR_ENABLED = true;
 
@@ -176,7 +176,7 @@ public final class PagePanelStyle {
     }
 
     /**
-     * 把一块「自带圆角底色的视图」换成毛玻璃底（全屏页浮层遮罩 / 桌面卡片共用）。
+     * 把一块「自带圆角底色的视图」换成模糊底图（全屏页浮层遮罩 / 桌面卡片共用）。
      *
      * <p><b>语义</b>：开关开着且本机有模糊路径 → 贴玻璃；否则 → 还回贴之前记下的
      * {@code view.getBackground()}（从未贴过玻璃的视图在关闭态是空操作，所以关掉开关时零视觉差异）。
@@ -312,13 +312,13 @@ public final class PagePanelStyle {
     // 全在包私有的 {@link GlassBaseLedger} 里（数据结构与那段弱引用推理放在一起）。
 
     /**
-     * 把页内一段（标题 + 控件组）刷成统一形态：段间留白 + 面板形态（含毛玻璃档）。
+     * 把页内一段（标题 + 控件组）刷成统一形态：段间留白 + 面板形态（底图可选）。
      *
      * <p>{@code first} 为 true 时不留上边距——页首那段再多 10dp 会把内容顶下去，
      * 600px 高的车机上这一条边距很实在。
      *
      * <p><b>为什么走 3 参重载</b>：五个页面的十七个 {@code applySection} 调用点一个都不改，
-     * 毛玻璃一开就自动生效。开关状态由 {@link #isBlurEnabled()} 统一回答，
+     * 底图模糊一开就自动生效。开关状态由 {@link #isBlurEnabled()} 统一回答，
      * 页面不必各自去读存储——那样五个页就有五份读法。
      *
      * @param section 段容器；为 null 时忽略
@@ -391,7 +391,7 @@ public final class PagePanelStyle {
      * 所以它天然跟档（登记进 {@link SectionFollowTier}）。
      * 而 {@link #applyPanel} <b>只换底</b>——它管的是「一块面板长什么样」，
      * 不管「段里那些字是什么颜色」。全工程有一处段走的是它：
-     * {@code ui/DayNightSettingsPage} 的「显示效果」段（它的底由毛玻璃开关决定，
+     * {@code ui/DayNightSettingsPage} 的「显示效果」段（它的底由开关决定，
      * 改走 {@code applySection} 会把开关语义一起改掉）。
      *
      * <p>那一段的字色由调用方补一次 {@link PageTextPalette#apply(View, boolean)}，
@@ -403,7 +403,7 @@ public final class PagePanelStyle {
      *
      * @param section 段容器；为 null 时忽略
      * @param night   该段当前用的档
-     * @param blur    该段的底是否走毛玻璃（由开关决定）
+     * @param blur    该段的底是否走模糊底图（由开关决定）
      * @param first   该段是不是它那一页的第一段
      */
     public static void registerPanelSection(View section, boolean night, boolean blur,
@@ -888,10 +888,10 @@ public final class PagePanelStyle {
         return com.lykeke.launcher.daynight.DayNightHelper.isNightMode(nightMode);
     }
 
-    // ---------------- 毛玻璃能力判定（只走能力门） ----------------
+    // ---------------- 能力判定（只走能力门） ----------------
 
     /**
-     * 本机能不能做毛玻璃：只问 {@code FEATURE_BLUR_SCRIPT} 这一条能力。
+     * 本机能不能做底图模糊：只问 {@code FEATURE_BLUR_SCRIPT} 这一条能力。
      * 判定只走 {@link ICapabilityGate}。
      *
      * <p>不许写死 {@code true}：下限 API 17 让它事实上恒可用，但将来若某台车机裁掉了
@@ -907,7 +907,7 @@ public final class PagePanelStyle {
     }
 
     /**
-     * 判定并把结论注入 {@link PanelBlurPainter}，返回「该不该显示毛玻璃开关」。
+     * 判定并把结论注入 {@link PanelBlurPainter}，返回「该不该显示背景模糊开关」。
      *
      * <p>判定与注入合成一处，是为了让「开关出现」与「开关真的有效果」共用同一个布尔；
      * 分两处算，迟早出现「开关在，但点了没反应」。
@@ -930,10 +930,10 @@ public final class PagePanelStyle {
     }
 
     /**
-     * 毛玻璃当前开没开：读落盘键 {@code blur_enabled}（与 {@link DayNightSettingsPage} 同一个键）。
+     * 底图模糊当前开没开：读落盘键 {@code blur_enabled}（与 {@link DayNightSettingsPage} 同一个键）。
      *
      * {@code PanelBlurBackdrop} 的裁壁纸块早就写好了，默认关着就永远是用户看到的最平那一版。
-     * 这是<b>改默认值</b>，不是删开关——日夜设置页的毛玻璃开关仍然可以关，关掉即回到半透明面板。
+     * 这是<b>改默认值</b>，不是删开关——日夜设置页的开关仍然可以关，关掉即回到半透明面板。
      *
      * <p>只有<b>读存储失败</b>才回落 false：此时不知道用户选过什么，宁可少一层效果，
      * 也不因为读不到配置去建位图。控制器不存在 / 读异常都算这一档。
@@ -966,7 +966,7 @@ public final class PagePanelStyle {
     }
 
     /**
-     * 毛玻璃开关变化后重刷所有已登记的目标；由设置页在开关切换后调用一次。
+     * 背景模糊开关变化后重刷所有已登记的目标；由设置页在开关切换后调用一次。
      *
      * <p>已经 detached 的视图顺手从表里摘掉：下次进页面它自己会走一遍完整版面。
      *

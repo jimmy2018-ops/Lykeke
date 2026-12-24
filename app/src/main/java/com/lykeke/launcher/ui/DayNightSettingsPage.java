@@ -68,8 +68,8 @@ public class DayNightSettingsPage extends LinearLayout {
 
     /**
      *
-     * 毛玻璃是全站玻璃视觉的主效果，默认关着用户就永远看到最平那一版。用户仍可关掉，
-     * 关掉后落盘值覆盖出厂档，卡片与面板回到半透明底。
+     * 背景模糊只是玻璃底下那层可选底图，玻璃各层（折射 / 底色 / 高光 / 发丝边）不依赖它。
+     * 默认开；用户关掉后落盘值覆盖出厂档，卡片与面板回到不带模糊底的半透明底。
      */
     public static final String KEY_BLUR_ENABLED = "blur_enabled";
 
@@ -110,7 +110,7 @@ public class DayNightSettingsPage extends LinearLayout {
                 context == null ? null : SettingsStores.get(context), onClose);
     }
 
-    /** 便于单测注入能力门：光感档的置灰与提示由它判定；毛玻璃开关不落盘。 */
+    /** 便于单测注入能力门：光感档的置灰与提示由它判定；背景模糊开关不落盘。 */
     public DayNightSettingsPage(Context context, DayNightController controller,
                                 ICapabilityGate gate, View.OnClickListener onClose) {
         this(context, controller, gate, null, onClose);
@@ -170,18 +170,14 @@ public class DayNightSettingsPage extends LinearLayout {
         PagePanelStyle.applyPageInset(this);
         PagePanelStyle.applySection(findViewById(R.id.daynight_section_mode), night, true);
         PagePanelStyle.applySection(findViewById(R.id.daynight_section_time), night, false);
-        // 显示效果段：毛玻璃开关打开时这一段也走模糊底，与另外两段同档
+        // 显示效果段：背景模糊开关打开时这一段也走模糊底，与另外两段同档
         boolean blur = isBlurEnabled();
         View displaySection = findViewById(R.id.daynight_section_display);
         PagePanelStyle.applyPanel(displaySection, night, blur);
-        // 所以底跟了档、字没跟——「显示效果」段在两档都读不出来：
-        // 段标题日档 1.53:1 / 夜档 1.93:1，提示行日档 1.35:1 / 夜档 1.05:1；
-        // 同页走 applySection 的「切换方式」段标题是 13.44:1 / 12.42:1（通过）。
-        //
-        // 根因：`applySection` 在换底之后补一次 `PageTextPalette.apply(section, night)`，
+        // 底跟了档，字也要跟：`applySection` 换底后会补一次 `PageTextPalette.apply(section, night)`，
         // `applyPanel` **只换底**——全工程就这一处「段走 applyPanel 而不是 applySection」。
         //
-        // **为什么不改走 applySection**：这一段的底由**毛玻璃开关**决定
+        // **为什么不改走 applySection**：这一段的底由**背景模糊开关**决定
         // （开 → 模糊底；关 → 半透明面板底），`applySection` 的底是固定那一支，
         // 改过去会把开关语义一起改掉。取「底仍走 applyPanel + 字色补一次
         // `PageTextPalette.apply`」——口径与 applySection 同源、同顺序（先底后字）。
@@ -220,7 +216,7 @@ public class DayNightSettingsPage extends LinearLayout {
 
 
     /**
-     * 本机该不该出现「毛玻璃背景」这一行：能力门 `FEATURE_BLUR_SCRIPT` 可用。
+     * 本机该不该出现「背景模糊」这一行：能力门 `FEATURE_BLUR_SCRIPT` 可用。
      *
      * <p>不可用时<b>整段不出现</b>（不是置灰）：下限 API 17 让结果事实上恒可用，
      * 但判定必须真的去问能力门，不许写死 true。
@@ -230,7 +226,7 @@ public class DayNightSettingsPage extends LinearLayout {
     }
 
     /**
-     * 毛玻璃当前开没开：读落盘键 {@link #KEY_BLUR_ENABLED}，出厂档见
+     * 背景模糊当前开没开：读落盘键 {@link #KEY_BLUR_ENABLED}，出厂档见
      * {@link PagePanelStyle#DEFAULT_BLUR_ENABLED}（默认开）。
      */
     boolean isBlurEnabled() {
@@ -238,7 +234,7 @@ public class DayNightSettingsPage extends LinearLayout {
     }
 
     /**
-     * 切换毛玻璃并立即落盘（车机熄火即断电，不做延迟写）。
+     * 切换背景模糊并立即落盘（车机熄火即断电，不做延迟写）。
      *
      * <p>切完立刻把本页版面重刷一遍：开关一按就得看见效果，不能等下次进页面
      * （派单 §1.8「通知各 {@code applyPanel} 调用方重刷」）。
@@ -271,7 +267,7 @@ public class DayNightSettingsPage extends LinearLayout {
 
     /**
      *
-     * <p><b>为什么挂在日夜设置页</b>：它和「毛玻璃背景」「主题色」同属「屏幕长什么样」这一类，
+     * <p><b>为什么挂在日夜设置页</b>：它和「背景模糊」「主题色」同属「屏幕长什么样」这一类，
      * 也正好是用户会去翻的那一页；单独开一页只为放一个两档开关，代价大于收益。
      *
      * <p><b>不改布局 XML</b>：整段由 {@link TileColumnsSection} 在代码里按既有范式建，
@@ -676,10 +672,10 @@ public class DayNightSettingsPage extends LinearLayout {
     }
 
     /**
-     * 接方向键链条：返回 → 三种模式 → 八个时间加减 → 毛玻璃开关 → 亮度三行
+     * 接方向键链条：返回 → 三种模式 → 八个时间加减 → 背景模糊开关 → 亮度三行
      * → 主题色上一种 / 下一种 → 保存。
      *
-     * 按 DOWN 只认出「光感 → 日间加 → 夜间加 → 毛玻璃 → 保存」五项，8 个时间加减只有 2 个可达。
+     * 按 DOWN 只认出「光感 → 日间加 → 夜间加 → 背景模糊 → 保存」五项，8 个时间加减只有 2 个可达。
      * 传整页根（{@code this}）：保存按钮在 ScrollView 之外，只传内容区会把它落下。
      *
      * 放在「调完环境参数、最后选风格、然后保存」的次序上。

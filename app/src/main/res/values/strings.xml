@@ -588,7 +588,7 @@
     <string name="app_rename_status_rejected">这个名称存不下来，请换一个（不能为空，也不能含等号）</string>
 
     <string name="daynight_display_title">显示效果</string>
-    <string name="daynight_display_blur">毛玻璃背景</string>
+    <string name="daynight_display_blur">背景模糊</string>
     <string name="daynight_display_blur_hint">面板底透出模糊壁纸，会多耗一点电</string>
     <string name="daynight_display_on">已开启</string>
     <string name="daynight_display_off">已关闭</string>
@@ -1720,7 +1720,7 @@
     <string name="factory_reset_group_designer">桌面版式（磁贴显隐 / 顺序 / 尺寸 / 三个设计页）</string>
     <string name="factory_reset_group_dock">底栏与悬浮 Dock（格子内容 / 高度档 / 外观）</string>
     <string name="factory_reset_group_shortcuts">桌面快捷方式与小部件位置</string>
-    <string name="factory_reset_group_look">壁纸与主题（含夜间变暗 / 毛玻璃 / 歌词形态 / 桌宠外观）</string>
+    <string name="factory_reset_group_look">壁纸与主题（含夜间变暗 / 背景模糊 / 歌词形态 / 桌宠外观）</string>
     <string name="factory_reset_group_tasks">任务计划（定时任务与它的触发条件）</string>
     <string name="factory_reset_group_keys">快捷键映射（方向盘按键与全局开关）</string>
     <string name="factory_reset_group_pages">各功能页的开关（空调 / 行车提醒 / 胎压 / HUD / 悬浮球 / 局域网 / 车型档）</string>
