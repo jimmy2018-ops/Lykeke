@@ -77,7 +77,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textColor="@color/sg_text_primary_day"
-                android:textSize="@dimen/text_card_title"
+                android:textSize="@dimen/music_page_title_text"
                 android:textStyle="bold" />
 
             <!-- 副标题（艺人名 / 文件夹路径 / 曲目数）：16sp 次文字档 -->

@@ -340,11 +340,11 @@
                             android:textSize="@dimen/text_card_body" />
                     </LinearLayout>
 
-                    <!-- 播放控制三键：上一曲 / 播放 / 下一曲，车规 48dp 触控高 -->
+                    <!-- 播放控制三键：上一曲 / 播放 / 下一曲，车规可聚焦行（music_page_ctrl_height） -->
                     <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="16dp"
+                        android:layout_height="@dimen/music_page_ctrl_height"
+                        android:layout_marginTop="@dimen/music_page_ctrl_top"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
@@ -360,15 +360,15 @@
                             android:orientation="horizontal">
 
                             <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="@dimen/music_page_ctrl_icon"
+                                android:layout_height="@dimen/music_page_ctrl_icon"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_music_prev" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="@dimen/music_page_ctrl_gap"
                                 android:text="@string/dock_overlay_media_prev"
                                 android:textColor="@color/fg"
                                 android:textSize="@dimen/text_card_body" />
@@ -378,8 +378,8 @@
                             android:id="@+id/btn_music_page_play"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
-                            android:layout_marginLeft="8dp"
-                            android:layout_marginRight="8dp"
+                            android:layout_marginLeft="@dimen/music_page_ctrl_btn_margin"
+                            android:layout_marginRight="@dimen/music_page_ctrl_btn_margin"
                             android:layout_weight="1.2"
                             android:background="@drawable/bg_music_play_btn_selector"
                             android:clickable="true"
@@ -389,8 +389,8 @@
 
                             <ImageView
                                 android:id="@+id/iv_music_page_play_icon"
-                                android:layout_width="22dp"
-                                android:layout_height="22dp"
+                                android:layout_width="@dimen/music_page_ctrl_icon"
+                                android:layout_height="@dimen/music_page_ctrl_icon"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_music_play" />
 
@@ -398,7 +398,7 @@
                                 android:id="@+id/tv_music_page_btn_play"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginLeft="6dp"
+                                android:layout_marginLeft="@dimen/music_page_ctrl_gap"
                                 android:text="@string/music_play"
                                 android:textColor="@color/fg"
                                 android:textSize="@dimen/text_card_body"
@@ -419,14 +419,14 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginRight="6dp"
+                                android:layout_marginRight="@dimen/music_page_ctrl_gap"
                                 android:text="@string/dock_overlay_media_next"
                                 android:textColor="@color/fg"
                                 android:textSize="@dimen/text_card_body" />
 
                             <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="@dimen/music_page_ctrl_icon"
+                                android:layout_height="@dimen/music_page_ctrl_icon"
                                 android:contentDescription="@null"
                                 android:src="@drawable/ic_music_next" />
                         </LinearLayout>

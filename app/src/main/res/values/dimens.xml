@@ -443,6 +443,14 @@
     <dimen name="music_page_title_text">24sp</dimen>
     <!-- 分类页签（歌曲 / 专辑 / 歌手 / 文件夹四片，18sp） -->
     <dimen name="music_category_tab_text">18sp</dimen>
+    <!--
+         双族分工：本族 music_nav_* 只管曲库页 / 氛围灯页的侧导航轨
+         （消费方：MusicLibraryNavRail、MusicPageActionRail、
+          VehicleControlCapsuleView、AmbientLightChrome、
+          page_music_library.xml、page_ambient_light.xml）。
+         音乐全屏播放页左侧竖轨走另一族 music_page_rail_*（见下方同名令牌组），
+         两族轨宽同为 96dp 只为左右视觉对齐，语义互不通用，调值 / 改名别混族。
+    -->
     <!-- 左侧导航项的文字（曲库 / 收藏 / 歌单 / 最近，16sp） -->
     <dimen name="music_nav_label_text">16sp</dimen>
     <!-- 内容区左右留白（标题 / 页签行 / 列表与左右两边的呼吸位） -->
@@ -550,6 +558,36 @@
       宽度不一致会被读成「两个不同的子系统」。
     -->
     <dimen name="music_page_rail_width">96dp</dimen>
+    <!--
+      播放控制三键图标边长（32dp 线性，与全站图标同档）。
+
+      **三档同值**：图标大小是内容密度，不随屏宽缩。
+    -->
+    <dimen name="music_page_ctrl_icon">32dp</dimen>
+    <!--
+      播放控制条高（48dp 车规可聚焦行）。
+
+      **三档同值**：控制条是位置，不随屏宽缩。
+    -->
+    <dimen name="music_page_ctrl_height">48dp</dimen>
+    <!--
+      播放控制条上边距（16dp）。
+
+      **三档同值**：控制条是位置，不随屏宽缩。
+    -->
+    <dimen name="music_page_ctrl_top">16dp</dimen>
+    <!--
+      播放控制三键之间那道气（6dp，XS 档）。
+
+      **三档同值**：键间距是内容密度，不随屏宽缩。
+    -->
+    <dimen name="music_page_ctrl_gap">6dp</dimen>
+    <!--
+      播放键左右外边距（8dp）。系统接口标识，逐字保留。
+
+      **三档同值**：播放键的左右外边距是内容密度，不随屏宽缩。
+    -->
+    <dimen name="music_page_ctrl_btn_margin">8dp</dimen>
     <!--
       竖轨里每一项的高（64dp）。
 

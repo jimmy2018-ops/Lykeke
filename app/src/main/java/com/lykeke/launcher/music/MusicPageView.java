@@ -28,7 +28,7 @@ import java.util.List;
 /**
  * 音乐全屏页（UI 层）。
  *
- * <p>封面位 + 标题/歌手 + 三行歌词（当前行走 {@link LyricWipeTextView} 擦除高亮）
+ * <p>封面位 + 标题/歌手 + 五行歌词（上二行 / 当前行（擦除）/ 下二行，当前行走 {@link LyricWipeTextView} 擦除高亮）
  * + 进度条 + 控制三键 + 底部来源横排。控件一律来自 {@code page_music_full.xml}，
  * 本页只做「绑事件 + 刷界面」，播放编排、曲库扫描、歌词读文件都在
  * {@link MusicPageController} 里。
@@ -940,7 +940,7 @@ public class MusicPageView extends LinearLayout implements
     }
 
     /**
-     * 三行歌词：上一行 / 当前行（擦除）/ 下一行。
+     * 五行歌词：上二行 / 当前行（擦除）/ 下二行。
      *
      * 包括「歌词为空时那句人话」。本页只转发一次。
      */
