@@ -34,6 +34,10 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 | HUD 车道条带输出图：多车道纵向拼接缩放到 240px，按 48KB 上限压缩 JPEG（实出 7.8KB） | 副屏窗口实拍：有词才有底、带擦除高亮与进度条 |
 | ![座椅记忆面板](docs/screenshots/readme/seat_memory_day.png) | ![驾驶模式卡片](docs/screenshots/readme/drive_mode_day.png) |
 | 车控写入口，场景车控之一 | 场景车控入口之一，日间玻璃底 |
+| ![音乐页 · 有歌词](docs/screenshots/readme/music_day.png) | ![音乐页 · 无歌词](docs/screenshots/readme/music_day_no_lyric.png) |
+| 左右分栏：封面在左，歌词逐字高亮 + 进度条在右 | 无歌词时封面居中展开，波形环绕 |
+| ![壁纸选择 · 日间](docs/screenshots/readme/wallpaper_pick_day.png) | ![壁纸选择 · 夜间](docs/screenshots/readme/wallpaper_pick_night.png) |
+| 主题与壁纸选择页：静态 / 视频 / 动态 / 自选图四类，玻璃底卡片 | 夜间配色，选中态高亮不变 |
 
 ## 主要能力
 
