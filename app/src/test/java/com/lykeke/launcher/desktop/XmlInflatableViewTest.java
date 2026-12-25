@@ -69,6 +69,12 @@ public class XmlInflatableViewTest {
     public void everyCustomViewInLayoutsCanBeInflated() throws IOException {
         List<String> problems = new ArrayList<String>();
         for (String qualified : customViews()) {
+            if (qualified.startsWith("androidx.") || qualified.startsWith("android.")) {
+                if (!hasRuntimeAttributeSetConstructor(qualified)) {
+                    problems.add(qualified + " —— 找不到 (Context, AttributeSet) 构造函数，inflate 会抛 InflateException");
+                }
+                continue;
+            }
             String simple = simpleNameOf(qualified);
             File source = findSource(simple);
             if (source == null) {
@@ -209,6 +215,16 @@ public class XmlInflatableViewTest {
             }
         }
         return null;
+    }
+
+    private static boolean hasRuntimeAttributeSetConstructor(String qualified) {
+        try {
+            Class<?> clazz = Class.forName(qualified);
+            clazz.getConstructor(android.content.Context.class, android.util.AttributeSet.class);
+            return true;
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
     }
 
     /** 有没有 {@code (…AttributeSet…)} 的构造函数声明（两参即可，不比较参数名）。 */

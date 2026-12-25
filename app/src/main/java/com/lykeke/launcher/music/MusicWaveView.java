@@ -8,6 +8,8 @@ import android.util.AttributeSet;
 import android.view.View;
 
 import com.lykeke.launcher.motion.MotionGate;
+import com.lykeke.launcher.ui.PageNightMode;
+import com.lykeke.launcher.ui.SoftGlassScheme;
 
 /**
  * 音乐波形视图（UI 表现层，自绘）。
@@ -132,16 +134,15 @@ public final class MusicWaveView extends View {
     /** 两个构造函数共用的初始化：只做一次，不重复写两遍色值。 */
     private void init() {
         paint.setStyle(Paint.Style.FILL);
-        barColor = getResources().getColor(com.lykeke.launcher.R.color.accent);
+        barColor = SoftGlassScheme.color(getResources(), SoftGlassScheme.ROLE_ACCENT,
+                PageNightMode.mode());
         paint.setColor(barColor);
         WaveformData.rest(levels);
     }
 
     /**
-     *
-     * <p>原来颜色在 {@link #init()} 里写死成 {@code R.color.accent}（绿），
-     * 于是日间档压在浅底上只有 2.05:1——波形基本看不见。现在由页面在
-     * 切档时把它换成当档的墨色（{@code sg_accent_day} 黑 / {@code sg_accent_night} 白）。
+     * 更新波形柱色；构造期已按 {@code SoftGlassScheme.ROLE_ACCENT} 对齐当档墨色，
+     * 切档或自适应亮度采样就绪后由页面调本方法刷新。
      *
      * @param color ARGB 颜色；调用方从 {@code SoftGlassScheme} 取，本类不认令牌
      */

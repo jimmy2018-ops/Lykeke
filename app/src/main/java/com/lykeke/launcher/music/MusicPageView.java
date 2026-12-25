@@ -19,6 +19,7 @@ import com.lykeke.launcher.cloud.CloudPlaySource;
 import com.lykeke.launcher.radio.RadioSession;
 import com.lykeke.launcher.radio.RadioSnapshot;
 import com.lykeke.launcher.ui.PageNightMode;
+import com.lykeke.launcher.ui.SoftGlassScheme;
 import com.lykeke.launcher.ui.ViewOffset;
 
 import java.util.Collections;
@@ -208,7 +209,8 @@ public class MusicPageView extends LinearLayout implements
         ownsController = shared == null;
         controller = shared != null ? shared : new MusicPageController(context);
         recentRecorder = new MusicRecentRecorder(context);
-        int accent = getResources().getColor(R.color.accent);
+        int accent = SoftGlassScheme.color(getResources(), SoftGlassScheme.ROLE_ACCENT,
+                PageNightMode.mode());
         ringPainter = new LyricRingPainter(getResources(), accent,
                 LyricRingPainter.dimOf(accent, RING_DIM_FACTOR));
         collectViews();

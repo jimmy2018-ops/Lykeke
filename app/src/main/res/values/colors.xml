@@ -26,6 +26,7 @@
       但压白玻璃只有 1.36:1 —— 它不是「颜色不好看」，是「浅底上的对比不够」。
       浅底另开 accent_day / accent_blue_day / warn_day 三个深一档的同色相令牌，见下。
     -->
+    <!-- 仍有引用于：MainActivity、ProbeReportHelper、climate/、cluster/、desktop/、hud/、ui/、wallpaper/ 及多处 drawable/layout XML -->
     <color name="accent">#FF22C55E</color>
     <color name="accent_blue">#FF3B82F6</color>
     <color name="accent_cyan">#FF06B6D4</color>
