@@ -71,7 +71,7 @@ final class CoverPresenter {
     /** 当前显示的是不是真封面（真封面时不许被占位图覆盖）。 */
     private boolean hasRealCover;
 
-    /** 封面 View（页面的 {@code dispatchDraw} 要拿它算辉光与环的位置）。 */
+    /** 封面 View（页面的 {@code dispatchDraw} 要拿它算环的位置）。 */
     ImageView artView() {
         return art;
     }
@@ -172,7 +172,7 @@ final class CoverPresenter {
         }
     }
 
-    /** 当前是否停在占位图上（辉光不该按占位图取色）。 */
+    /** 当前是否停在占位图上。 */
     boolean isPlaceholder() {
         return art == null || art.getDrawable() == null;
     }
@@ -182,7 +182,7 @@ final class CoverPresenter {
         return placeholderRes;
     }
 
-    /** 让页面重绘（封面变了，辉光跟着换色）。 */
+    /** 让页面重绘。 */
     static void invalidate(View view) {
         if (view != null) {
             view.invalidate();

@@ -18,7 +18,6 @@ import com.lykeke.launcher.cloud.CloudListView;
 import com.lykeke.launcher.cloud.CloudPlaySource;
 import com.lykeke.launcher.radio.RadioSession;
 import com.lykeke.launcher.radio.RadioSnapshot;
-import com.lykeke.launcher.ui.CoverGlowPainter;
 import com.lykeke.launcher.ui.PageNightMode;
 import com.lykeke.launcher.ui.ViewOffset;
 
@@ -134,9 +133,8 @@ public class MusicPageView extends LinearLayout implements
 
     List<LyricLine> lines = Collections.emptyList();
     boolean playing;
-    /** 封面外圈：环形歌词进度（#54）与径向辉光（#29）。 */
+    /** 封面外圈：环形歌词进度（#54）。 */
     private final LyricRingPainter ringPainter;
-    final CoverGlowPainter glowPainter;
     /**
      *
      * <p><b>为什么抽出</b>：本类开工时已 550 行纯代码（门槛 500）——
@@ -211,7 +209,6 @@ public class MusicPageView extends LinearLayout implements
         controller = shared != null ? shared : new MusicPageController(context);
         recentRecorder = new MusicRecentRecorder(context);
         int accent = getResources().getColor(R.color.accent);
-        glowPainter = new CoverGlowPainter(accent);
         ringPainter = new LyricRingPainter(getResources(), accent,
                 LyricRingPainter.dimOf(accent, RING_DIM_FACTOR));
         collectViews();
@@ -231,7 +228,7 @@ public class MusicPageView extends LinearLayout implements
         events = new MusicPageEvents(this);
         bindListeners(context);
         ink = new MusicPageInk(this, cover, lyricPane, timeLabels, upNextLabel, playLabel, wave,
-                ringPainter, glowPainter, emptyHint, radioSection);
+                ringPainter, emptyHint, radioSection);
         castHost = new MusicCastHost(context, null);
         castEntry = new MusicCastEntry(this, castHost);
         // 不再是「构造期铺一次、模糊底永远取不到」。必须在 buildActionRail 之前建好：
@@ -478,38 +475,20 @@ public class MusicPageView extends LinearLayout implements
     }
 
     /**
-     * 绕封面外框画辉光（#29）与环形歌词进度（#54）。
+     * 绕封面外框画环形歌词进度（#54）。
      *
-     * 辉光 → {@code super.dispatchDraw}（封面与文字）→ 环形进度。
-     * <ol>
-     *   <li><b>辉光在 super 之前</b>：它是「封面后面那一层」。原来写在 super 之后，
-     *       一圈 30% 不透明的光糊在唱片<b>表面</b>上，看着像封面发绿，不像光晕；</li>
-     *   <li><b>环形进度仍在最后</b>：3dp 的细环要压在封面边缘之上才看得清，
-     *       它本来就该是「最上面那一层」。</li>
-     * </ol>
-     * 三者的先后不是风格问题——一前一后对调就是「有光晕」与「糊了」的区别。
-     *
-     * <ul>
-     *   <li><b>坐标</b>：画笔拿到的是 {@code anchor.getLeft()/getTop()}（相对父容器），
-     *       而画布是本页的坐标系。封面嵌在多层容器里，直接用会整体画高一百多像素。
-     *       这里先用 {@link ViewOffset#in} 把封面换算到本页坐标系，再交给画笔；</li>
-     *   <li><b>空态</b>：原来只判 {@code art.getVisibility()==VISIBLE}，而空曲库时
-     *       封面所在的「正在播放」块是 GONE、封面自己仍是 VISIBLE——于是空态还画着一圈光。
-     *       改成判 {@code art.isShown()}（视图及其所有祖先都可见才算显示在屏上），
-     *       空态一张光都不画。</li>
-     * </ul>
+     * <p>环形进度在 {@code super.dispatchDraw} 之后绘制：3dp 的细环压在封面边缘之上才看得清。
+     * 画笔拿到的是封面在父容器里的局部坐标，而画布是本页的坐标系，所以先用
+     * {@link ViewOffset#in} 把封面换算到本页坐标系，再交给画笔；空态用 {@code art.isShown()}
+     * 收掉（视图及其所有祖先都可见才算显示在屏上）。
      */
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        super.dispatchDraw(canvas);
         ImageView art = cover.artView();
         // isShown()：封面真的显示在屏上（自身 + 所有祖先都可见）。空曲库时
-        // 「正在播放」块 GONE，封面自身仍是 VISIBLE，必须靠它才能把光也收掉。
+        // 「正在播放」块 GONE，封面自身仍是 VISIBLE，必须靠它才能把环也收掉。
         int[] origin = art != null && art.isShown() ? ViewOffset.in(art, this) : null;
-        // 拿回落色硬顶在夜间档就是一圈白罩在黑胶占位图上（实拍：一大团灰雾）。
-        if (origin != null && glowPainter.hasSampledCover()) {
-            glowPainter.draw(canvas, art, glowPainter.color(), origin[0], origin[1]);
-        }
-        super.dispatchDraw(canvas);
         if (origin != null) {
             ringPainter.drawAround(canvas, art, LyricRingPainter.fractionOf(lines,
                     LyricTimeline.indexOf(lines, events.lastPositionMs()), durationMsOf()),
@@ -599,7 +578,7 @@ public class MusicPageView extends LinearLayout implements
      * {@code @color/muted_fg} / {@code @color/accent}），全页没有一处读日夜档。
      * 日间档下整页仍是深底，与桌面「白天是白」对不上（用户当面提的就是这一条）。
      *
-     * <p>本方法是<b>唯一</b>上色点：底、三档字色、波形、环形进度、封面辉光、
+     * <p>本方法是<b>唯一</b>上色点：底、三档字色、波形、环形进度、
      * 播放键与来源芯片的底全在这里按 {@code SoftGlassScheme} 的角色取。
      * 页面里不再出现第二个取色口径。
      */

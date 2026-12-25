@@ -263,9 +263,7 @@ final class MusicPageEvents implements MusicPageController.Listener,
     /** 观察者回调：加载成功贴图，失败 / 清空回落矢量占位。 */
     @Override
     public void onCoverChanged(Bitmap bitmap) {
-        page.glowPainter.onCoverChanged(bitmap);
         page.cover.showCover(bitmap);
-        page.invalidate();                   // 辉光跟着封面主色换
     }
 
     // ---------------- 只读口（页面画环进度要用） ----------------

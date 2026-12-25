@@ -3,7 +3,6 @@ package com.lykeke.launcher.desktop;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.util.AttributeSet;
 import android.view.KeyEvent;
@@ -28,7 +27,6 @@ import com.lykeke.launcher.motion.MarqueeMotion;
 import com.lykeke.launcher.ui.AdaptiveGlassCard;
 import com.lykeke.launcher.ui.CardChrome;
 import com.lykeke.launcher.ui.CardPressFeedback;
-import com.lykeke.launcher.ui.CoverGlowPainter;
 import com.lykeke.launcher.ui.SoftGlassCardLook;
 import com.lykeke.launcher.ui.SoftGlassScheme;
 import com.lykeke.launcher.ui.PagePanelStyle;
@@ -102,8 +100,6 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
     private String lastPlayingPackage;
     /** 当前封面请求的归属曲目，用来丢弃晚到的旧结果。 */
     private String coverOwner;
-    /** 封面外圈径向辉光（#29），算法全在 {@link CoverGlowPainter}。 */
-    private CoverGlowPainter glow;
     private TextView tvSource;
     /** 来源片的渲染与动作副手；{@link #wireSourceChip} 之后恒非 null。 */
     private com.lykeke.launcher.music.CardSourceChip sourceChip = null;
@@ -138,7 +134,6 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
         tvSource = findViewById(R.id.tv_music_card_source);
         sourceChip = new com.lykeke.launcher.music.CardSourceChip(tvSource);
         noLyricHint = context.getString(R.string.music_card_no_lyric);
-        glow = new CoverGlowPainter(getResources().getColor(R.color.accent));
         if (tvLyric != null) {
             tvLyric.setText(noLyricHint);
             tvLyric.setWipeColors(getResources().getColor(R.color.text_primary_light),
@@ -213,26 +208,6 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
         bindMediaKey(btnPrev, KeyEvent.KEYCODE_MEDIA_PREVIOUS, context);
         bindMediaKey(btnPlay, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, context);
         bindMediaKey(btnNext, KeyEvent.KEYCODE_MEDIA_NEXT, context);
-    }
-
-    /**
-     *
-     * <p><b>为什么在 super 之前画</b>：辉光是「封面<b>后面</b>那一层」。原来写在
-     * {@code super.dispatchDraw(canvas)} 之后，等于把一圈 30% 不透明的光晕<b>糊在封面上面</b>，
-     * 观感是「封面发绿」而不是「封面背后有光」。顺序反过来之后：
-     * 卡片底 → 辉光 → 封面与文字，光晕从封面四周透出来，这正是要的那一层。
-     *
-     * <p><b>为什么还是 dispatchDraw 而不是 onDraw</b>：本类是 {@code LinearLayout}，
-     * {@code onDraw} 在卡片背景<b>之前</b>执行，画上去会被卡片底整个盖住。
-     * {@code dispatchDraw} 里 {@code super} 之前的那一帧位于「卡片底已画、子 View 未画」，
-     * 正是辉光该待的位置。
-     */
-    @Override
-    protected void dispatchDraw(Canvas canvas) {
-        if (glow != null) {
-            glow.draw(canvas, ivCover, glow.color());
-        }
-        super.dispatchDraw(canvas);
     }
 
     private void bindMediaKey(final View button, final int keyCode, final Context context) {
@@ -514,7 +489,6 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
         if (ivCover == null) {
             return;
         }
-        glow.onCoverChanged(cover);
         if (cover == null) {
             // 单独一轮重做。这里不再按档换图。
             ivCover.setImageResource(R.drawable.ic_vinyl_cover);

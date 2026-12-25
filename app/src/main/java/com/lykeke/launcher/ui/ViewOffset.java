@@ -5,15 +5,15 @@ import android.view.View;
 /**
  * 视图坐标换算：把某个子视图的坐标换算到它某个祖先的坐标系里（UI 表现层，纯静态）。
  *
- * <p><b>为什么需要它</b>：自绘的辉光 / 环形进度画在<b>画布持有者</b>（就是调
+ * <p><b>为什么需要它</b>：自绘的环形进度画在<b>画布持有者</b>（就是调
  * {@code dispatchDraw} 的那个 View）的坐标系里，而 {@link View#getLeft()} /
  * {@link View#getTop()} 返回的是<b>相对父容器</b>的坐标。封面嵌在
  * 「封面容器 → 正在播放块 → 左栏 → 主体 → 内容层」好几层里，直接拿
- * {@code anchor.getLeft()} 当画布坐标，等于把整圈光画到封面上方一百多像素处
+ * {@code anchor.getLeft()} 当画布坐标，等于把整圈环画到封面上方一百多像素处
  *
  * <p><b>本类只做换算，不做绘制</b>：把「逐级累加父链偏移」这一件事收在一处，
- * 两个画笔（{@link CoverGlowPainter} / {@link LyricRingPainter}）与两个调用点
- * （音乐页 / 桌面卡）都走同一套口径，不留第二份偏移算法。
+ * 让画笔（{@link com.lykeke.launcher.music.LyricRingPainter}）与调用点使用同一套口径，
+ * 不留第二份偏移算法。
  *
  * <p><b>API 19 可用</b>：只读 {@link View#getLeft()} / {@link View#getTop()} /
  * {@link View#getParent()}，均为 API 1 起提供。

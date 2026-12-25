@@ -98,9 +98,8 @@ public final class LyricRingPainter {
      * 以 anchor 的外框为基准画环，anchor 左上角在画布坐标系里的位置由
      * {@code (originX, originY)} 给出。
      *
-     * <p><b>为什么画笔要显式收原点</b>：与 {@link CoverGlowPainter#draw(Canvas, View, int, int, int)}
-     * 同一口径——{@link View#getLeft()} / {@link View#getTop()} 是相对父容器的坐标，
-     * 画布是画布持有者的坐标系。调用方用 {@link com.lykeke.launcher.ui.ViewOffset#in}
+     * <p><b>为什么画笔要显式收原点</b>：{@link View#getLeft()} / {@link View#getTop()}
+     * 是相对父容器的坐标，画布是画布持有者的坐标系。调用方用 {@link com.lykeke.launcher.ui.ViewOffset#in}
      * 换算后传入；该返回值<b>已包含 anchor 自己的 left/top</b>，所以这里直接平移，
      * 不再重复加 {@code anchor.getLeft()}（否则就是两倍偏移）。
      *

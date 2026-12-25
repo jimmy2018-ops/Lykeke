@@ -4,7 +4,6 @@ import android.content.res.Resources;
 import android.view.View;
 
 import com.lykeke.launcher.R;
-import com.lykeke.launcher.ui.CoverGlowPainter;
 import com.lykeke.launcher.ui.SoftGlassScheme;
 import com.lykeke.launcher.ui.GlassArea;
 import com.lykeke.launcher.ui.GlassTextInk;
@@ -49,7 +48,6 @@ final class MusicPageInk {
     private final android.widget.TextView playLabel;
     private final MusicWaveView wave;
     private final LyricRingPainter ringPainter;
-    private final CoverGlowPainter glowPainter;
     private final EmptyLibraryHint emptyHint;
     private final RadioSection radioSection;
 
@@ -62,14 +60,13 @@ final class MusicPageInk {
      * @param playLabel  播放键上的字
      * @param wave       波形
      * @param ringPainter 封面外的环形进度
-     * @param glowPainter 封面辉光
      * @param emptyHint  空曲库提示块
      * @param radioSection 收音机整块
      */
     MusicPageInk(MusicPageView page, CoverPresenter cover, LyricPane lyricPane,
                  PlayTimeLabels timeLabels, UpNextLabel upNextLabel,
                  android.widget.TextView playLabel, MusicWaveView wave,
-                 LyricRingPainter ringPainter, CoverGlowPainter glowPainter,
+                 LyricRingPainter ringPainter,
                  EmptyLibraryHint emptyHint, RadioSection radioSection) {
         this.page = page;
         this.cover = cover;
@@ -79,7 +76,6 @@ final class MusicPageInk {
         this.playLabel = playLabel;
         this.wave = wave;
         this.ringPainter = ringPainter;
-        this.glowPainter = glowPainter;
         this.emptyHint = emptyHint;
         this.radioSection = radioSection;
     }
@@ -171,9 +167,6 @@ final class MusicPageInk {
         if (ringPainter != null) {
             ringPainter.setColors(titleInk, LyricRingPainter.dimOf(titleInk, RING_DIM));
         }
-        if (glowPainter != null) {
-            glowPainter.setFallbackColor(titleInk);
-        }
     }
 
     private void adaptButtonText(int containerId, boolean night, int[] primary, int[] layers) {
@@ -204,7 +197,7 @@ final class MusicPageInk {
         }
     }
 
-    /** 歌词三行 / 封面 / 波形 / 环 / 辉光的当档颜色。 */
+    /** 歌词三行 / 封面 / 波形 / 环的当档颜色。 */
     private void applyLyricInk(int primary, int secondary, int muted, int accent) {
         if (cover != null) {
             cover.setTextColors(primary, secondary);
@@ -230,9 +223,6 @@ final class MusicPageInk {
         }
         if (ringPainter != null) {
             ringPainter.setColors(accent, LyricRingPainter.dimOf(accent, RING_DIM));
-        }
-        if (glowPainter != null) {
-            glowPainter.setFallbackColor(accent);
         }
     }
 

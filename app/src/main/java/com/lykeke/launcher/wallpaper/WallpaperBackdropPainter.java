@@ -147,7 +147,7 @@ final class WallpaperBackdropPainter {
 
     private static int withAlpha(int color, int alpha) {
         int a = alpha < 0 ? 0 : (alpha > 255 ? 255 : alpha);
-        // 0xFFFFFF 是「取 RGB 三通道」的位掩码，不是颜色值（与 r34 的 CoverGlowPainter 同一口径）
+        // 0xFFFFFF 是「取 RGB 三通道」的位掩码，不是颜色值
         return (a << 24) | (color & 0xFFFFFF);
     }
 
