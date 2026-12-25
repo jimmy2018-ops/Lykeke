@@ -69,7 +69,7 @@
                     android:id="@+id/tv_wallpaper_date"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="@dimen/card_spacing"
                     android:text="—"
                     android:shadowColor="@color/wallpaper_text_shadow"
                     android:shadowDx="0"
@@ -89,15 +89,20 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- 大卡行：吃掉剩余高度，小卡行隐藏时由它填满，卡片之间不留空白 -->
+        <!-- 壁纸露出区：weight=1 吸收时钟块与功能行之间的全部剩余高度；
+             ll_wallpaper_small 变可见时该 spacer 自动收缩，壁纸始终露出。 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 大卡行：固定高度 mode_wallpaper_tiles_min_height，由上方 spacer 锚底，
+             行内卡片无需 layout_gravity="bottom"。 -->
         <LinearLayout
             android:id="@+id/ll_wallpaper_tiles"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
+            android:layout_height="@dimen/mode_wallpaper_tiles_min_height"
             android:layout_marginTop="@dimen/card_spacing"
-            android:layout_weight="1"
-            android:gravity="bottom"
-            android:minHeight="@dimen/mode_wallpaper_tiles_min_height"
             android:orientation="horizontal">
 
             <!--
@@ -115,14 +120,12 @@
                 android:id="@+id/card_weather_wallpaper"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/tire_card_compact_height"
-                android:layout_gravity="bottom"
                 android:layout_weight="2" />
 
             <com.lykeke.launcher.desktop.TireCardView
                 android:id="@+id/card_tire_wallpaper"
                 android:layout_width="0dp"
                 android:layout_height="@dimen/tire_card_compact_height"
-                android:layout_gravity="bottom"
                 android:layout_marginStart="@dimen/card_spacing"
                 android:layout_weight="2.5" />
         </LinearLayout>

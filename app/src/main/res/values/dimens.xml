@@ -230,6 +230,7 @@
     <dimen name="mode_wallpaper_tiles_min_height">87dp</dimen>
     <!-- 地图模式内容留白：单块导航卡居中，四边等距 -->
     <dimen name="mode_map_padding">8.1dp</dimen>
+    <dimen name="mode_map_waiting_pad_h">14dp</dimen>
 
     <!--
       工具箱磁贴（docs/新版式设计方向.md §5.2 + §9.1）：

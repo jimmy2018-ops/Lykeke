@@ -22,10 +22,10 @@
         android:orientation="vertical"
         android:gravity="center"
         android:background="@drawable/bg_map_waiting"
-        android:paddingLeft="28dp"
-        android:paddingRight="28dp"
-        android:paddingTop="16dp"
-        android:paddingBottom="16dp">
+        android:paddingStart="@dimen/mode_map_waiting_pad_h"
+        android:paddingEnd="@dimen/mode_map_waiting_pad_h"
+        android:paddingTop="@dimen/card_padding"
+        android:paddingBottom="@dimen/card_padding">
 
         <TextView
             android:id="@+id/tv_map_waiting_title"
@@ -40,7 +40,7 @@
             android:id="@+id/tv_map_waiting_hint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="@dimen/card_spacing"
             android:text="@string/map_waiting_hint"
             android:textColor="@color/text_secondary_light"
             android:textSize="@dimen/text_card_body" />

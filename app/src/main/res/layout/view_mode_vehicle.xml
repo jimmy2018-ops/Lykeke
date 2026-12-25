@@ -7,17 +7,19 @@
   整屏又闷又重。改成「上方留白露壁纸 + 下方一条卡带」后，壁纸拿走小半屏，
   卡片只在下部占一条横带，与壁纸模式的观感一致。
 
-  比例用 layout_weight 表达：留白 12 : 气流块 92 : 卡带 96（合计 200）。
+  比例用 layout_weight 表达，共两段：
+    留白（v_vehicle_blank）weight 42
+    卡片带（ll_vehicle_band） weight 58
+  气流块（ll_cabin_flow_host）固定尺寸 cabin_flow_compact_width × cabin_flow_compact_height，
+  不参与权重计算，悬浮在留白顶部，居中对齐。
+
+  w900dp + 768dp 屏（1280×768@320dpi）折算：
+    总可用高度 654dp（扣掉 paddingTop 12dp + 底部导航占位 102dp）
+    气流块 + marginTop 约 148dp，剩余权重空间 ≈ 506dp
+    留白 ≈ 506×42/(42+58) ≈ 213dp，卡带 ≈ 293dp
+
   用权重而不是写死高度，是为了在 1024×600 / 1080×600 / 1280×720 三种车机屏上
   都保持同一比例，不必为每种屏各写一个 dp 值。
-
-  气流块只拿到约 28% 高度——1280×768@320dpi 上实测那块视图是 1240×120 px，
-  宽高比 10.3:1。车厢侧视剖面本身约 2.6:1，按 10:1 铺满就被压成一条横杠：
-  座椅成了小短横、座位标注被底边切掉一半、粒子流糊成一团，这就是「穿模」的现场。
-  本轮把留白从 40 压到 12（壁纸仍露出一条，观感没变），省下的全给气流块：
-  气流块约 293 px 高，扣掉标题与状态行后车厢视图约 240 px，
-  按 2.6:1 收敛到 620 px 宽——车身比例正常，细节画得下。
-  卡带仍拿 96/200 ≈ 48%（约 305 px），两列读数排得开，没有挤掉任何一项。
 
   卡片由 VehicleModeView 按设计器清单动态建出来挂进 ll_vehicle_band，
   车厢气流块由 desktop/CabinFlowBlock 建并挂进 ll_cabin_flow_host，
@@ -43,18 +45,16 @@
         android:paddingBottom="@dimen/nav_bar_content_inset">
 
         <!--
-          早期迭代 #24：车厢剖面气流块（差距表 #24）。
-          早期迭代把留白从 40 压到 12，让气流块拿到足够高度——它是本轮修的
-          「穿模」的根因（视图太扁，按宽高比铺满就把车压成一条横杠）。
-          内容由 desktop/CabinFlowBlock 在运行期建并挂进这个 FrameLayout：
-          布局只提供落点与比例，不表达任何行为（与卡片带同一口径）。
+          车厢气流块：固定尺寸 cabin_flow_compact_width × cabin_flow_compact_height，
+          由 desktop/CabinFlowBlock 在运行期建并挂进此 FrameLayout。
+          布局只提供落点，不参与权重计算。
         -->
         <FrameLayout
             android:id="@+id/ll_cabin_flow_host"
             android:layout_width="@dimen/cabin_flow_compact_width"
             android:layout_height="@dimen/cabin_flow_compact_height"
             android:layout_gravity="center_horizontal"
-            android:layout_marginTop="4dp" />
+            android:layout_marginTop="@dimen/card_spacing" />
 
         <View
             android:id="@+id/v_vehicle_blank"
