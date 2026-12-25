@@ -163,7 +163,7 @@ public class EmbedCardView extends LinearLayout {
      * <p>抽成 {@code static} 是为了让这条判据能在 JVM 单测里直接压——
      * 本工程没有 Robolectric，{@code View} 在单测里是桩，构造会去取
      * {@code getResources()} 拿到 null 后 NPE，建不出这个视图。
-     * 与 {@code ui/VinylCoverView#shouldSpin} 同一口径：把判定抽出来，纯算术可断言。
+     * 把判定抽成静态方法，纯算术可断言。
      *
      * @param alpha 当前整块透明度，1f 为不透明
      * @return true 表示置灰态

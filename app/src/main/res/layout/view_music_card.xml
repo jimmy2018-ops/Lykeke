@@ -29,13 +29,8 @@
         android:background="@drawable/bg_item_selector"
         android:contentDescription="@string/music_open_full_hint">
 
-        <!--
-          黑胶封面（早期迭代 #25）：换成会转的 `ui/VinylCoverView`，播放时匀速转、暂停即停。
-          为什么不自己画一个：这一格原本就是 ImageView，改成子类之后
-          `setImageBitmap` / `setImageResource` / `scaleType` 的调用方一行都不用动。
-          转速与降级口径见 `motion/VinylSpin` 与 `ui/VinylCoverView` 的类注释。
-        -->
-        <com.lykeke.launcher.ui.VinylCoverView
+        <!-- 静态封面图 -->
+        <androidx.appcompat.widget.AppCompatImageView
             android:id="@+id/iv_music_cover"
             android:layout_width="44dp"
             android:layout_height="44dp"

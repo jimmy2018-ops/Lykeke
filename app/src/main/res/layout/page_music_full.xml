@@ -220,11 +220,7 @@
                     android:orientation="vertical">
 
                     <!--
-                      黑胶封面位（早期迭代 #25）：会转的 `ui/VinylCoverView`。
-                      桌面音乐卡与这一页共用同一个视图类，转速与降级口径只在 `motion/VinylSpin` 一处。
-
-                      **尺寸**：正方形 160dp。旧版是 150dp 放在左上角，
-                      新版居中放在左栏——左右分栏之后它是左栏的主视觉。
+                      封面位：静态展示，居中放在左栏——左右分栏之后它是左栏的主视觉。
                     -->
                     <LinearLayout
                         android:id="@+id/ll_music_page_cover"
@@ -233,7 +229,7 @@
                         android:gravity="center_horizontal"
                         android:orientation="horizontal">
 
-                        <com.lykeke.launcher.ui.VinylCoverView
+                        <androidx.appcompat.widget.AppCompatImageView
                             android:id="@+id/iv_music_page_art"
                             android:layout_width="@dimen/music_page_cover_size"
                             android:layout_height="@dimen/music_page_cover_size"

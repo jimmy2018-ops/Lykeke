@@ -74,7 +74,7 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
     private ImageView ivPlayIcon;
     private ImageView ivPrevIcon;
     private ImageView ivNextIcon;
-    private com.lykeke.launcher.ui.VinylCoverView ivCover;
+    private ImageView ivCover;
     private TextView tvBtnPlay;
     private TextView tvBtnPrev;
     private TextView tvBtnNext;
@@ -505,10 +505,6 @@ public class MusicCardView extends LinearLayout implements DesktopLyricControlle
         }
         if (tvBtnPlay != null) {
             tvBtnPlay.setText(isPlaying ? R.string.music_pause : R.string.music_play);
-        }
-        // 这里只报「在不在播」——判定不该有两份。
-        if (ivCover != null) {
-            ivCover.setPlaying(isPlaying);
         }
     }
 

@@ -29,7 +29,7 @@ import java.nio.file.Files;
  * <p><b>为什么不 new 一个 EmbedCardView 直接点它</b>：本工程没有 Robolectric，
  * 单测跑在 android.jar 桩上，{@code View} 构造即取 {@code getResources()} 拿到 null，
  * 之后 {@code getDisplayMetrics()} 空指针——建不出视图，也点不出点击事件。
- * 所以走与 {@code ui/VinylCoverView#shouldSpin}、{@code pip/RoundClipGeometry} 相同的口径：
+ * 所以走与 {@code pip/RoundClipGeometry} 相同的口径：
  * 把判定抽成纯函数在 JVM 上压，视图侧那条接缝用源码断言钉住。
  */
 public class EmbedCardDisabledTest {

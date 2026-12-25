@@ -911,11 +911,6 @@ public class MusicPageView extends LinearLayout implements
         if (wave != null) {
             wave.setPlaying(playing);
         }
-        // 这里只报「在不在播」——判定不该有两份。
-        ImageView art = cover.artView();
-        if (art instanceof com.lykeke.launcher.ui.VinylCoverView) {
-            ((com.lykeke.launcher.ui.VinylCoverView) art).setPlaying(playing);
-        }
     }
 
     /**
