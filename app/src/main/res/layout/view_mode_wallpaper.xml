@@ -90,7 +90,7 @@
         </LinearLayout>
 
         <!-- 壁纸露出区：weight=1 吸收时钟块与功能行之间的全部剩余高度；
-             ll_wallpaper_small 变可见时该 spacer 自动收缩，壁纸始终露出。 -->
+             小磁贴行变可见时该 spacer 自动收缩，壁纸始终露出。 -->
         <View
             android:layout_width="match_parent"
             android:layout_height="0dp"
