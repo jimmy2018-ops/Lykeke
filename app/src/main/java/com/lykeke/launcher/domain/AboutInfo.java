@@ -109,6 +109,8 @@ public final class AboutInfo implements IAboutInfo {
 
     private static List<LicenseEntry> createLicenses() {
         List<LicenseEntry> entries = new ArrayList<LicenseEntry>();
+        // ExoPlayer 随 APK 分发（exoplayer-core 2.19.1），API 19 下限下唯一可用的现代播放内核
+        entries.add(apache("ExoPlayer 2.19.1", "https://github.com/google/ExoPlayer"));
         entries.add(apache("Gson 2.10.1", "https://github.com/google/gson"));
         entries.add(apache("AndroidX Core 1.12.0 / AppCompat 1.6.1",
                 "https://android.googlesource.com/platform/frameworks/support"));

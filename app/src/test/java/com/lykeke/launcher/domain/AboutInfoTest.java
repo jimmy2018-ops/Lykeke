@@ -49,6 +49,7 @@ public class AboutInfoTest {
             names.add(entry.name);
         }
         assertEquals(Arrays.asList(
+                "ExoPlayer 2.19.1",
                 "Gson 2.10.1",
                 "AndroidX Core 1.12.0 / AppCompat 1.6.1",
                 "JUnit 4.13.2",
