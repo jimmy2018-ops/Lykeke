@@ -112,7 +112,7 @@ public class AboutSecretEntryTest {
     /**
      *
      * <p>{@code FocusChain.link} 只把「返回」的 DOWN 接到许可清单<b>链头</b>；版本行不在那条链里，
-     * 于是从返回按钮按 DOWN <b>直接跳过它</b>，实测落到「OkHttp 3.12.13」。
+     * 于是从返回按钮按 DOWN <b>直接跳过它</b>，实测落到「Gson 2.10.1」。
      * 版本行是隐藏入口，方向键走不到它，后门就只有触摸能用——所以
      * {@link AboutSecretEntry#linkIntoFocusChain} 必须存在且被调用。
      */

@@ -148,7 +148,6 @@ cd lynkco-android
 | 组件 | 版本 | 许可证 | 用途 |
 |---|---|---|---|
 | [ExoPlayer](https://github.com/google/ExoPlayer) | 2.19.1 | Apache-2.0 | 本地与 WebDAV 单文件播放内核；API 19 下限下唯一可用的现代播放器，已 EOL，版本锁死 |
-| [OkHttp](https://github.com/square/okhttp) | 3.12.13 | Apache-2.0 | 最后一个支持 API < 21 的分支，HTTP 客户端 |
 | [Gson](https://github.com/google/gson) | 2.10.1 | Apache-2.0 | JSON 解析 |
 | AndroidX Core / AppCompat | 1.12.0 / 1.6.1 | Apache-2.0 | 兼容层与主题 |
 | AndroidX MultiDex | 2.0.1 | Apache-2.0 | 突破 65K 方法数 |

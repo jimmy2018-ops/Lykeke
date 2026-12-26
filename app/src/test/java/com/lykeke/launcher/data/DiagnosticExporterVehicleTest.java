@@ -91,7 +91,7 @@ public class DiagnosticExporterVehicleTest {
     public void snapshotMakesNoNetworkCall() throws IOException {
         String source = withoutComments(read(SNAPSHOT));
         for (String needle : new String[]{"HttpURLConnection", "openConnection", "Socket",
-                "OkHttp", "URL(", "getSSID", "WifiManager", "getLastKnownLocation",
+                "URL(", "getSSID", "WifiManager", "getLastKnownLocation",
                 "getLatitude", "getLongitude", "InetAddress"}) {
             assertFalse("接口探测装配方里不该出现 " + needle + "（零出站、零坐标、零 SSID）",
                     source.contains(needle));

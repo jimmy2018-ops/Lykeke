@@ -7,7 +7,7 @@ package com.lykeke.launcher.lan.qr;
  * 版本 2 就装得下；不支持数字 / 字母数字 / 汉字模式，不做 ECI，不做结构化追加。
  * 装不下或入参为空一律返回 {@code null}，由调用方决定「不出码」。
  *
- * <p><b>为什么自己写而不引 zxing</b>：本工程零第三方依赖（只有 OkHttp / Gson / AndroidX），
+ * <p><b>为什么自己写而不引 zxing</b>：本工程零第三方依赖（只有 Gson / AndroidX），
  * 引 zxing 会让 APK 涨 1MB+，还要在开源合规清单里多登记一份许可证。二维码的编码规则是
  * 公开规范（ISO/IEC 18004），自己实现 200 行即可覆盖「把一条 http 地址变成能扫的码」。
  *

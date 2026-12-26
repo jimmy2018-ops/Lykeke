@@ -109,7 +109,6 @@ public final class AboutInfo implements IAboutInfo {
 
     private static List<LicenseEntry> createLicenses() {
         List<LicenseEntry> entries = new ArrayList<LicenseEntry>();
-        entries.add(apache("OkHttp 3.12.13", "https://github.com/square/okhttp"));
         entries.add(apache("Gson 2.10.1", "https://github.com/google/gson"));
         entries.add(apache("AndroidX Core 1.12.0 / AppCompat 1.6.1",
                 "https://android.googlesource.com/platform/frameworks/support"));

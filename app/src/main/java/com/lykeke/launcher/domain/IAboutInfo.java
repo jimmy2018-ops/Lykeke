@@ -29,7 +29,7 @@ public interface IAboutInfo {
 
     /** 一条许可记录：组件名 + 许可证标识 + 可选主页。 */
     final class LicenseEntry {
-        /** 组件名，如 "OkHttp"。 */
+        /** 组件名，如 "Gson"。 */
         public final String name;
         /** 许可证标识，如 "Apache-2.0" / "MIT" / "EPL-1.0"。 */
         public final String license;

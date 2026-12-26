@@ -37,9 +37,9 @@ public class AboutInfoTest {
 
     @Test
     public void licenseCountMatchesTheReadmeTable() {
-        assertEquals("README 第三方表里有 6 个代码组件（含只在 testImplementation 的 JUnit），"
+        assertEquals("README 第三方表里有 5 个代码组件（含只在 testImplementation 的 JUnit），"
                 + "清单少一条就是许可说明不完整",
-                6, AboutInfo.BUILT_IN.size());
+                5, AboutInfo.BUILT_IN.size());
     }
 
     @Test
@@ -49,7 +49,6 @@ public class AboutInfoTest {
             names.add(entry.name);
         }
         assertEquals(Arrays.asList(
-                "OkHttp 3.12.13",
                 "Gson 2.10.1",
                 "AndroidX Core 1.12.0 / AppCompat 1.6.1",
                 "AndroidX MultiDex 2.0.1",

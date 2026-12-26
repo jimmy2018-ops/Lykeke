@@ -172,7 +172,7 @@ public class AboutPageTest {
     @Test
     public void backKeyClosesTheFullTextFirst() {
         AboutPage page = page(null);
-        page.openFullText(new IAboutInfo.LicenseEntry("OkHttp 3.12.13", "Apache-2.0", "",
+        page.openFullText(new IAboutInfo.LicenseEntry("Gson 2.10.1", "Apache-2.0", "",
                 AboutInfo.LICENSE_DIR + "LICENSE-Apache-2.0.txt"));
         assertTrue("全文读到了就该切到全文态", page.isShowingFullText());
         assertTrue("全文态按返回键要被消费（先回清单）",

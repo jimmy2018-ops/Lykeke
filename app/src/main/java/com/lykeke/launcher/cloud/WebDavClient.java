@@ -15,9 +15,9 @@ import java.util.List;
  * COPY / LOCK —— 本工程对云盘<strong>只读</strong>，写能力多一行代码就多一份误删用户曲库的
  * 风险，且本工程没有这个需求（`docs/云盘音乐接入方案.md` §4.4 明确只读模式）。
  *
- * <p><b>为什么不用 OkHttp</b>：本工程已引 OkHttp 3.12（为在线歌词），但它的
- * 连接池与拦截器链在车机上多占一份内存，而 WebDAV 这里的请求只有三种、不需要连接复用。
- * 直接用 {@link HttpURLConnection}（与 `net/Http` 同一姿势）并复用 `net/Tls12`
+ * <p><b>为什么不用 OkHttp</b>：本工程已移除 OkHttp 依赖（原引入的 OkHttp 3.12 仅用于在线歌词，
+ * 实测车机上连接池与拦截器链多占内存，而收益只有在线歌词一条路径）。WebDAV 这里请求只有三种、
+ * 不需要连接复用，直接用 {@link HttpURLConnection}（与 `net/Http` 同一姿势）并复用 `net/Tls12`
  * 的 TLS 1.2 适配。传输入口（连接 / 重定向 / 读写字节）在 {@link WebDavEndpoint}。
  *
  * <p><b>安全口径</b>（对应 `docs/WebDAV 密码存储方案.md` §6.2）：

@@ -63,7 +63,7 @@ public class DiagnosticExporterEnvTest {
         for (String file : new String[]{SOURCE, EXPORTER}) {
             String source = read(file);
             for (String needle : new String[]{"HttpURLConnection", "openConnection", "Socket",
-                    "OkHttp", "URL(", "getSSID", "WifiManager", "getLastKnownLocation",
+                    "URL(", "getSSID", "WifiManager", "getLastKnownLocation",
                     "getLatitude", "getLongitude", "InetAddress"}) {
                 assertFalse(file + " 里不该出现 " + needle + "（零出站、零坐标、零 SSID）",
                         withoutComments(source).contains(needle));

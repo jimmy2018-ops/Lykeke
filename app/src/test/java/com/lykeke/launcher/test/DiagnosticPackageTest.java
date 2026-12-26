@@ -410,7 +410,7 @@ public class DiagnosticPackageTest {
     public void exporterSourceHasNoNetworkCallPath() throws Exception {
         String source = read("app/src/main/java/com/lykeke/launcher/data/DiagnosticExporter.java");
         for (String needle : new String[]{"HttpURLConnection", "openConnection", "Socket",
-                "OkHttp", "URL(", "upload"}) {
+                "URL(", "upload"}) {
             assertFalse("诊断包生成器里不该出现 " + needle + "，包只落本地盘",
                     source.contains(needle));
         }

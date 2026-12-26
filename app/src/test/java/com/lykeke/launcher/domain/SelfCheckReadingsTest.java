@@ -221,7 +221,7 @@ public class SelfCheckReadingsTest {
     public void domainClassHasNoNetworkVocabulary() throws IOException {
         String source = read(SOURCE);
         for (String needle : new String[]{"HttpURLConnection", "openConnection", "Socket",
-                "OkHttp", "URL(", "upload"}) {
+                "URL(", "upload"}) {
             assertFalse("纯值对象里不该出现 " + needle, source.contains(needle));
         }
     }
