@@ -173,7 +173,8 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // 平台公签是唯一档位；缺材料时 chosen 为 null，
             // 由 assertPlatformSigningMaterial 硬失败——绝不回落 debug、也绝不产未签名包。
@@ -370,17 +371,15 @@ dependencies {
     // 不引 dash/hls/rtsp（本工程只播「本地缓存文件 + WebDAV 单文件 GET」，不解析流式清单）。
     implementation 'com.google.android.exoplayer:exoplayer-core:2.19.1'
 
-    // OkHttp 3.12.x 是最后支持 API < 21 的分支（3.13+ 要求 API 21）
-    implementation 'com.squareup.okhttp3:okhttp:3.12.13'
     implementation 'com.google.code.gson:gson:2.10.1'
 
     testImplementation 'junit:junit:4.13.2'
 }
 
+// Kotlin 1.8 已将 jdk7/jdk8 内容并入 kotlin-stdlib 主 jar；
+// ExoPlayer / AndroidX 传递依赖仍会拉入旧的独立 jdk7/jdk8 artifact，
+// 导致类名重复。全局排除旧 artifact，让 Gradle 只保留 kotlin-stdlib 1.8.x 一个 jar。
 configurations.configureEach {
-    // OkHttp 3.12 传递依赖了 kotlin-stdlib-jdk7/jdk8 1.6.0，与 stdlib 1.8.22
-    // 的类重复（kotlin.io.path / kotlin.jvm.jdk8 等）。本项目是纯 Java，
-    // 不需要 jdk7/jdk8 增量包，统一到 stdlib 即可。
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk7'
     exclude group: 'org.jetbrains.kotlin', module: 'kotlin-stdlib-jdk8'
 }
