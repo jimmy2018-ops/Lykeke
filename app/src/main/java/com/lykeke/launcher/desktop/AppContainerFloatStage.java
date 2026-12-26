@@ -70,9 +70,9 @@ final class AppContainerFloatStage {
         Resources res = context.getResources();
 
         headerRow = buildHeader(res, initialInk, onCollapse);
-        titleView = (TextView) headerRow.getChildAt(0);
-        countView = (TextView) headerRow.getChildAt(1);
-        collapseButton = (LinearLayout) headerRow.getChildAt(3);
+        titleView = new TextView(context);   // 已从顶栏移除，保留引用供外部调色用
+        countView = new TextView(context);   // 同上
+        collapseButton = (LinearLayout) headerRow.getChildAt(0);
         collapseGlyph = (AppContainerGlyphs.GlyphView) collapseButton.getChildAt(0);
         collapseLabel = (TextView) collapseButton.getChildAt(1);
         dividerView = buildDivider(res);
@@ -105,22 +105,8 @@ final class AppContainerFloatStage {
         int hPad = res.getDimensionPixelSize(R.dimen.card_padding);
         bar.setPadding(hPad, 0, hPad, 0);
 
-        TextView title = new TextView(context);
-        title.setText(R.string.app_container_all_title);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setSingleLine(true);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.text_card_title));
-        applyTextShadow(title);
-        bar.addView(title);
-
-        TextView count = new TextView(context);
-        count.setText(R.string.app_container_count_unknown);
-        count.setSingleLine(true);
-        count.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.text_card_body));
-        applyTextShadow(count);
-        bar.addView(count);
-
-        bar.addView(new View(context), new LinearLayout.LayoutParams(0, 1, 1f));
+        // 正常态隐藏标题栏，仅保留收起按钮。
+        // titleView / countView 保留引用但不加入布局，避免外部设色调用崩溃。
         bar.addView(buildCollapseButton(res, initialInk, onCollapse), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 res.getDimensionPixelSize(R.dimen.app_container_float_header_height)));
@@ -338,12 +324,7 @@ final class AppContainerFloatStage {
         TextView title = buildStatusTitle(res, error, ink);
         statusInkTexts.add(title);
         statusContainer.addView(title, title.getLayoutParams());
-        if (!error) {
-            TextView sub = buildStatusSubtitle(res, mutedInk);
-            statusInkTexts.add(sub);
-            statusMutedTexts.add(sub);
-            statusContainer.addView(sub, sub.getLayoutParams());
-        }
+        // 空态仅保留图标+标题+操作按钮，移除副标题
         TextView actionBtn = buildStatusAction(res, error, flyMode, ink, onRefresh);
         statusActionView = actionBtn;
         statusInkTexts.add(actionBtn);
@@ -366,19 +347,7 @@ final class AppContainerFloatStage {
         return title;
     }
 
-    private TextView buildStatusSubtitle(Resources res, int mutedInk) {
-        TextView sub = new TextView(context);
-        sub.setText(R.string.app_container_empty_hint);
-        sub.setGravity(Gravity.CENTER);
-        sub.setTextColor(mutedInk);
-        applyTextShadow(sub);
-        sub.setTextSize(TypedValue.COMPLEX_UNIT_PX, res.getDimension(R.dimen.text_card_body));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = res.getDimensionPixelSize(R.dimen.app_container_label_gap);
-        sub.setLayoutParams(lp);
-        return sub;
-    }
+
 
     private TextView buildStatusAction(Resources res, boolean error, int flyMode,
                                          int ink, Runnable onRefresh) {
