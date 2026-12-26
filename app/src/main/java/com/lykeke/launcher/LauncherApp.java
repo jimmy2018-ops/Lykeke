@@ -4,7 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
-import androidx.multidex.MultiDexApplication;
+import android.app.Application;
 
 import com.lykeke.launcher.climate.ClimateModel;
 import com.lykeke.launcher.composition.ambient.AmbientSessionProviderFactory;
@@ -56,10 +56,10 @@ import com.lykeke.launcher.update.UpdateManager;
  * <p>其余单例（StorageRepository、CapabilityGate、各 Controller）仍由使用方懒加载，
  * 不在这里预热——首屏用不到的就不该在启动路径上。
  *
- * <p>继承 {@link MultiDexApplication}：minSdk 19 的 Dalvik 需要它来装下多 dex，
- * 换成本类后 multidex 的安装逻辑照旧，不会退化。
+ * <p>继承 {@link Application}：R8 shrinking 已将 DEX 收敛到单文件，
+ * 不再需要 multidex 支撑，minSdk 19 上直接单 dex 安装。
  */
-public class LauncherApp extends MultiDexApplication {
+public class LauncherApp extends Application {
 
     private static final String TAG = "LauncherApp";
 

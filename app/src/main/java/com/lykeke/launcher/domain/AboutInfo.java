@@ -112,8 +112,6 @@ public final class AboutInfo implements IAboutInfo {
         entries.add(apache("Gson 2.10.1", "https://github.com/google/gson"));
         entries.add(apache("AndroidX Core 1.12.0 / AppCompat 1.6.1",
                 "https://android.googlesource.com/platform/frameworks/support"));
-        entries.add(apache("AndroidX MultiDex 2.0.1",
-                "https://android.googlesource.com/platform/frameworks/support"));
         // JUnit 只在 testImplementation，不随 APK 分发；开源项目的许可说明照通行做法
         // 覆盖开发期依赖，故仍然列出
         entries.add(new LicenseEntry("JUnit 4.13.2", "EPL-1.0",

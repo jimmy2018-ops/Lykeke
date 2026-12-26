@@ -51,7 +51,6 @@ public class AboutInfoTest {
         assertEquals(Arrays.asList(
                 "Gson 2.10.1",
                 "AndroidX Core 1.12.0 / AppCompat 1.6.1",
-                "AndroidX MultiDex 2.0.1",
                 "JUnit 4.13.2",
                 "CarHelper"), names);
     }

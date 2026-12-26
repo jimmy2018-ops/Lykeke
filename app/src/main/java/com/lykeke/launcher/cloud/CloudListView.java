@@ -18,7 +18,7 @@ import java.util.List;
  *
  * <p><b>为什么不用 {@code ListView} / {@code RecyclerView}</b>：
  * <ol>
- *   <li>{@code RecyclerView} 要额外依赖，本工程只引了 core/appcompat/multidex；</li>
+ *   <li>{@code RecyclerView} 要额外依赖，本工程只引了 core/appcompat；</li>
  *   <li>{@code ListView} 的焦点行为在车机 ROM 上不可预测（拿不到「方向键到行尾再按 →
  *       交给父容器切模式」这条链）；</li>
  *   <li>云盘目录上限 {@link CloudMediaKind#MAX_ENTRIES} 条，一次全建也不至于爆内存，

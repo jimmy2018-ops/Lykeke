@@ -27,7 +27,7 @@ import java.util.List;
  * <p><b>为什么不用 {@code ListView} / {@code RecyclerView}</b>（与
  * {@code cloud/CloudListView} 同一口径）：
  * <ol>
- *   <li>{@code RecyclerView} 要额外依赖，本工程只引了 core/appcompat/multidex；</li>
+ *   <li>{@code RecyclerView} 要额外依赖，本工程只引了 core/appcompat；</li>
  *   <li>{@code ListView} 的焦点行为在车机 ROM 上不可预测（拿不到「方向键到行尾再按」
  *       那条链）；</li>
  *   <li>站点表上限 {@link com.lykeke.launcher.radio.RadioStations#MAX_STATIONS} 条，

@@ -132,8 +132,8 @@ android {
         versionCode declaredCode
         versionName rootProject.file('android/VERSION_NAME').text.trim()
 
-        // minSdk < 21 必须开启 multidex，否则方法数超限无法安装
-        multiDexEnabled true
+        // R8 shrinking 已将 DEX 收敛到单文件，multiDex 已无必要
+        multiDexEnabled false
 
         // 发布仓库地址：由根 build.gradle 统一校验后派生，本文件不再写死任何账号名。
         buildConfigField 'String', 'GITHUB_OWNER', "\"${rootProject.ext.githubOwnerValue}\""
@@ -360,7 +360,6 @@ dependencies {
     // core 1.13+ 要求 API 19+、appcompat 1.7+ 要求 API 21+
     implementation 'androidx.core:core:1.12.0'
     implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'androidx.multidex:multidex:2.0.1'
 
     // ExoPlayer 2.19.1（Apache-2.0）：本工程 API 19 下限下唯一可用的现代播放内核。
     // ① 2.19.1 的 AAR 实测 minSdkVersion=16；② media3 起 minSdk 23，API 19 直接不可用；

@@ -150,7 +150,6 @@ cd lynkco-android
 | [ExoPlayer](https://github.com/google/ExoPlayer) | 2.19.1 | Apache-2.0 | 本地与 WebDAV 单文件播放内核；API 19 下限下唯一可用的现代播放器，已 EOL，版本锁死 |
 | [Gson](https://github.com/google/gson) | 2.10.1 | Apache-2.0 | JSON 解析 |
 | AndroidX Core / AppCompat | 1.12.0 / 1.6.1 | Apache-2.0 | 兼容层与主题 |
-| AndroidX MultiDex | 2.0.1 | Apache-2.0 | 突破 65K 方法数 |
 | [JUnit 4](https://github.com/junit-team/junit4) | 4.13.2 | EPL-1.0 | 单元测试 |
 | [CarHelper](https://github.com/jessehoo89/carhelper) | — | MIT（副本见 `third_party/`） | 车机多用户空间免平台签名安装思路 |
 
