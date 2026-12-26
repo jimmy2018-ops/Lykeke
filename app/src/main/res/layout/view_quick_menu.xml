@@ -257,7 +257,7 @@
             android:textColor="@color/fg"
             android:textSize="16sp" />
 
-             紧跟「导航重排」之后：两者都动 Dock 槽位，但一个是当场拖、一个是设计器里改，
+             <!-- 紧跟「导航重排」之后：两者都动 Dock 槽位，但一个是当场拖、一个是设计器里改，
              排在一起用户才看得出是同一条业务线的两个入口。 -->
         <TextView
             android:id="@+id/qm_row_dock_design"

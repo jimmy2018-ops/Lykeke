@@ -161,7 +161,7 @@
         android:gravity="center"
         android:clipToPadding="false" />
 
-         由 AppDrawerHost 判定显隐与落盘，常态空 -->
+         <!-- 由 AppDrawerHost 判定显隐与落盘，常态空 -->
     <FrameLayout
         android:id="@+id/fl_drawer_hint_host"
         android:layout_width="match_parent"

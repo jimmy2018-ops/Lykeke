@@ -196,7 +196,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                     走 @mipmap/ic_launcher 与桌面图标同一份资源，不另存位图。 -->
+                     <!-- 走 @mipmap/ic_launcher 与桌面图标同一份资源，不另存位图。 -->
                 <ImageView
                     android:id="@+id/iv_about_logo"
                     android:layout_width="48dp"

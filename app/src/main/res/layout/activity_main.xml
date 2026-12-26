@@ -60,7 +60,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-         保留这个 id 只是为了不破 MainActivity 里的 findViewById，
+         <!-- 保留这个 id 只是为了不破 MainActivity 里的 findViewById，
          它已改为 visibility="gone"、不接收触摸，也不再承载「点空白关页」语义
          （满屏之后屏上已经没有「面板外」的空白）。 -->
     <View
