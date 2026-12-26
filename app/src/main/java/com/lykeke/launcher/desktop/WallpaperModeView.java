@@ -589,10 +589,17 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
         shortcutRow.setOnAddRequested(l);
     }
 
-    /** 小卡行整行显隐：快捷方式段自己排在行末，磁贴与它都没有可显示项时整行收起。 */
-    private void syncSmallRow() {
+    /** 小卡行整行显隐：快捷方式段自己排在行末，磁贴与它都没有可显示项时整行收起。
+     *
+     * <p>包私有（非 private）：{@link AppContainerWiring} 在收起遮罩后需要立即重算一次，
+     * 避免展开期间由 {@code bindShortcuts} 新增的内容因遮罩残留而停在 GONE。
+     * <b>必须</b>在 {@link AppContainerWiring#isMaskingOverlaps()} 为 true 时跳过写入，
+     * 否则会把遮罩中的 tilesSmallRow 强行置回 VISIBLE，穿透浮卡玻璃显出底层快捷方式行。 */
+    void syncSmallRow() {
         shortcutRow.moveToEnd();
-        if (tilesSmallRow != null) syncRowVisibility(tilesSmallRow);
+        if (tilesSmallRow != null && !appContainer.isMaskingOverlaps()) {
+            syncRowVisibility(tilesSmallRow);
+        }
     }
 
     // ---------------- 生命周期 ----------------

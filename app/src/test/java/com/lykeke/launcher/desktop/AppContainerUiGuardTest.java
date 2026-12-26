@@ -145,6 +145,20 @@ public class AppContainerUiGuardTest {
                 wiring.contains("v.setVisibility(original)"));
     }
 
+    /**
+     * 展开遮罩期间，壁纸层的小卡行同步必须被闸住，不得写回 VISIBLE；
+     * 收起后必须立即补一次重算。静态守卫两条写法都存在。
+     */
+    @Test
+    public void syncSmallRowRespectsExpandedMaskState() throws IOException {
+        String wallpaper = read("app/src/main/java/com/lykeke/launcher/desktop/WallpaperModeView.java");
+        String wiring = read("app/src/main/java/com/lykeke/launcher/desktop/AppContainerWiring.java");
+        assertTrue("小卡行同步必须在遮罩期让位（闸住写入）",
+                wallpaper.contains("!appContainer.isMaskingOverlaps()"));
+        assertTrue("收起遮罩后必须立即补一次小卡行重算",
+                wiring.contains("host.syncSmallRow()"));
+    }
+
     @Test
     public void backRouterPutsAppContainerAboveDrawerAndPages() throws IOException {
         String router = read("app/src/main/java/com/lykeke/launcher/desktop/LauncherBackRouter.java");

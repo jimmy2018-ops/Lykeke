@@ -248,6 +248,9 @@ public final class AppContainerWiring {
                 contentColumn.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
             }
             masked = false;
+            // 遮罩期间 syncSmallRow() 被闸住不写入；此处立刻补一次重算，
+            // 覆盖「展开前小卡行 GONE、展开中新增快捷方式」这一时序下的残缺态。
+            host.syncSmallRow();
         }
     }
 
