@@ -178,10 +178,8 @@ final class DesktopShortcutRow extends LinearLayout
     }
 
     /**
-     * 把自己移回小卡行末位。
-     *
-     * <p>磁贴重排会把磁贴 addView 到行里，可能排在快捷方式之后；这里每次清单变化 /
-     * 版式重排后归位一次，快捷方式段就始终在行末，与「用户勾选的顺序＝显示顺序」一致。
+     * 保留归位钩子：快捷方式行已移入独立容器 ll_wallpaper_shortcuts，单子视图下该方法为
+     * no-op；若将来容器里再出现兄弟视图，仍保证快捷方式段在容器末位。
      */
     void moveToEnd() {
         ViewGroup parent = (ViewGroup) getParent();
