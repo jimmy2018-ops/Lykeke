@@ -49,13 +49,14 @@ import java.util.List;
  * 与配置的 visible 是「与」关系（配置里隐藏了就始终不出现）。
  *
  * <p><b>迷你时钟只在排版流里</b>：时钟 / 里程 / 能量三块小磁贴都由 {@link TileLayoutHelper}
- * 摆进小卡行 {@code ll_wallpaper_small}（后两块出厂隐藏）。该行没有可显示项时整行
- * {@code GONE}、<b>不占位</b>，大卡行按 {@code layout_weight} 吃掉剩余高度，
- * 因此卡片与 Dock 之间不会留空白带。桌面上不存在第二块绝对定位的浮动时钟——
- * 绝对定位的浮卡会盖住下排大卡（实测压在胎压卡上），也不进焦点遍历的排版流。
+ * 摆进小卡行 {@code ll_wallpaper_small}（后两块出厂隐藏）。该行永久 {@code GONE}、不占位，
+ * 大卡行按 {@code layout_weight} 吃掉剩余高度，因此卡片与 Dock 之间不会留空白带。
+ * 桌面上不存在第二块绝对定位的浮动时钟——绝对定位的浮卡会盖住下排大卡（实测压在胎压卡上），
+ * 也不进焦点遍历的排版流。
  *
- * <p><b>桌面快捷方式</b>：小卡行末尾一段 {@link DesktopShortcutRow}，清单读
- * {@link IDesktopShortcuts}（用户数据，不进设计器白名单）；空表时整段收起。
+ * <p><b>桌面快捷方式</b>：独立容器 {@code ll_wallpaper_shortcuts} 位于 AppContainerBarView
+ * 下方，内含 {@link DesktopShortcutRow}，清单读 {@link IDesktopShortcuts}
+ * （用户数据，不进设计器白名单）；空表时整段收起。
  *
  * 本类只建视图与排位，内容由 {@link WidgetHost} 灌。磁贴里的系统小部件视图来自别的进程，
  * 本类不碰它的渲染与配色。
@@ -99,6 +100,7 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
 
     /** 小卡行末尾的快捷方式段（用户数据，不进设计器白名单）。 */
     private final DesktopShortcutRow shortcutRow;
+    private LinearLayout shortcutRowHost;
     private final VehicleControlStripView vehicleControlStrip;
     private final AppContainerWiring appContainer;
 
@@ -182,7 +184,11 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
                 com.lykeke.launcher.domain.SettingsStores.get(context)));
         shortcutRow = new DesktopShortcutRow(context);
         shortcutRow.setOnContentChanged(this::syncSmallRow);
-        if (tilesSmallRow != null) tilesSmallRow.addView(shortcutRow, shortcutRow.rowParams(context));
+        shortcutRowHost = (LinearLayout) contentRoot.findViewById(R.id.ll_wallpaper_shortcuts);
+        if (shortcutRowHost != null) shortcutRowHost.addView(shortcutRow,
+                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        Math.round(TileLayoutHelper.SMALL_HEIGHT_DP
+                                * context.getResources().getDisplayMetrics().density)));
         vehicleControlStrip = (VehicleControlStripView) contentRoot.findViewById(
                 R.id.view_vehicle_control_strip);
         appContainer = AppContainerWiring.attach(this, contentRoot, tilesTopRow,
@@ -597,8 +603,9 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
      * 否则会把遮罩中的 tilesSmallRow 强行置回 VISIBLE，穿透浮卡玻璃显出底层快捷方式行。 */
     void syncSmallRow() {
         shortcutRow.moveToEnd();
-        if (tilesSmallRow != null && !appContainer.isMaskingOverlaps()) {
-            syncRowVisibility(tilesSmallRow);
+        if (tilesSmallRow != null) tilesSmallRow.setVisibility(GONE);
+        if (shortcutRowHost != null && !appContainer.isMaskingOverlaps()) {
+            syncRowVisibility(shortcutRowHost);
         }
     }
 
@@ -844,7 +851,7 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
 
     /** 首个可见磁贴：按上排大卡 → 下排 → 小卡行的真实挂载顺序取，与配置顺序天然一致。 */
     private View firstVisibleTile() {
-        ViewGroup[] containers = {tilesTopRow, tilesRow, tilesSmallRow, gridBand};
+        ViewGroup[] containers = {tilesTopRow, tilesRow, gridBand};
         for (ViewGroup container : containers) {
             if (container == null) continue;
             for (int i = 0; i < container.getChildCount(); i++) {

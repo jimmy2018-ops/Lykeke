@@ -142,6 +142,15 @@
             android:layout_height="@dimen/app_container_bar_height"
             android:layout_marginTop="@dimen/card_spacing" />
 
+        <!-- 桌面快捷方式行：从小卡行独立出来，始终在 AppContainerBarView 下方 -->
+        <LinearLayout
+            android:id="@+id/ll_wallpaper_shortcuts"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/card_spacing"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
         <!-- 小磁贴行：SIZE_SMALL / SIZE_WIDE 档的磁贴按序铺在这里；没有可显示项时整行 GONE、不占位 -->
         <LinearLayout
             android:id="@+id/ll_wallpaper_small"
