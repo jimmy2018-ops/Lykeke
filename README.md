@@ -27,7 +27,7 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 | | |
 |---|---|
 | ![桌面 · 壁纸模式 · 日间](docs/screenshots/readme/desktop_day.png) | ![桌面 · 夜间](docs/screenshots/readme/desktop_night.png) |
-| 壁纸模式 · 日间：6 枚胶囊车控入口 + 天气卡，液态玻璃真折射 | 同一布局的夜档配色，壁纸亮度同步压低 |
+| 壁纸模式 · 日间：胶囊车控入口 + 天气卡，快捷方式行独立置于底部，液态玻璃真折射 | 同一布局的夜档配色，壁纸亮度同步压低 |
 | ![导航画中画小窗](docs/screenshots/readme/pip_mini_day.png) | ![悬浮 DockBar](docs/screenshots/readme/dock_overlay_day.png) |
 | 高德广播触发的飞屏小窗，无黑块、圆角焦点环不裁 | 盖在后台应用上的快捷栏，展开带车控读数与媒体键 |
 | ![HUD 车道条带输出图](docs/screenshots/readme/hud_lane_strip.jpg) | ![仪表副屏歌词面板](docs/screenshots/readme/cluster_lyric_aux_day.png) |
