@@ -1132,6 +1132,65 @@ MusicPageView.onProgress → SeekMath.canSeek(duration)
 （`seekTo` 在 API 19 恒 false），真正的系统调用在 `MediaSessionBridge` 里。
 业务层不出现 `SDK_INT`，符合 `项目约定.md` §4 的版本分档口径。
 
+### 2.20A 网络音乐来源（`music/source/` 包，已落地）
+
+**四层结构、单向依赖、零 UI 侧破坏。** 本模块为曲库引入 Subsonic/Navidrome/Emby 三类远端服务器，与本机文件曲库合流后统一暴露给 UI 层。全部数据层类位于 `music/source/`，不含任何 Android UI 类型，可 JVM 单测。
+
+#### 数据值类型层（零依赖，可直接单测）
+
+- **`SourceKind`**：服务器类型枚举（`SUBSONIC` 默认端口 4040、`NAVIDROME` 4533、`EMBY` 8096）及协议归属（`Protocol.SUBSONIC` / `Protocol.EMBY`）。新增兼容 Subsonic 的服务只需加枚举值，不改解析器。
+- **`SourceConfig`**：不可变配置对象，包含地址、名称、认证模式（`TOKEN` 推荐 / `PASSWORD` 兼容 LDAP）和凭据字段。要改任何字段必须构造新对象，避免同步线程与 UI 层持有半旧半新配置。
+- **`RemoteTrack`**：单条远端曲目的值对象，含 `id / title / artist / album / durationMs / size / remotePath / suffix / sourceLabel / userId`。`sourceLabel` 存配置名，播放时用作 `SourceLibrary.configOf()` 的查找键。
+- **`MergedSong`**：合流曲目，持有两态之一——本机行持 `LocalSong`（`new File(path)` 可直接播），远端行持 `RemoteTrack`（播放时现拼流地址）。界面侧统一通过 `title() / artist() / durationMs()` 访问，不需要改行渲染逻辑。
+- **`CatalogResult`**：纯数据结果容器，三类状态：`of()`（全量成功）、`partial()`（部分有权限错误）、`fail()`（完全失败）。错误信息直接可显示，不抛异常。
+
+#### 协议解析层（纯函数，零 Android import）
+
+- **`CatalogJson`**：递归下降 JSON 解析器，不引入任何第三方库。容错：坏 JSON 返回 `null`；嵌套深度上限 `MAX_DEPTH=32`；输入长度上限 `MAX_BYTES=2 MB`；数值以字符串保留，避免 JSON 大整数精度丢失。
+- **`SubsonicCatalog`**：解析 Subsonic / Navidrome 的 `getAlbumList2.view` + `getAlbum.view` 响应（`f=json`）。`song` 字段可能挂在 `song` 或 `entry` 键下；`status=failed` 时走 `failureMessage` 而非返回空列表；缺 `id` 的曲目直接丢弃。
+- **`EmbyCatalog`**：解析 Emby / Jellyfin Items API 响应。`RunTimeTicks` 转毫秒除以 `TICKS_PER_MS=10000`（100 ns → 1 ms）；`Type != Audio` 或缺 `Id` 的条目直接丢弃；支持两种服务共用一套解析逻辑。
+- **`EmbyUsers`**：Emby 用户 ID 取值器，顺序尝试 `/Users/Public`（免认证）→ `/Users`（带认证），结果缓存避免重复请求。诊断用标志记录是否来自 Public 接口。单用户服务器只打一次请求。
+
+#### 同步调度层
+
+- **`SourceSync`**：唯一负责「拼地址 → 发 HTTP → 解析 → 汇总」的类。不含 Android 类型，不起线程，不碰 UI，可 JVM 单测。两种协议走各自分支：Subsonic 分页拉专辑（`MAX_ALBUMS=20`），Emby 单次递归拉全量。失败结果不抛异常，汇入 `Result.errors`。
+- **`SourceUrl`**：纯函数 URL/认证头构建器。Subsonic 使用令牌认证（`t=MD5(密码+盐)` + `s=盐`），明文密码不出网络请求；Emby 凭据走认证头；全部参数 RFC 3986 百分号编码（空格 `%20`）。
+- **`SourcePlayable`**：播放桥接，把 `RemoteTrack + SourceConfig` 转为 `ExoPlayback.Source`。对 `cloud/` 包只依赖值对象，不含播放逻辑——source 知道「要播什么」，不知道「怎么播」。Subsonic 凭据走查询串，Emby 凭据走请求头。
+
+#### 门面层（UI 层唯一入口）
+
+- **`SourceLibrary`**：数据层门面，对 UI 暴露 `refresh()` / `merged()` / `sourceOf()` / `explain()` 四个接口。冷启动时先从 `SourceIndexStore` 读落盘索引（让「进曲库就有远端歌」成立），后台同步成功才覆盖；取消的结果不落盘，避免把完整歌单换成一份中途拉到的残缺表。`sourceOf()` 每次调用都重算流地址——Subsonic 盐与 Emby `PlaySessionId` 是一次性凭据，缓存 URL 会被服务端判重放。
+- **`SourceStores`**：进程单例门面，管理 `SourceStore`（配置持久化）→ `SourceSync`→ `SourceLibrary` 的完整装配链。`Context` 为 `null` 时返回 `null`（调用方显示错误态），不抛异常。`create()` 供单测注入；`of()` 供生产代码使用双检锁单例。
+
+**调用链概览：**
+
+```
+UI 层（MusicSources / MusicPageController）
+        ↓
+SourceStores.of(ctx)                    进程单例门面
+        ↓
+SourceLibrary.refresh(executor, cb)     后台拉取 + 合流
+    ├─ SourceStore.all()                 读配置列表
+    ├─ SourceSync.syncAsync(configs)     按协议分发
+    │       ├─ SourceUrl               拼地址/认证头
+    │       ├─ SubsonicCatalog          Subsonic 解析
+    │       └─ EmbyCatalog / EmbyUsers  Emby 解析
+    └─ callback.onRefreshed(merged, result)
+            ↓
+        SourceLibrary.merged(localSongs) 本机 + 远端合流 → List<MergedSong>
+                ↓
+            播放时: SourceLibrary.sourceOf(song) → SourcePlayable → ExoPlayback.Source
+```
+
+**分层硬约束（不可破）：**
+
+1. `music/source/` 内的数据层类**不 import** 任何 `android.*` 类（`SourceStores` 除外，它持有 `Context` 用于读写 `SharedPreferences`）。
+2. `SourceLibrary` / `SourceStores` 是 UI 层访问数据层的**唯一出口**，UI 侧不直接 `new SourceSync()` 或调用协议解析器。
+3. 播放桥接 `SourcePlayable` 只依赖 `ExoPlayback.Source` 值对象，不 import `cloud/ExoPlayback` 以外的播放类。
+4. UI 侧已有的 `LocalSong` 列表继续照旧使用，`merged()` 在其头部拼入远端曲目；UI 侧改动只有「列表类型从 `List<LocalSong>` 换成 `List<MergedSong>`」，行渲染逻辑不变。
+
+**诚实边界**：`SourceSync` / `SubsonicCatalog` / `EmbyCatalog` / `CatalogJson` 全部纯 Java，可写 JVM 单测；`SourceLibrary.merged()` 的合流算法亦可单测。`SourceStores.of()` 需要真实 `Context`，只靠设备实测验收。
+
 ### 2.21 全局方控（早期迭代 B 部分）
 
 **一份纯策略、两条通道、一个接线点。** 分层：
