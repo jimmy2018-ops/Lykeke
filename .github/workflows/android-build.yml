@@ -59,35 +59,7 @@ jobs:
       - name: 注入 Maven 镜像源（阿里云，CI 防 Maven Central 限流）
         run: |
           set -euo pipefail
-          python3 - <<'PYEOF'
-import sys
-
-with open('settings.gradle', 'r') as f:
-    content = f.read()
-
-aliyun_c = "        maven { url 'https://maven.aliyun.com/repository/central' }\n"
-aliyun_g = "        maven { url 'https://maven.aliyun.com/repository/google' }\n"
-aliyun_p = "        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }\n"
-
-orig = content
-# pluginManagement block
-content = content.replace(
-    "        google()\n        mavenCentral()\n        gradlePluginPortal()",
-    "        google()\n" + aliyun_g + aliyun_c + aliyun_p + "        mavenCentral()\n        gradlePluginPortal()"
-)
-# dependencyResolutionManagement block
-content = content.replace(
-    "        google()\n        mavenCentral()\n    }\n}",
-    "        google()\n" + aliyun_g + aliyun_c + "        mavenCentral()\n    }\n}"
-)
-
-if content == orig:
-    print('WARNING: settings.gradle pattern not found; skipping mirror injection', file=sys.stderr)
-else:
-    with open('settings.gradle', 'w') as f:
-        f.write(content)
-    print('OK: Aliyun mirrors injected into settings.gradle')
-PYEOF
+          python3 .github/scripts/inject-mirrors.py
 
       - name: JVM 单测门禁（功能与 OTA 回归，669 个测试类）
         run: |
