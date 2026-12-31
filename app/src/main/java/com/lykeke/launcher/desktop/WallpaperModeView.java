@@ -101,6 +101,9 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
     /** 小卡行末尾的快捷方式段（用户数据，不进设计器白名单）。 */
     private final DesktopShortcutRow shortcutRow;
     private LinearLayout shortcutRowHost;
+
+    /** 壁纸模式「快捷方式段该不该显示」的判定 + 行显隐写入（出厂隐藏，见 {@link ShortcutRowVisibility}）。 */
+    private final ShortcutRowVisibility shortcutVisibility = new ShortcutRowVisibility();
     private final VehicleControlStripView vehicleControlStrip;
     private final AppContainerWiring appContainer;
 
@@ -184,11 +187,7 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
                 com.lykeke.launcher.domain.SettingsStores.get(context)));
         shortcutRow = new DesktopShortcutRow(context);
         shortcutRow.setOnContentChanged(this::syncSmallRow);
-        shortcutRowHost = (LinearLayout) contentRoot.findViewById(R.id.ll_wallpaper_shortcuts);
-        if (shortcutRowHost != null) shortcutRowHost.addView(shortcutRow,
-                new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                        Math.round(TileLayoutHelper.SMALL_HEIGHT_DP
-                                * context.getResources().getDisplayMetrics().density)));
+        shortcutRowHost = attachShortcutRow(contentRoot);
         vehicleControlStrip = (VehicleControlStripView) contentRoot.findViewById(
                 R.id.view_vehicle_control_strip);
         appContainer = AppContainerWiring.attach(this, contentRoot, tilesTopRow,
@@ -207,6 +206,15 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
         inkHost = new BackdropInkHost(this, backdrop, clock, clockView, dateView, dayNightMode);
         cardBackdrop = new CardBackdropHost(this, backdrop);
         bindAdapters();
+    }
+
+    /** 把快捷方式段挂进 {@code ll_wallpaper_shortcuts}（高度取小卡格子档，与磁贴同高）。 */
+    private LinearLayout attachShortcutRow(View root) {
+        LinearLayout host = (LinearLayout) root.findViewById(R.id.ll_wallpaper_shortcuts);
+        if (host != null) host.addView(shortcutRow, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, Math.round(TileLayoutHelper.SMALL_HEIGHT_DP
+                        * getResources().getDisplayMetrics().density)));
+        return host;
     }
 
     private void bindAdapters() {
@@ -581,15 +589,23 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
         syncSmallRow();
     }
 
-    /** 快捷方式点击 / 确认键回调，由宿主转发（拉起应用 / 提示未安装）。 */
+    /** 注入「是否显示快捷方式段」的判定（出厂隐藏）；null 退回「有内容就显示」的改前行为。 */
+    public void setShortcutsVisibility(java.util.concurrent.Callable<Boolean> visible) {
+        shortcutVisibility.bind(visible);
+        syncSmallRow();
+    }
+
+    /** 设置页切了「显示桌面快捷方式」之后让桌面立即跟上（无需重启），由宿主在开关回调里调。 */
+    public void refreshShortcutsVisibility() { shortcutRow.refreshContent(); syncSmallRow(); }
+
+    /** 快捷方式点击 / 确认键回调，由宿主转发。 */
     public void setOnShortcutActivate(DockAppSlotView.OnActivate l) {
         shortcutRow.setOnActivate(l);
     }
 
     /**
-     *
-     * <p>传进来的就是宿主已有的「打开快捷方式选择弹层」，与快捷菜单里那一行同一条路——
-     * 不新开一条「加卡片」的旁路。null 时空表仍整段收起（改前行为）。
+     * 传进来的就是宿主已有的「打开快捷方式选择弹层」，与快捷菜单那一行同一条路；
+     * null 时空表不出「按这里添加」那一格。
      */
     public void setOnShortcutAdd(Runnable l) {
         shortcutRow.setOnAddRequested(l);
@@ -604,9 +620,7 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
     void syncSmallRow() {
         shortcutRow.moveToEnd();
         if (tilesSmallRow != null) tilesSmallRow.setVisibility(GONE);
-        if (shortcutRowHost != null && !appContainer.isMaskingOverlaps()) {
-            syncRowVisibility(shortcutRowHost);
-        }
+        if (!appContainer.isMaskingOverlaps()) shortcutVisibility.apply(shortcutRowHost);
     }
 
     // ---------------- 生命周期 ----------------
@@ -709,22 +723,6 @@ public class WallpaperModeView extends FrameLayout implements IDesignerControlle
             return;
         }
         applyTile(combinedCard, IDesignerController.TILE_COMBINED, combinedCard.hasContent());
-    }
-
-    /** 小卡行没有可显示项（磁贴与快捷方式都空）时整行收起：出厂三块小卡全隐藏，整行不占位。 */
-    private static void syncRowVisibility(ViewGroup row) {
-        if (row == null) return;
-        boolean anyVisible = false;
-        for (int i = 0; i < row.getChildCount(); i++) {
-            View child = row.getChildAt(i);
-            // 快捷方式段自身没有格子时会收成 GONE，跟着它一起收
-            if (child.getVisibility() == View.VISIBLE) {
-                anyVisible = true;
-                break;
-            }
-        }
-        // GONE 而不是 INVISIBLE：这一行连 marginTop 一起让出来，大卡行因此填满
-        row.setVisibility(anyVisible ? View.VISIBLE : View.GONE);
     }
 
     private void applyTile(View tile, String tileId, boolean contentOn) {

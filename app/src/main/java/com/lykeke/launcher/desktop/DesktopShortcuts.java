@@ -35,6 +35,9 @@ public final class DesktopShortcuts implements IDesktopShortcuts {
 
     private static volatile DesktopShortcuts instance;
 
+    /** 同一个落盘口上的显示开关单例（与清单共享同一个 {@link ISettingsStore}）。 */
+    private static volatile DesktopShortcutVisibility visibility;
+
     /** 落盘出口；为 null 时退化为纯内存态（单测 / 无 Context 场景）。 */
     private final ISettingsStore storage;
 
@@ -68,6 +71,26 @@ public final class DesktopShortcuts implements IDesktopShortcuts {
             }
         }
         return instance;
+    }
+
+    /**
+     * 进程内单例：壁纸模式「显示桌面快捷方式」开关。
+     *
+     * <p><b>为什么要与清单同一个单例入口</b>：设置页写的是同一个落盘键，桌面读的也必须是它；
+     * 两处各造一个实例就会出现「设置里开了、桌面还是收着」（缓存与落盘不同步）。
+     *
+     * @param context 为空时退化为纯内存态（不落盘，读回出厂档「隐藏」）
+     */
+    public static DesktopShortcutVisibility visibilityInstance(Context context) {
+        if (visibility == null) {
+            synchronized (DesktopShortcuts.class) {
+                if (visibility == null) {
+                    visibility = new DesktopShortcutVisibility(
+                            context != null ? SettingsStores.get(context) : null);
+                }
+            }
+        }
+        return visibility;
     }
 
     // ---------------- IDesktopShortcuts 读 ----------------

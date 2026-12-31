@@ -157,6 +157,18 @@ final class DesktopShortcutRow extends LinearLayout
         this.contentListener = l;
     }
 
+    /**
+     * 按当前数据来源重画一次（清单没变，变的是「该不该显示」）。
+     *
+     * <p><b>为什么刷显隐也要重画</b>：空表时这一行挂着的「按这里添加」那一格
+     * 只在 {@link #render} 里决定挂不挂。显示开关关着时这一段不在屏上，
+     * 开关打开后回来若不重画，那一格就停在上一轮的状态（比如入口刚接上、清单刚被清空）。
+     * 重画是幂等的：多退少补，已挂着的不重复挂。
+     */
+    void refreshContent() {
+        render(rowsOf(shortcuts));
+    }
+
     /** 当前渲染出的格子数；未绑定时为 0。空表时挂着的「按这里添加」那一格不算槽位。 */
     int slotCount() {
         return getChildCount() - (hasAddCell() ? 1 : 0);

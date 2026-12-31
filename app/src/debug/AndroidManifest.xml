@@ -11,15 +11,21 @@
         debug 不做 R8 收缩，方法数已过 64K，而 API 19 不会自己加载第二个 DEX。
         release 不带此文件，所以线上仍是 LauncherApp、仍是单 DEX。
     -->
-    <application
-        android:name="com.lykeke.launcher.DebugLauncherApp"
-        tools:replace="android:name" />
-
     <!-- 定位：与 src/main 同一份语义，只为让 debug 变体的 lint 权限表取到这两条 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
-    <application>
+    <!--
+        /!\ 本文件只能有一个 <application> 元素。
+        manifest merger **不会**把同一份清单里的两个 <application> 合起来，而是原样输出两个；
+        API 19 的 PackageParser 只读第一个，于是第二个里的 activity 全部「不存在」——
+        实测表现是 am start 报 Error type 3 / does not exist、monkey 报 No activities found，
+        而 aapt dump xmltree 里那 23 个 activity 一个不少（骗人的）。
+        所以 DebugLauncherApp 的覆盖必须和探针 activity 写在同一个 <application> 上。
+    -->
+    <application
+        android:name="com.lykeke.launcher.DebugLauncherApp"
+        tools:replace="android:name">
         <activity
             android:name="com.lykeke.launcher.TlsProbeActivity"
             android:exported="true"

@@ -288,6 +288,18 @@ public class DayNightSettingsPage extends LinearLayout {
     }
 
     /**
+     * 把「显示桌面快捷方式」开关段挂进滚动内容列末尾（与「每行卡片数」同一范式：
+     * 代码建段、底与字取既有色令牌、不改布局 XML），并接上切换出口。没 Context / 找不到
+     * 滚动区时返回 null（页面按「没这一段」处理，不崩）。
+     *
+     * @param l 切换出口（宿主拿它让桌面立即跟上）；null 时只落盘
+     * @return 挂上的段，可能为 null
+     */
+    public ShortcutsVisibilitySection attachShortcutsSection(ShortcutsVisibilitySection.OnChanged l) {
+        return ShortcutsVisibilitySection.attach(this, settings, l);
+    }
+
+    /**
      * 本页滚动区的内容列（{@code page_daynight.xml} 里那个无 id 的竖排 {@link LinearLayout}）。
      *
      * <p>靠结构取而不是新增布局 id：一旦给内容列起名，页面上就多一个只为代码服务的标记，
@@ -295,7 +307,7 @@ public class DayNightSettingsPage extends LinearLayout {
      *
      * @return 内容列；结构不符时返回 null
      */
-    private LinearLayout scrollContent() {
+    LinearLayout scrollContent() {
         View scroll = findViewById(R.id.daynight_root);
         if (!(scroll instanceof android.view.ViewGroup)) {
             return null;

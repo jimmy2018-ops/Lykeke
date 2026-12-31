@@ -2314,6 +2314,17 @@
     <string name="tile_columns_hint">切换只重排位置，卡片本身与顺序都不动</string>
 
     <!--
+      早期迭代：壁纸模式「显示桌面快捷方式」开关（ui/ShortcutsVisibilitySection 在
+      日夜设置页末尾动态建）。出厂隐藏：新装车的桌面第一屏不该多出一格用户没要过的
+      「按这里添加」。说明里必须写「关掉不删已配的」——那是用户最担心的事。
+    -->
+    <string name="shortcuts_visible_title">桌面快捷方式</string>
+    <string name="shortcuts_visible_label">壁纸模式显示快捷方式</string>
+    <string name="shortcuts_visible_on">显示</string>
+    <string name="shortcuts_visible_off">隐藏</string>
+    <string name="shortcuts_visible_hint">只影响壁纸桌面的显示；已添加的快捷方式不会被删掉</string>
+
+    <!--
       早期迭代：防烧屏屏保。
       「任意键 / 点一下」两句话写在屏保层自己身上（desktop/ScreensaverView 的
       那个退出点），不在每页各写一遍。屏保内容只有一行时间，这一句是它唯一的说明。

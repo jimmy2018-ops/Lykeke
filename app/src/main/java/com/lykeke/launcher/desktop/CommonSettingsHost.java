@@ -15,6 +15,7 @@ import com.lykeke.launcher.ui.CloudSettingsPage;
 import com.lykeke.launcher.ui.DayNightSettingsPage;
 import com.lykeke.launcher.ui.HomeGuidePage;
 import com.lykeke.launcher.ui.PageOverlay;
+import com.lykeke.launcher.ui.ShortcutsVisibilitySection;
 
 /**
  *
@@ -48,6 +49,23 @@ final class CommonSettingsHost {
         this.overlay = activity == null ? null : new PageOverlay(activity);
         // 两页常用设置与「使用说明」共用一个弹层：各造一枚会让「说明开着时又点日夜设置」
         // 叠出两个 Dialog（返回键先收谁要看窗口层级，用户会觉得按了没反应）
+    }
+
+    /**
+     * 「快捷方式显示开关变了」的出口（宿主拿它让桌面立即跟上，不必重启）。
+     *
+     * <p><b>为什么由宿主注入而不是本类自己动手</b>：本类是弹层的薄壳，不认识桌面视图；
+     * 而「刷壁纸模式那一段」是宿主的活（同一件事不许两处写）。
+     */
+    private ShortcutsVisibilitySection.OnChanged onShortcutsVisibility;
+
+    /**
+     * 注入「快捷方式显示开关变了」的出口；可重复调用，下一次开页面即生效。
+     *
+     * @param l 回调；null 时只落盘
+     */
+    void setOnShortcutsVisibilityChanged(ShortcutsVisibilitySection.OnChanged l) {
+        this.onShortcutsVisibility = l;
     }
 
     /**
@@ -106,8 +124,11 @@ final class CommonSettingsHost {
         overlay.open(FeatureFlags.FEATURE_DAYNIGHT_LIGHT, new PageOverlay.PageFactory() {
             @Override
             public View create() {
-                return new DayNightSettingsPage(activity,
+                DayNightSettingsPage page = new DayNightSettingsPage(activity,
                         DayNightController.getInstance(activity), CLOSE);
+                // 壁纸模式那一段的显示开关也在这一页（同一屏里，用户不用记两条路）
+                page.attachShortcutsSection(onShortcutsVisibility);
+                return page;
             }
         }, false);
     }

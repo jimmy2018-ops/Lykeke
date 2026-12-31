@@ -70,6 +70,12 @@
     <item name="tv_config_backup_status" type="id" />
     <item name="btn_tile_columns_toggle" type="id" />
     <!--
+      早期迭代：壁纸模式「显示桌面快捷方式」开关（ui/ShortcutsVisibilitySection 在
+      日夜设置页里动态建，布局 XML 里没有它）。与上面那颗同一条理由：
+      动态建的控件要有稳定 id，宿主与单测才能按名字找得到，不靠「第几个子视图」。
+    -->
+    <item name="btn_shortcuts_visible_toggle" type="id" />
+    <!--
       早期迭代：桌面根上可以同时挂两条「一次性提示条」，各有各的判据
       （首启「还不是默认桌面」/「悬浮球与桌宠要悬浮窗授权」）。
       以前两条共用 view_hint_bar 这一枚 id，同一容器只能挂一条，后来的那条会被先来的挡住。

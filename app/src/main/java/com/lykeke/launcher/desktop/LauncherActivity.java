@@ -74,6 +74,15 @@ public class LauncherActivity extends ImmersiveActivity {
     /** 底栏应用槽位与桌面快捷方式共用一个弹层实现，各自一份清单来源。 */
     AppPickerHost dockAppHost;
     AppPickerHost shortcutHost;
+
+    /**
+     * 壁纸模式「显示桌面快捷方式」开关（出厂隐藏）。
+     *
+     * <p>建在 {@link #setupEvents()} 里、{@code wireQuickMenu()} 之前——快捷菜单那一路要读它
+     * 决定「点『桌面快捷方式』时要不要先替用户把开关打开」。字段形式而不是局部变量，
+     * 是因为 {@code wireQuickMenu()} 与 {@code wireDockBar()} 两个方法都要它。
+     */
+    DesktopShortcutVisibility shortcutsVisible;
     AppDrawerHost appDrawerHost;
     DesignerHost designerHost;
     DesktopTilesHost tilesHost;  // 小部件卡 + 他 App 小窗卡（早期迭代合并）：装配在 DesktopTilesHost
@@ -228,6 +237,14 @@ public class LauncherActivity extends ImmersiveActivity {
                 launcherManager, pages, (pkg) -> openApp(pkg));
         // 快捷菜单那几行转发到的就是它；首启提示宿主只要 Dock 引用，一起在这里建
         commonSettings = CommonSettingsHost.attach(this);
+        // 设置页里切了「显示桌面快捷方式」之后，壁纸模式那一段要立即跟上（无需重启）。
+        // 判定本身就是同一个单例，这里只是催一次重算。
+        commonSettings.setOnShortcutsVisibilityChanged(
+                visible -> {
+                    if (modeWallpaper != null) modeWallpaper.refreshShortcutsVisibility();
+                });
+        // 显示开关与清单同一个单例入口：设置页与桌面读的是同一份落盘
+        shortcutsVisible = DesktopShortcuts.visibilityInstance(this);
         firstRunHintHost = new FirstRunHintHost(this, dockBar);
         // 新装且还不是默认桌面时两条都该出现，所以它自己抬一个条身坐在上面（见宿主注释）。
         floatBallHintHost = new FloatBallPermissionHintHost(this, dockBar);
@@ -472,7 +489,7 @@ public class LauncherActivity extends ImmersiveActivity {
                 () -> dockHost.beginReorder(),
                 () -> dockAppHost.openPicker(),
                 () -> dockHost.openReorderDialog(),
-                () -> shortcutHost.openPicker(),
+                () -> openShortcutPicker(shortcutsVisible),
                 () -> tilesHost.openWidgetPicker(),
                 () -> pages.openRecentTasks(),
                 () -> QuickActions.launchToolbox(this),
@@ -496,6 +513,15 @@ public class LauncherActivity extends ImmersiveActivity {
         dockAppHost = AppPickerHost.attachDock(this, dockBar, launcherManager,
                 DockAppSlots.getInstance(this), this::openApp);
         final DesktopShortcuts shortcuts = DesktopShortcuts.getInstance(this);
+        // 壁纸模式的快捷方式段出厂隐藏（见 DesktopShortcutVisibility）：这里注入的是
+        // **判定**而不是值，于是设置页改了开关之后，桌面下一次 syncSmallRow() 读到的
+        // 就是新值——不需要重启，也不用宿主再搬一遍。
+        modeWallpaper.setShortcutsVisibility(new java.util.concurrent.Callable<Boolean>() {
+            @Override
+            public Boolean call() {
+                return shortcutsVisible.isVisible();
+            }
+        });
         modeWallpaper.bindShortcuts(shortcuts);
         shortcutHost = AppPickerHost.attach(this, launcherManager, AppPickerSource.of(shortcuts),
                 this::openApp);
@@ -504,6 +530,26 @@ public class LauncherActivity extends ImmersiveActivity {
         // 第三方小部件 + 他 App 小窗：装配与接线全在 DesktopTilesHost，
         tilesHost = DesktopTilesHost.attach(this, launcherManager, modeWallpaper, modeVehicle,
                 embedHost);
+    }
+
+    /**
+     * 快捷菜单的「桌面快捷方式」出口。
+     *
+     * <p><b>隐藏状态下不能是死路</b>：这一段出厂隐藏，用户从菜单点进来是要「配快捷方式」，
+     * 若只开选择器、配完回来屏幕上什么都没有，那就是一条死路（也会被读成「加了但不生效」）。
+     * 所以先替用户把显示开关打开、让桌面立即跟上，再开选择器——顺序不能反。
+     *
+     * <p>开关已经是开的就什么都不多做（幂等），直接落到选择器上。
+     *
+     * @param visible 显示开关（与设置页同一份落盘）；null 时只开选择器
+     */
+    private void openShortcutPicker(DesktopShortcutVisibility visible) {
+        if (visible != null && !visible.isVisible()) {
+            visible.show();
+            // 落盘之后立刻重算一次：用户配完关掉弹层回来就能看到那一段
+            if (modeWallpaper != null) modeWallpaper.refreshShortcutsVisibility();
+        }
+        if (shortcutHost != null) shortcutHost.openPicker();
     }
 
     /**
