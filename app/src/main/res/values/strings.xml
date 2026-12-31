@@ -2248,7 +2248,7 @@
 
     <!-- 第三方音乐源 URL 配置（独立于音乐服务器地址） -->
     <string name="music_sources_third_party_title">第三方音乐源</string>
-    <string name="music_sources_third_party_url_hint">粘贴第三方音源 JSON 配置地址（http:// 或 https://）</string>
+    <string name="music_sources_third_party_url_hint">粘贴第三方音源地址：JSON 配置或 .js 脚本（http:// 或 https://）</string>
     <string name="music_sources_status_invalid_url">URL 格式不合法：必须以 http:// 或 https:// 开头</string>
     <string name="music_sources_third_party_saved">第三方源地址已保存</string>
     <string name="music_third_party_resolving">正在解析第三方音源…</string>

@@ -109,6 +109,13 @@ names.txt
 libs-oem/
 *.aar
 *.so
+# 例外：QuickJS 音源脚本所需的两个 native 库是我们自己重链的产物，必须进版本库。
+# ① 它们不是 OEM 私有物，而是 MIT + Apache-2.0 上游代码的可重现编译结果；
+# ② 重建脚本与来源、提交、编译参数都记在 third_party/quickjs-shim/README.md；
+# ③ 不进库就无法审「APK 内的 .so 与 jniLibs 的 SHA-256 是否一致」——
+#    而这正是 API 19 能装载的前提，验收靠它。
+!app/src/main/jniLibs/*/libquickjs-android-wrapper.so
+!app/src/main/jniLibs/*/libstrtofshim.so
 *.dll
 *.lib
 *.exe

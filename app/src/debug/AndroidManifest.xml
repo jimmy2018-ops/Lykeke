@@ -3,7 +3,17 @@
   仅 debug 构建生效：注册 TLS 1.2 专项探针、HUD 路况色带探针、胎压徽章取证页、
   Dock 车控读数取证页四个 Activity。release 构建不带此文件，探针不会进正式包。
 -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+        debug 用 DebugLauncherApp 覆盖 application 类：它在 attachBaseContext 里装分包。
+        debug 不做 R8 收缩，方法数已过 64K，而 API 19 不会自己加载第二个 DEX。
+        release 不带此文件，所以线上仍是 LauncherApp、仍是单 DEX。
+    -->
+    <application
+        android:name="com.lykeke.launcher.DebugLauncherApp"
+        tools:replace="android:name" />
 
     <!-- 定位：与 src/main 同一份语义，只为让 debug 变体的 lint 权限表取到这两条 -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -96,6 +106,21 @@
             android:exported="true"
             android:label="添加来源页 取证"
             android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
+            JS 音源端到端取证页（debug 源集，不进 release）。
+            为什么需要：脚本取流整条链路要真的装两个 .so、真的建 QuickJS Context、
+            真的跑一份脚本、真的取一次流。这些在 JVM 单测里都碰不到（native 库是
+            Android 产物），而验收要求的是「在 API 19 上能跑」这个事实本身。
+            用法：
+              adb shell am start -n com.lykeke.launcher/.music.js.JsE2EProbeActivity
+              adb logcat -d -s JsE2E
+            每个断言一行 PASS / FAIL，最后有总结行，便于脚本 grep。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.music.js.JsE2EProbeActivity"
+            android:exported="true"
+            android:label="JS 音源 e2e 取证"
             android:theme="@style/Theme.Lykeke" />
         <!--
 的液态玻璃取证页。

@@ -185,6 +185,10 @@ android {
         }
         debug {
             minifyEnabled false
+            // debug 不做 R8 收缩，全量 debug 源集（含十几个取证页）已经超过 64K 方法，
+            // D8 合并 DEX 会直接失败。release 靠 R8 收敛到单包，所以只给 debug 开 multidex，
+            // 不改 release 的任何属性。依赖已在本机 gradle 缓存里，离线可构建。
+            multiDexEnabled true
             // 早期迭代根因修复：**debug 包也挂平台公签**（材料在的时候）。
             //
             // 为什么必须这样：debug 包一直是默认 debug key（证书 CN=Android Debug），
@@ -210,6 +214,22 @@ android {
 
     packagingOptions {
         resources.excludes += ['META-INF/*.kotlin_module']
+        // jniLibs 里的 .so 一律保留原样：QuickJS 那个库是我们自己按 API 19 重新链过的产物，
+        // 任何「去重 / 重新压缩」都可能改掉它的字节，而验收要求 APK 内的 .so 与 jniLibs
+        // 的 SHA-256 逐字节相等。
+        jniLibs.useLegacyPackaging = true
+    }
+
+    sourceSets {
+        main {
+            // QuickJS 的 Java 封装（Apache-2.0）以源码形式随仓库走：
+            // 上游只发 AAR 且 JitPack 构建失败，离线可重建的要求下，
+            // 把这几百行 Java 收进 third_party/ 比依赖一个不会成功的远程构建诚实得多。
+            // native 侧不用上游 AAR 里的 .so，改由 jniLibs 下我们自己重链的那一份提供
+            // （见 third_party/quickjs-shim/README.md）。
+            // 路径相对 app/ 模块目录解析（AGP 的口径），所以要从模块目录往上跳一级。
+            java.srcDirs += ['../third_party/quickjs-shim/java']
+        }
     }
 
     lint {
@@ -371,6 +391,10 @@ dependencies {
     implementation 'com.google.android.exoplayer:exoplayer-core:2.19.1'
 
     implementation 'com.google.code.gson:gson:2.10.1'
+
+    // debug 开了 multidex（见 buildTypes.debug 注释）：API 19 上需要这个库提供
+    // MultiDexApplication 与分包安装逻辑。它不进 release——release 是单 DEX。
+    debugImplementation 'androidx.multidex:multidex:2.0.1'
 
     testImplementation 'junit:junit:4.13.2'
 }

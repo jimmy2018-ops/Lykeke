@@ -41,12 +41,17 @@ public final class Http {
     /**
      * 取（并缓存）TLS 1.2 工厂。
      *
-     * <p>包级可见是为了让 {@link HttpJsonFetcher} 复用同一份：API 19 上不补 TLS 1.2
-     * 的 https 请求一律握手失败，而「补丁只写一处」这件事比封装更值钱。
+     * <p>公开是为了让「本包外的 https 请求」复用同一份：API 19 上不补 TLS 1.2 的 https 请求
+     * 一律握手失败，而「补丁只写一处」这件事比封装更值钱。目前两个调用方：
+     * {@link HttpJsonFetcher}（本包内）与音源脚本的 HTTP 桥
+     * （{@code com.lykeke.launcher.music.source.js.JsHttpBridge}）。
+     *
+     * <p><b>不装 TrustManager、不关主机名校验</b>：这里只补协议版本。
+     * 任何为了「連得上」而放宽证书校验的改动都会把凭据交给链路上的任何人。
      *
      * @return 工厂；平台不支持时返回 {@code null}（调用方随后会在握手阶段失败）
      */
-    static SSLSocketFactory factory() {
+    public static SSLSocketFactory factory() {
         if (!tlsChecked) {
             synchronized (Http.class) {
                 if (!tlsChecked) {
