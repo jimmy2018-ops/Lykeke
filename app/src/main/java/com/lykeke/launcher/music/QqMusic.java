@@ -74,14 +74,14 @@ public final class QqMusic {
 
         String url = SEARCH_MODERN + "?data=" + Http.urlencode(payload.toString());
         String body = Http.get(url, REFERER);
-        JsonObject root = Json.obj(body);
+        JsonObject root = Json.obj(Http.firstJsonCallback(body));
         if (root == null) {
             throw new IOException("QQ 搜索返回非法 JSON");
         }
         return parseModern(Json.arr(root, "req_0", "data", "body", "song", "list"), limit);
     }
 
-    private static List<Song> parseLegacy(JsonArray list, int limit) {
+    static List<Song> parseLegacy(JsonArray list, int limit) {
         List<Song> out = new ArrayList<Song>();
         for (int i = 0; i < list.size() && out.size() < limit; i++) {
             JsonObject s = list.get(i).getAsJsonObject();
@@ -103,7 +103,7 @@ public final class QqMusic {
         return out;
     }
 
-    private static List<Song> parseModern(JsonArray list, int limit) {
+    static List<Song> parseModern(JsonArray list, int limit) {
         List<Song> out = new ArrayList<Song>();
         for (int i = 0; i < list.size() && out.size() < limit; i++) {
             JsonObject s = list.get(i).getAsJsonObject();
@@ -134,7 +134,7 @@ public final class QqMusic {
         String url = LYRIC_URL + songmid
                 + "&format=json&nobase64=1&g_tk=5381&inCharset=utf8&outCharset=utf-8";
         String body = Http.get(url, REFERER);
-        JsonObject root = Json.obj(body);
+        JsonObject root = Json.obj(Http.firstJsonCallback(body));
         if (root == null) {
             throw new IOException("QQ 歌词返回非法 JSON");
         }
