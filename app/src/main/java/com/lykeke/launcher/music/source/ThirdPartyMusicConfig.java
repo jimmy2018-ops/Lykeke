@@ -13,12 +13,13 @@ import java.util.Map;
 /**
  * 第三方音乐源配置
  * 
- * <p>支持导入 lx-music-source 格式的配置，可配置多个音源提供者。
- * 配置可通过以下方式导入：
+ * <p>配置是一份 JSON：顶层 {@code sources} 列出一个个音源，每个音源下的 {@code platforms}
+ * 按平台代号（{@code wy} 网易 / {@code tx} 腾讯 / {@code kw} 酷我 / {@code kg} 酷狗 / {@code mg} 咪咕）
+ * 各自写一份取流接口声明。可配置多个音源提供者。
+ * 配置地址由用户在本应用的音乐源页填写，形如：
  * <ul>
- *   <li>GitHub 原始链接：https://raw.githubusercontent.com/...</li>
- *   <li>加速链接：https://gh-proxy.org/...</li>
- *   <li>在线站点：https://xxx.pages.dev, https://xxx.vercel.app, https://xxx.netlify.app</li>
+ *   <li>代码托管平台的原始文件直链</li>
+ *   <li>用户自建或公开的静态站点</li>
  * </ul>
  * 
  * <pre>{@code

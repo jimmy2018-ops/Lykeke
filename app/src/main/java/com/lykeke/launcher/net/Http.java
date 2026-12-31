@@ -12,6 +12,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.Charset;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 import javax.net.ssl.HttpsURLConnection;
@@ -67,7 +68,24 @@ public final class Http {
     }
 
     public static String get(String url, String referer) throws IOException {
-        HttpURLConnection c = open(url, referer);
+        return get(url, referer, null);
+    }
+
+    /**
+     * 带自定义请求头的 GET。
+     *
+     * <p>上游接口常以 {@code User-Agent} / {@code Origin} 一类自定义头判定调用方，
+     * 只带 UA + Referer 会被直接拒掉。这里把配置里的头逐个挂上去；
+     * {@code User-Agent} 与 {@code Referer} 由调用方给了就以调用方为准，
+     * 连接参数（TLS 1.2 适配、超时、重定向）与 {@link #get(String, String)} 完全一致。
+     *
+     * @param url     地址
+     * @param referer 来源页；{@code null} 表示不带
+     * @param headers 额外请求头；{@code null} 或空表与两参重载同义
+     */
+    public static String get(String url, String referer, Map<String, String> headers)
+            throws IOException {
+        HttpURLConnection c = open(url, referer, headers);
         try {
             c.setRequestMethod("GET");
             return readBody(c);
@@ -77,7 +95,20 @@ public final class Http {
     }
 
     public static String postForm(String url, String formBody, String referer) throws IOException {
-        HttpURLConnection c = open(url, referer);
+        return postForm(url, formBody, referer, null);
+    }
+
+    /**
+     * 带自定义请求头的表单 POST。
+     *
+     * @param url      地址
+     * @param formBody 已编码的表单体
+     * @param referer  来源页；{@code null} 表示不带
+     * @param headers  额外请求头；{@code null} 或空表与三参重载同义
+     */
+    public static String postForm(String url, String formBody, String referer,
+                                  Map<String, String> headers) throws IOException {
+        HttpURLConnection c = open(url, referer, headers);
         try {
             c.setRequestMethod("POST");
             c.setDoOutput(true);
@@ -176,6 +207,15 @@ public final class Http {
     }
 
     private static HttpURLConnection open(String url, String referer) throws IOException {
+        return open(url, referer, null);
+    }
+
+    /**
+     * 建连接并挂头。顺序是「默认值 → 调用方自定义头」：
+     * 调用方明确给了哪个头就覆盖哪个，没给的保住默认 UA 与语言偏好。
+     */
+    private static HttpURLConnection open(String url, String referer,
+                                          Map<String, String> headers) throws IOException {
         URL u = new URL(url);
         HttpURLConnection c = (HttpURLConnection) u.openConnection();
         c.setConnectTimeout(TIMEOUT_MS);
@@ -185,6 +225,13 @@ public final class Http {
         c.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9");
         if (referer != null) {
             c.setRequestProperty("Referer", referer);
+        }
+        if (headers != null) {
+            for (Map.Entry<String, String> e : headers.entrySet()) {
+                if (e.getKey() != null && e.getValue() != null) {
+                    c.setRequestProperty(e.getKey(), e.getValue());
+                }
+            }
         }
 
         // 核心：在旧平台上补上 TLS 1.2

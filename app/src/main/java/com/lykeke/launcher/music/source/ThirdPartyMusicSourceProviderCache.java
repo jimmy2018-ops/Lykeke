@@ -52,14 +52,34 @@ class ThirdPartyMusicSourceProviderCache {
                                                @Nullable String quality,
                                                @NonNull ScheduledExecutorService executor) {
         CacheKey key = new CacheKey(config.getId(), platform, quality);
-        
-        return cache.computeIfAbsent(key, k -> {
-            ThirdPartyMusicConfig.PlatformConfig platformConfig = config.getPlatforms().get(platform);
-            if (platformConfig == null || (quality != null && !platformConfig.getQualities().contains(quality))) {
-                return null;
-            }
-            return new ThirdPartyMusicProvider(config, platformConfig, platform, executor);
-        });
+
+        // 先把结果准备好再 put 进去，而不是用 computeIfAbsent + lambda：
+        // minSdk 19 上 D8 会把 lambda desugar 成 java.util.function.Function ——
+        // 那是 API 24 才有的类型，Dalvik 上 link 阶段就失败（Failed resolving ...
+        // interface 'Ljava/util/function/Function;'），随后的 NoClassDefFoundError
+        // 会让 VFY 把这个方法后半段整段作废。这里不依赖任何 java.util.function。
+        ThirdPartyMusicProvider existing = cache.get(key);
+        if (existing != null) {
+            return existing;
+        }
+        ThirdPartyMusicProvider created = create(config, platform, quality, executor);
+        if (created == null) {
+            return null;
+        }
+        ThirdPartyMusicProvider raced = cache.putIfAbsent(key, created);
+        return raced != null ? raced : created;
+    }
+
+    @Nullable
+    private ThirdPartyMusicProvider create(@NonNull ThirdPartyMusicConfig.SourceConfig config,
+                                          @NonNull String platform,
+                                          @Nullable String quality,
+                                          @NonNull ScheduledExecutorService executor) {
+        ThirdPartyMusicConfig.PlatformConfig platformConfig = config.getPlatforms().get(platform);
+        if (platformConfig == null || (quality != null && !platformConfig.getQualities().contains(quality))) {
+            return null;
+        }
+        return new ThirdPartyMusicProvider(config, platformConfig, platform, executor);
     }
     
     public void removeProvider(@NonNull String sourceId, @NonNull String platform, @Nullable String quality) {

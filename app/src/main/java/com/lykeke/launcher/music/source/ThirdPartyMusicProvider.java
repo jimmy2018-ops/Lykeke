@@ -24,16 +24,19 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * 第三方音乐源适配器
- * 
+ *
  * <p>将 {@link ThirdPartyMusicConfig.SourceConfig} 转换为可执行的音源提供者。
- * 实现 lx-music-source 的调用协议，支持：
+ * 调用协议是「用户提供一份 JSON 配置，配置里写明每个平台的取流接口」，支持：
  * <ul>
- *   <li>HTTP API 调用（支持 GET/POST）</li>
- *   <li>URL 模板替换（{mid}, {songmid}, {songId}, {quality}, {songName}, {singer}）</li>
- *   <li>JSON Path 解析</li>
- *   <li>自定义请求头和参数</li>
- *   <li>失败重试和健康状态跟踪</li>
+ *   <li>HTTP API 调用（GET / POST）</li>
+ *   <li>地址与参数里的占位符替换（{@code {mid}} {@code {songmid}} {@code {songId}}
+ *       {@code {quality}} {@code {songName}} {@code {title}} {@code {singer}}）</li>
+ *   <li>响应中按点分路径取播放地址</li>
+ *   <li>自定义请求头与参数（含 UA，整表透传给 HTTP 客户端）</li>
+ *   <li>失败重试与健康状态跟踪</li>
  * </ul>
+ *
+ * <p>拼地址与编码的规则收在 {@link ThirdPartyRequestBuilder}，本类只管取回响应与解析结果。
  */
 public class ThirdPartyMusicProvider implements SourcePlayable.Provider {
     
@@ -136,33 +139,16 @@ public class ThirdPartyMusicProvider implements SourcePlayable.Provider {
         }
     }
     
-    // 解析 URL 模板
+    // 拼请求：占位符换值 + 逐值编码，规则全在 ThirdPartyRequestBuilder
     @Nullable
-    private String buildUrl(@NonNull Song music, @NonNull String quality) {
-        String apiUrl = platformConfig.getApiUrl();
-        if (TextUtils.isEmpty(apiUrl)) {
+    private ThirdPartyRequestBuilder builderFor(@NonNull Song music, @NonNull String quality) {
+        if (TextUtils.isEmpty(platformConfig.getApiUrl())) {
             Log.w(TAG, "API URL is empty for source: " + config.getId());
             return null;
         }
-        
-        String url = apiUrl
-                .replace("{mid}", music.id)
-                .replace("{songmid}", music.id)
-                .replace("{songId}", music.id)
-                .replace("{quality}", quality)
-                .replace("{songName}", music.title)
-                .replace("{singer}", music.artist)
-                .replace("{title}", music.title);
-        
-        // 移除空参数
-        if (url.contains("{")) {
-            Log.w(TAG, "Unresolved placeholders in URL for source: " + config.getId());
-            return null;
-        }
-        
-        return url;
+        return new ThirdPartyRequestBuilder(platformConfig.getApiUrl(), platformConfig.getParams());
     }
-    
+
     @NonNull
     @Override
     public PlayableResult request(@NonNull Song music, @NonNull String quality) {
@@ -170,101 +156,72 @@ public class ThirdPartyMusicProvider implements SourcePlayable.Provider {
             Log.w(TAG, "Provider is unhealthy: " + config.getId());
             return new PlayableResult(PlayableStatus.ERROR, "Provider is unhealthy");
         }
-        
-        String url = buildUrl(music, quality);
-        if (url == null) {
+
+        ThirdPartyRequestBuilder builder = builderFor(music, quality);
+        if (builder == null) {
             return new PlayableResult(PlayableStatus.ERROR, "Failed to build URL");
         }
-        
+        Map<String, String> values = ThirdPartyRequestBuilder.valuesFor(
+                music.id, music.title, music.artist, quality);
+
         String method = platformConfig.getMethod();
         try {
-            if ("GET".equalsIgnoreCase(method)) {
-                return executeGet(url, music, quality);
-            } else if ("POST".equalsIgnoreCase(method)) {
-                return executePost(url, music, quality);
-            } else {
-                Log.w(TAG, "Unsupported HTTP method: " + method + ", fallback to GET");
-                return executeGet(url, music, quality);
+            if ("POST".equalsIgnoreCase(method)) {
+                return executePost(builder, values, music, quality);
             }
+            if (!"GET".equalsIgnoreCase(method)) {
+                Log.w(TAG, "Unsupported HTTP method: " + method + ", fallback to GET");
+            }
+            return executeGet(builder, values, music, quality);
         } catch (IOException e) {
-            Log.e(TAG, "Request failed: " + url, e);
+            Log.e(TAG, "Request failed for source: " + config.getId(), e);
             noteFailure();
             return new PlayableResult(PlayableStatus.ERROR, "Request failed: " + e.getMessage());
         }
     }
-    
+
     @NonNull
-    private PlayableResult executeGet(String urlString, @NonNull Song music, @NonNull String quality) throws IOException {
-        Map<String, String> headers = platformConfig.getHeaders();
-        Map<String, String> params = platformConfig.getParams();
-        
-        String urlStringWithParams = urlString;
-        
-        // 添加 URL 参数
-        if (params != null && !params.isEmpty()) {
-            StringBuilder urlWithParams = new StringBuilder(urlString);
-            if (!urlString.contains("?")) {
-                urlWithParams.append("?");
-            } else if (!urlString.endsWith("&")) {
-                urlWithParams.append("&");
-            }
-            
-            for (Map.Entry<String, String> entry : params.entrySet()) {
-                urlWithParams.append(entry.getKey())
-                        .append("=")
-                        .append(entry.getValue())
-                        .append("&");
-            }
-            
-            if (urlWithParams.toString().endsWith("&")) {
-                urlWithParams.setLength(urlWithParams.length() - 1);
-            }
-            
-            urlStringWithParams = urlWithParams.toString();
+    private PlayableResult executeGet(@NonNull ThirdPartyRequestBuilder builder,
+                                      @NonNull Map<String, String> values,
+                                      @NonNull Song music, @NonNull String quality) throws IOException {
+        String url = builder.buildGetUrl(values);
+        if (url == null) {
+            Log.w(TAG, "Unresolved placeholder in apiUrl for source: " + config.getId());
+            noteFailure();
+            return new PlayableResult(PlayableStatus.ERROR, "Unresolved placeholder in apiUrl");
         }
-        
-        // 构建 referer（如果有）
-        String referer = null;
-        if (headers != null) {
-            referer = headers.get("Referer");
-            if (referer == null) {
-                referer = headers.get("referer");
-            }
-        }
-        
-        String body = Http.get(urlStringWithParams, referer);
+        String body = Http.get(url, referer(), platformConfig.getHeaders());
         return parseResponse(body, music, quality);
     }
-    
+
     @NonNull
-    private PlayableResult executePost(String urlString, @NonNull Song music, @NonNull String quality) throws IOException {
+    private PlayableResult executePost(@NonNull ThirdPartyRequestBuilder builder,
+                                       @NonNull Map<String, String> values,
+                                       @NonNull Song music, @NonNull String quality) throws IOException {
+        String url = ThirdPartyRequestBuilder.resolve(platformConfig.getApiUrl(), values);
+        if (ThirdPartyRequestBuilder.hasPlaceholder(url)) {
+            Log.w(TAG, "Unresolved placeholder in apiUrl for source: " + config.getId());
+            noteFailure();
+            return new PlayableResult(PlayableStatus.ERROR, "Unresolved placeholder in apiUrl");
+        }
+        String body = Http.postForm(url, builder.buildEncodedBody(values),
+                referer(), platformConfig.getHeaders());
+        return parseResponse(body, music, quality);
+    }
+
+    /** 配置里写明的来源页；键不区分大小写（配置作者常写成小写）。 */
+    @Nullable
+    private String referer() {
         Map<String, String> headers = platformConfig.getHeaders();
-        Map<String, String> params = platformConfig.getParams();
-        
-        // 构建 referer
-        String referer = null;
-        if (headers != null) {
-            referer = headers.get("Referer");
-            if (referer == null) {
-                referer = headers.get("referer");
+        if (headers == null) {
+            return null;
+        }
+        for (Map.Entry<String, String> e : headers.entrySet()) {
+            if ("referer".equalsIgnoreCase(e.getKey())) {
+                return e.getValue();
             }
         }
-        
-        // 构建 POST body
-        StringBuilder body = new StringBuilder();
-        if (params != null && !params.isEmpty()) {
-            for (Map.Entry<String, String> entry : params.entrySet()) {
-                if (body.length() > 0) {
-                    body.append("&");
-                }
-                body.append(entry.getKey())
-                        .append("=")
-                        .append(entry.getValue());
-            }
-        }
-        
-        String response = Http.postForm(urlString, body.toString(), referer);
-        return parseResponse(response, music, quality);
+        return null;
     }
     
     @NonNull

@@ -15,7 +15,7 @@ import java.util.List;
  * <p><b>网络时机</b>：{@link #fetchConfig} 与 {@link #resolveStream} 都是阻塞网络调用，
  * 调用方必须放到 IO 线程执行（与 {@link Music} 的既有纪律一致）。
  *
- * <p><b>协议</b>：配置 JSON 走本包已有的 {@link ThirdPartyMusicConfig}（lx-music-source 结构），
+ * <p><b>协议</b>：配置 JSON 走本包已有的 {@link ThirdPartyMusicConfig}（音源配置结构），
  * 取流走 {@link SourcePlayable#getProvider}（自带 Provider 缓存与调度器）。
  */
 public final class ThirdPartyMusicSource {
@@ -98,7 +98,7 @@ public final class ThirdPartyMusicSource {
         return null;
     }
 
-    /** 业务来源枚举 → lx-music-source 平台代号（与上游文档口径一致）。 */
+    /** 业务来源枚举 → 音源配置里的平台代号（与各平台的通用简称口径一致）。 */
     static String platformOf(Source source) {
         if (source == Source.QQ) {
             return "tx";
