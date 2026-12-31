@@ -38,8 +38,8 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 | 车控写入口，场景车控之一 | 场景车控入口之一，日间玻璃底 |
 | ![音乐页 · 有歌词](docs/screenshots/readme/music_day.png) | ![音乐页 · 无歌词](docs/screenshots/readme/music_day_no_lyric.png) |
 | 左右分栏：封面在左，歌词逐字高亮 + 进度条在右 | 无歌词时右区显示无歌词提示，分栏布局不变 |
-| ![在线音乐页 · 音乐搜索](docs/screenshots/readme/lyric_panel2.png) | ![音乐页 · 无歌词](docs/screenshots/readme/music_day_no_lyric.png) |
-| 在线音乐：内置QQ音乐 / 网易云 / 酷狗并发三源并发 | 支持第三方在线音源：JSON 配置或 .js 脚本地址 |
+| ![在线音乐页 · 音乐搜索](docs/screenshots/readme/lyric_panel2.png) | ![音乐服务器页 · 第三方音乐源](docs/screenshots/readme/music_source_thirdparty_day.png) |
+| 在线音乐：内置 QQ 音乐 / 网易云 / 酷狗三源并发 | 第三方音乐源：在「音乐服务器」页粘贴 JSON 配置或 .js 脚本地址即可接入 |
 | ![壁纸选择 · 日间](docs/screenshots/readme/wallpaper_pick_day.png) | ![壁纸选择 · 夜间](docs/screenshots/readme/wallpaper_pick_night.png) |
 | 主题与壁纸选择页：静态 / 视频 / 动态 / 自选图四类，玻璃底卡片 | 夜间配色，选中态高亮不变 |
 
