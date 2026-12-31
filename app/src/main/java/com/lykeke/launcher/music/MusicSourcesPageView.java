@@ -18,6 +18,7 @@ import com.lykeke.launcher.music.source.SourceSync;
 import com.lykeke.launcher.theme.IThemeApplier;
 import com.lykeke.launcher.theme.ThemeApplier;
 import com.lykeke.launcher.theme.ThemeColors;
+import com.lykeke.launcher.storage.StorageRepository;
 import com.lykeke.launcher.ui.SoftGlassScheme;
 import com.lykeke.launcher.ui.PageGlassSurface;
 import com.lykeke.launcher.ui.PageNightMode;
@@ -138,6 +139,8 @@ public class MusicSourcesPageView extends LinearLayout implements IThemeApplier.
                 findViewById(R.id.v_music_sources_probe_dot),
                 findViewById(R.id.tv_music_sources_probe_status));
         bindActions();
+        MusicSourcesThirdPartyForm.attach(this,
+                new SharedPrefsKeyValueStore(StorageRepository.getInstance(context)));
         applyPalette();
         //
         // 采样（{@code ui/BackdropLuminance}）要视图有宽高且在窗口上，

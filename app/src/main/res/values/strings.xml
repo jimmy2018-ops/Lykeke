@@ -2245,6 +2245,14 @@
     <string name="music_sources_probe_ok">连上了：%1$s</string>
     <string name="music_sources_probe_ok_plain">连上了，这套地址和密码能用</string>
     <string name="music_sources_probe_failed">连不上：%1$s</string>
+
+    <!-- 第三方音乐源 URL 配置（独立于音乐服务器地址） -->
+    <string name="music_sources_third_party_title">第三方音乐源</string>
+    <string name="music_sources_third_party_url_hint">粘贴第三方音源 JSON 配置地址（http:// 或 https://）</string>
+    <string name="music_sources_status_invalid_url">URL 格式不合法：必须以 http:// 或 https:// 开头</string>
+    <string name="music_sources_third_party_saved">第三方源地址已保存</string>
+    <string name="music_third_party_resolving">正在解析第三方音源…</string>
+    <string name="music_third_party_no_stream">第三方源没给出可播地址，请检查 URL 配置或换一首</string>
     <!-- 曲库页的远端索引状态（%1$d 是远端曲目条数） -->
     <string name="music_library_sources_index_cached">显示的是上次缓存的 %1$d 首（没连上）</string>
     <string name="music_library_sources_index_live">已连上 %1$d 首</string>

@@ -431,6 +431,41 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- 分隔线：第三方源与上方服务器配置 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="16dp"
+        android:background="@color/sg_divider_day" />
+
+    <!-- 第三方音乐源 URL 输入区 -->
+    <TextView
+        android:id="@+id/tv_music_sources_third_party_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="@string/music_sources_third_party_title"
+        android:textColor="@color/sg_text_secondary_day"
+        android:textSize="@dimen/text_card_body" />
+
+    <!-- 第三方音乐源 URL 输入框 -->
+    <EditText
+        android:id="@+id/et_music_sources_third_party_url"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_music_sources_input_day"
+        android:hint="@string/music_sources_third_party_url_hint"
+        android:imeOptions="actionDone"
+        android:inputType="textUri"
+        android:maxLines="1"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:singleLine="true"
+        android:textColor="@color/sg_text_primary_day"
+        android:textColorHint="@color/sg_text_muted_day"
+        android:textSize="@dimen/text_card_body" />
+
     </LinearLayout>
 
 </LinearLayout>

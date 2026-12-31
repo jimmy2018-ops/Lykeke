@@ -1,6 +1,15 @@
 package com.lykeke.launcher.music.source;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
 import com.lykeke.launcher.cloud.ExoPlayback;
+import com.lykeke.launcher.music.Song;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 
 /**
  * 把「远端曲目 + 来源配置」变成播放内核认得的一份来源。
@@ -126,6 +135,191 @@ public final class SourcePlayable {
                 SourceUrl.newPlaySessionId(), track.suffix);
         return url.isEmpty() ? null
                 : ExoPlayback.Source.remote(url, SourceUrl.embyStreamHeaders(config), track.title);
+    }
+
+    // ---------------- 第三方音乐源支持 ----------------
+
+    /**
+     * 第三方音源提供者的调度器（单例）。
+     */
+    private static final ScheduledExecutorService PROVIDER_EXECUTOR =
+            Executors.newSingleThreadScheduledExecutor();
+
+    /**
+     * 第三方音源提供者缓存。
+     */
+    private static final ThirdPartyMusicSourceProviderCache PROVIDER_CACHE =
+            new ThirdPartyMusicSourceProviderCache();
+
+    /**
+     * 把第三方音乐源配置的曲目变成可播来源。
+     *
+     * @param provider 第三方音源提供者
+     * @param music    音乐信息
+     * @param quality  音质（128k/320k/flac）
+     * @return 播放来源；拼不出时返回 {@code null}
+     */
+    @Nullable
+    public static ExoPlayback.Source playable(ThirdPartyMusicProvider provider, Song music, String quality) {
+        PlayableResult result = provider.request(music, quality);
+        if (result.isAvailable()) {
+            return ExoPlayback.Source.remote(result.getUrl(), null, music.title);
+        }
+        return null;
+    }
+
+    /**
+     * 获取第三方音源提供者。
+     *
+     * @param config     源配置
+     * @param platform   平台（tx/kw/kg/wy/mg）
+     * @param quality    音质
+     * @return 音源提供者；不可用时返回 {@code null}
+     */
+    @Nullable
+    public static ThirdPartyMusicProvider getProvider(ThirdPartyMusicConfig.SourceConfig config,
+                                                       String platform, String quality) {
+        return PROVIDER_CACHE.getProvider(config, platform, quality, PROVIDER_EXECUTOR);
+    }
+
+    /**
+     * 获取平台支持的所有音质。
+     *
+     * @param config   源配置
+     * @param platform 平台
+     * @return 支持的音质列表
+     */
+    @NonNull
+    public static List<String> getSupportedQualities(ThirdPartyMusicConfig.SourceConfig config, String platform) {
+        ThirdPartyMusicProvider provider = getProvider(config, platform, null);
+        if (provider != null) {
+            return provider.getSupportedQualities(platform);
+        }
+        return Provider.EMPTY_QUALITIES;
+    }
+
+    // ---------------- MusicSource.Provider 接口定义 ----------------
+
+    /**
+     * 音质不可用状态。
+     */
+    public static class PlayableStatus {
+        public static final PlayableStatus AVAILABLE = new PlayableStatus("AVAILABLE");
+        public static final PlayableStatus ERROR = new PlayableStatus("ERROR");
+        public static final PlayableStatus NOT_SUPPORTED = new PlayableStatus("NOT_SUPPORTED");
+
+        private final String name;
+
+        PlayableStatus(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    /**
+     * 可播放结果。
+     */
+    public static class PlayableResult {
+        private final PlayableStatus status;
+        private final String url;
+        private final String message;
+
+        public PlayableResult(String url) {
+            this.status = PlayableStatus.AVAILABLE;
+            this.url = url;
+            this.message = null;
+        }
+
+        public PlayableResult(PlayableStatus status, String message) {
+            this.status = status;
+            this.url = null;
+            this.message = message;
+        }
+
+        public boolean isAvailable() {
+            return status == PlayableStatus.AVAILABLE;
+        }
+
+        @Nullable
+        public String getUrl() {
+            return url;
+        }
+
+        @Nullable
+        public String getMessage() {
+            return message;
+        }
+
+        @NonNull
+        public PlayableStatus getStatus() {
+            return status;
+        }
+    }
+
+    /**
+     * 音源提供者接口。
+     */
+    public interface Provider {
+        List<String> EMPTY_QUALITIES = Collections.emptyList();
+
+        /**
+         * 获取提供者 ID。
+         */
+        @NonNull
+        String getId();
+
+        /**
+         * 获取上游地址。
+         */
+        @NonNull
+        String getUpstream();
+
+        /**
+         * 是否需要凭证。
+         */
+        boolean requiresCredential();
+
+        /**
+         * 获取密钥列表。
+         */
+        @NonNull
+        List<String> getSecrets();
+
+        /**
+         * 是否支持指定平台。
+         */
+        boolean supportsPlatform(@NonNull String platform);
+
+        /**
+         * 是否支持指定音质。
+         */
+        boolean supportsQuality(@NonNull String platform, @NonNull String quality);
+
+        /**
+         * 获取支持的音质列表。
+         */
+        @NonNull
+        List<String> getSupportedQualities(@NonNull String platform);
+
+        /**
+         * 获取优先级（数值越大优先级越高）。
+         */
+        int getPriority();
+
+        /**
+         * 获取超时时间（毫秒）。
+         */
+        int getTimeoutMs();
+
+        /**
+         * 请求播放地址。
+         */
+        @NonNull
+        PlayableResult request(@NonNull Song music, @NonNull String quality);
     }
 }
 

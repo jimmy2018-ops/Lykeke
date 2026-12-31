@@ -76,6 +76,17 @@ class MusicSearchHelper {
         void onPicked(Source source);
     }
 
+    /** 点搜索结果行时请求起播；取流解析放到宿主侧 IO 线程做，本类不碰网络与播放器。 */
+    interface PlayCallback {
+        void onPlay(Song song);
+    }
+
+    private PlayCallback playCallback;
+
+    void setPlayCallback(PlayCallback callback) {
+        this.playCallback = callback;
+    }
+
     /**
      * 装上来源下拉：适配器、选中回调都在这一处。
      *
@@ -182,7 +193,12 @@ class MusicSearchHelper {
         ((TextView) row.findViewById(R.id.tvDuration)).setText(song.durationText());
         ((TextView) row.findViewById(R.id.tvSource))
                 .setText(song.provider == null ? "" : song.provider.label());
-        row.setOnClickListener(v -> loadLyric(song));
+        row.setOnClickListener(v -> {
+            loadLyric(song);
+            if (playCallback != null) {
+                playCallback.onPlay(song);
+            }
+        });
     }
 
     void loadLyric(final Song song) {

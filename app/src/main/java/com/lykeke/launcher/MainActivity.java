@@ -415,6 +415,8 @@ public class MainActivity extends ImmersiveActivity
         // binder 每开一次页新建：它持有的是本页刚建的 tvStatus / etKeyword。
         playingBinder = new PlayingStatusBinder(tvStatus, etKeyword, main, this::doSearch);
         playingBinder.attach();
+        // 第三方音源起播：IO 线程解析 URL、主线程 playRemote 的实现收在 ThirdPartyPlayRunner
+        musicHelper.setPlayCallback(ThirdPartyPlayRunner.shared(this));
     }
 
     /** 关页 / 销毁宿主：注销播放监听，别让一个已销毁的页面继续被回调写字。 */
