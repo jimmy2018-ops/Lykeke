@@ -36,6 +36,8 @@
 
   **本页按同一口径**：布局根只当玻璃载体（不缩进），
   真正带 padding 的是它里面的**内容层**（`ll_music_sources_content`）。
+  内容层用 `MusicSourcesContentLayout`：沉浸窗口拿到物理屏高时，把超出可用窗口高
+  的部分折进底部内边距再测量，下方第三方音源输入框保持完整落在可用区内。
   于是画面上左右各留 24dp、上下各留 16dp，内容永远离玻璃边一段距离。
 
   **数值**：左右 24dp（`music_sources_inset_h`）、上下 16dp（`music_sources_inset_v`）。
@@ -50,7 +52,7 @@
       内容层：**页边距在这一层**（左右 24dp / 上下 16dp）。
       这一层不铺任何底，所以它的 padding 不会被 `setBackground` 抹掉。
     -->
-    <LinearLayout
+    <com.lykeke.launcher.music.MusicSourcesContentLayout
         android:id="@+id/ll_music_sources_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -466,6 +468,6 @@
         android:textColorHint="@color/sg_text_muted_day"
         android:textSize="@dimen/text_card_body" />
 
-    </LinearLayout>
+    </com.lykeke.launcher.music.MusicSourcesContentLayout>
 
 </LinearLayout>
