@@ -36,6 +36,8 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 | 车控写入口，场景车控之一 | 场景车控入口之一，日间玻璃底 |
 | ![音乐页 · 有歌词](docs/screenshots/readme/music_day.png) | ![音乐页 · 无歌词](docs/screenshots/readme/music_day_no_lyric.png) |
 | 左右分栏：封面在左，歌词逐字高亮 + 进度条在右 | 无歌词时右区显示无歌词提示，分栏布局不变 |
+| ![在线音乐页 · 音乐搜索](docs/screenshots/readme/lyric_panel2.png) | ![音乐页 · 无歌词](docs/screenshots/readme/music_day_no_lyric.png) |
+| 在线音乐：内置QQ音乐 / 网易云 / 酷狗并发三源并发 | 支持第三方在线音源：JSON 配置或 .js 脚本地址 |
 | ![壁纸选择 · 日间](docs/screenshots/readme/wallpaper_pick_day.png) | ![壁纸选择 · 夜间](docs/screenshots/readme/wallpaper_pick_night.png) |
 | 主题与壁纸选择页：静态 / 视频 / 动态 / 自选图四类，玻璃底卡片 | 夜间配色，选中态高亮不变 |
 
@@ -49,7 +51,7 @@ https://wwayu.lanzouv.com/b0kpjj4ad
 
 > **氛围灯**：契约骨架已落地，**当前不能控制车机氛围灯**。真实厂商适配器需要真车证据与另行审批后才会建文件，在此之前氛围灯页面不产生任何车端写入。见 `docs/ARCHITECTURE.md` §2.24。
 
-**音乐**：正在播放自动跟随（监听音乐 App 前台通知自动取词）；音乐四源（本地文件、云盘 WebDAV、蓝牙音乐拉起、收音机）；在线三源歌词检索（QQ音乐 / 网易云 / 酷狗并发，按标题 / 歌手 / 时长归一化打分）；歌词解析（LRC 多时间戳、KRC 逐字跨度、占位行清洗）；HUD 车道图下发（本机目录 / 经典蓝牙 SPP / BLE 三条）。
+**音乐**：正在播放自动跟随（监听音乐 App 前台通知自动取词）；音乐四源（本地文件、云盘 WebDAV、蓝牙音乐拉起、收音机），支持Emby/Subsonic音乐；第三方在线音源（同一个输入框粘贴 JSON 配置地址，或以 `.js` 结尾的脚本地址；脚本在本地 QuickJS 引擎里运行，仅用到时初始化，不影响冷启动）；在线三源歌词检索（QQ音乐 / 网易云 / 酷狗并发，按标题 / 歌手 / 时长归一化打分）；歌词解析（LRC 多时间戳、KRC 逐字跨度、占位行清洗）；HUD 车道图下发（本机目录 / 经典蓝牙 SPP / BLE 三条）。
 
 **系统工具**：工具箱（探测 / 歌词 / HUD / 封面服务 / 文件装包 / 方控诊断）；方控诊断（抓方向盘按键码值，只读）；文件管理装第三方 App（扫下载目录 / 局域网落盘目录 / U 盘一层）；局域网文件传输（一次性口令）；应用自更新（GitHub Releases 查版本 + 三道校验）；定时任务、进程保活、日志导出。
 
@@ -152,8 +154,9 @@ cd lynkco-android
 | AndroidX Core / AppCompat | 1.12.0 / 1.6.1 | Apache-2.0 | 兼容层与主题 |
 | [JUnit 4](https://github.com/junit-team/junit4) | 4.13.2 | EPL-1.0 | 单元测试 |
 | [CarHelper](https://github.com/jessehoo89/carhelper) | — | MIT（副本见 `third_party/`） | 车机多用户空间免平台签名安装思路 |
+| [QuickJS](https://github.com/HarlonWang/quickjs)（wrapper-android 封装） | 3.2.0 | MIT / Apache-2.0（副本见 `third_party/`，重链说明见 `third_party/quickjs-shim/README.md`） | 在线 JS 音源脚本引擎 |
 
-上表是当前构建实际声明的直接依赖（以 `app/build.gradle` 为准），CarHelper 除外——它不是构建依赖，只作思路归属保留。
+上表是当前构建实际声明的直接依赖（以 `app/build.gradle` 为准），CarHelper 不含构建依赖代码、只作思路归属保留；QuickJS 的 Java 封装以源码形式纳入构建，原生库按 API 19 自行重链。第三方在线音源的脚本与曲库内容由用户自行选择并提供，本项目不存储、不转发。
 
 另用到的公开服务：[Open-Meteo](https://open-meteo.com)（天气与空气质量，无需 key）、Nominatim / BigDataCloud（逆地理取城市名）、高德地图车机版开放广播协议（导航引导与日夜模式数据）、GitHub Releases API（自更新查版本，只读、无 token）。本项目不存储、不转发任何曲库内容。
 
