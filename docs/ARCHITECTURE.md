@@ -1729,6 +1729,70 @@ MusicSourcesForm（UI）
 - 许可证资产 `LICENSE-LGPL-2.1.txt` 保留，处置交后续角色。
 - bcprov / slf4j 均为 jcifs-ng 传递依赖，jcifs-ng 移除后自动消失，无需单独处理。
 
+### 2.26 三带式仪表皮肤（`cluster/skin/`，二期：副屏叠加 + 数据接入 + 开关持久化）
+
+**背景**：一期只交付「画面」——纯几何 / 纯状态 / 自绘视图，不挂副屏窗、不接线车信号、不碰设置。二期把它变成能真跑的东西：一扇透明覆盖窗挂到仪表盘副屏上、五路信号接进来、开关落盘、缩放改成等比完整放下。
+
+**公开接口契约（界面层只认这五个，签名一字不差）**
+
+| 方法 | 语义 |
+| --- | --- |
+| `ClusterSkinOverlay.show(Context)` | 在副屏显示皮肤。**不看开关**（设置页预览 / 调试入口可直接调）。幂等：已显示时只补画最新一帧。 |
+| `ClusterSkinOverlay.hide()` | 撤窗 + 停跟随。幂等，没显示时是空操作。 |
+| `ClusterSkinOverlay.isShowing()` | 此刻在不在副屏上。 |
+| `ClusterSkinOverlay.applyEnabled(Context)` | 按 `ClusterSkinSettings.isEnabled` 的落盘值 show / hide。宿主只需调这一个。 |
+| `ClusterSkinOverlay.refreshTheme()` | 重读日夜档并换一帧；没显示时是空操作。 |
+
+**开关契约 `ClusterSkinSettings`（`cluster/skin/`，配置类非 UI）**
+- 落盘键 `cluster_skin_enabled`，出厂默认 `false`（皮肤整块盖住副屏原内容，须用户主动同意；先例：`StatusBarHideSettings` / `DockHideSettings`）。
+- 双入口：静态 `isEnabled(Context)` / `setEnabled(Context, boolean)`（宿主不必自取 `SettingsStores`），与实例方法（注入 `ISettingsStore`，单测走内存实现）。两者共用 `SettingsStores` 进程单例，不会读写两份。
+- 同值不写（底层是 `commit()`，老车机闪存写入寿命有限）。
+
+**窗口契约**
+- 类型走 `domain/OverlayWindowType.ofCurrent()`（API 26+ `TYPE_APPLICATION_OVERLAY`，更低 `TYPE_SYSTEM_ALERT`），与副屏歌词条同一套。
+- 参数 `MATCH_PARENT × MATCH_PARENT`、`FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCHABLE | FLAG_LAYOUT_IN_SCREEN`、`PixelFormat.TRANSLUCENT`：副屏上的方向键与触摸仍归仪表盘自己。
+- 副屏发现走 `ClusterDisplayFinder.findClusterDisplay`，Context 走 `createDisplayContext` + 应用主题；找不到副屏时交给既有的 `ClusterDisplayHealHost`（1.5 s→60 s 退避），不另起定时器。
+- 副屏像素 < 1024×600（`ClusterSkinView.isDisplaySupported`）不挂窗——挤成一团的字比没有更糟。
+
+**缩放口径（二期修正）**
+- `scale = min(w/1920, h/720)`，`dx = (w - 1920·scale)/2`，`dy = (h - 720·scale)/2`（两者恒非负）。
+- 一期 `min(w,h)/720` 只保证高度：1280×720 上画面宽 1920，左右卡（逻辑 60..420 / 1500..1860）整块落在可视区外，只剩中环。改为等比完整放下 + 居中留白后，4 种支持屏（1920×720 / 1280×720 / 1024×600 / 1600×720）左右卡全部落在 `[0,w]` 内。
+- 画布、刻度 Bitmap（`ensureTickCache`）、折字号（`logicalTextSize`）**只认 `scaleFor` 一个数**，防「框缩了字没缩」；刻度 Bitmap ≤ `TICK_BITMAP_MAX_PX`，ARGB_8888 下 ≤ 4MB。
+
+**数据接入清单（`ClusterSkinDataBinder`）**
+
+| 信号 | 接哪个公开接口 | 缺失时 |
+| --- | --- | --- |
+| 车速 | **无**：本工程无车速信号源（`EcarxMileageSignalSource` 类头明写「车速不取」，`DrivingState` 同） | 恒 0（中环停在零位，刻度与底弧照画） |
+| 挡位 | `data/ParkingState.peekGear()`（`camera360/CarSignalReceiver` 由 manifest 静态注册，收 `com.lynkco.action.GEAR_CHANGED` 等写入） | null（顶部开口留空） |
+| 电量百分比 | **无**：`energy/EnergySnapshot` 只有电池提醒状态码与驱动模式码，无数值百分比 | -1（有挡位显挡位，否则留空） |
+| 导航引导 | `amap/IAmapBridge.GuideListener.onGuideUpdate`（`AmapBridge.getInstance` + `startListening()`） | 导航卡与车道卡整块不挂 |
+| 车道 | `IAmapBridge.GuideListener.onDriveWayUpdate` → 推荐位掩码 | 画兜底大箭头 |
+| 日夜 | `AmapBridge.getCurrentDayNightMode()` 起手 + `onDayNightModeChanged`；兜底 `DayNightController.peekInstance().currentMode()` | 按日间 |
+| 歌词 | `cluster/ClusterLyricSource`（与副屏歌词条同一份实现） | 歌词卡整块隐藏 |
+
+降级值（0 / null / -1）都是 `ClusterSkinState` 自己定义的未知档，binder 不发明第二套未知语义，也不编造数值——车主会把「猜的 0%」当真。
+
+**节流契约（`ClusterSkinThrottle`）**
+- 高频通道（车速、歌词进度）≤ 10Hz（`MIN_INTERVAL_MS = 100`）；低频事件（导航起止、车道、日夜、挡位）变化即渲染。
+- 车速与歌词**各自计时**：共用一份时间戳时，密集回调会互相吃掉额度，表现为「车速在变、歌词进度看起来卡住」。
+- **末帧必到**：`admit` 返 `DROP` 时仍记账，`dueNow` 到点补发。纯丢弃式节流会让「车速 62→0」那一帧落在窗口内被扔掉，屏幕一直停在 62。
+- 时钟由调用方给（生产 `SystemClock.uptimeMillis`），不 sleep、不起线程，单测可任意推时间。
+
+**生命周期**
+- `show` → `binder.start()` → `hide` / `LauncherTeardown` → `binder.stop()`：stop 摘 amap 监听（**不** `stopListening()`，接收器是进程级的）、解歌词 listener、停取词线程、清节流计时与待发任务、台账 `reset()`。stop 之后 sink 一帧都不会再收到。
+- 宿主接线（各 1–2 行）：`LauncherActivity.resumeAfterFirstFrame` 里 `applyEnabled(this)`（在歌词条之前）、`onPause` 里 `hide()`、`LauncherTeardown.releaseProcessSingletons` 里 `hide()`。
+
+**与既有副屏元件的关系**
+- **底部歌词条**：皮肤挂上后才 `ClusterLyricOverlay.hide()` 一次让位（矮副屏上右卡下沿会逼近屏底，与贴底沿的歌词条撞上）；**不改任何落盘开关**——「显示过皮肤」不等于「用户关掉了歌词条」。
+- **导航飞屏 Presentation**：并存。皮肤加窗晚于飞屏，天然压在其上；层序语义仍由 `domain/OverlayStack` / `cluster/ClusterLayerOrder` 表达。**不新增 `OverlayStack.Slot`**：`OverlayStackTest.theOnlySameZPairIsTheOnlyExclusivePair` 钉住「同 z ↔ 互斥一一对应」且互斥对正好 1 对，新增同 z 槽位会直接破坏该不变量。
+
+**变约束**
+- `ClusterSkinView` 契约不变：禁 `setLayerType` / `LAYER_TYPE_HARDWARE`、禁 `ViewPropertyAnimator`、`onDraw` 零 `new`。
+- 纯类（`ClusterSkinState` / `Geometry` / `Text` / `Throttle` / `Signals`）零 `android.*` 依赖，可纯 JVM 单测。
+- 老车机不改 `AndroidManifest.xml`：窗类型由 `OverlayWindowType` 按 SDK 分档，权限沿用既有覆盖层声明。
+
+
 ## 3. 核心数据流（Data Flow）
 
 ### 3.1 底栏槽位渲染

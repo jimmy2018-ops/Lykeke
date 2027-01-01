@@ -172,21 +172,35 @@ public final class ClusterSkinGeometry {
         return true;
     }
 
-    /** 逻辑画布缩放系数：min(w, h) / 720；非正尺寸返回 0（§4.2 按短边等比）。 */
+    /**
+     * 逻辑画布缩放系数：{@code min(w / 1920, h / 720)}；非正尺寸返回 0。
+     *
+     * <p><b>为什么不是「按短边除以 720」</b>（一期口径 {@code min(w, h) / 720}）：
+     * 那个式子只保证<b>高度</b>能放下，宽度乘完可能是 1920×比值的负数偏移——
+     * 1280×720 的副屏上画面是 1920×720，左右各被裁掉 320px，左卡（60..420）与
+     * 右卡（1500..1860）<b>整块落在可视宽度之外</b>，车主看到的是只剩中环的皮肤。
+     *
+     * <p>等比「完整放下」取两条边比值的<b>较小者</b>，两张侧卡必定留在屏内，
+     * 代价是横向或纵向留白——留白由 {@link #offsetXFor} / {@link #offsetYFor} 居中吸收。
+     * 1920×720 与 1024×600 两种屏上结果与旧式相同（比值相等 / 旧式本就按高算大的那个），
+     * 差异只出现在「宽高比大于 8:3」的屏上（1280×720、1600×720 这类）。
+     */
     public static float scaleFor(int viewWidthPx, int viewHeightPx) {
         if (viewWidthPx <= 0 || viewHeightPx <= 0) {
             return 0f;
         }
-        return (float) Math.min(viewWidthPx, viewHeightPx) / BASE_HEIGHT;
+        float byWidth = (float) viewWidthPx / BASE_WIDTH;
+        float byHeight = (float) viewHeightPx / BASE_HEIGHT;
+        return Math.min(byWidth, byHeight);
     }
 
-    /** 逻辑画布水平居中偏移（1920*scale 比 viewW 宽时为负值，几何原点居中）。 */
+    /** 逻辑画布水平居中留白偏移：{@code (w - 1920*scale) / 2}，恒非负（等比完整放下不裁切）。 */
     public static float offsetXFor(int viewWidthPx, int viewHeightPx) {
         float scale = scaleFor(viewWidthPx, viewHeightPx);
         return scale <= 0f ? 0f : (viewWidthPx - BASE_WIDTH * scale) / 2f;
     }
 
-    /** 逻辑画布垂直居中偏移。 */
+    /** 逻辑画布垂直居中留白偏移：{@code (h - 720*scale) / 2}，恒非负。 */
     public static float offsetYFor(int viewWidthPx, int viewHeightPx) {
         float scale = scaleFor(viewWidthPx, viewHeightPx);
         return scale <= 0f ? 0f : (viewHeightPx - BASE_HEIGHT * scale) / 2f;
@@ -208,7 +222,12 @@ public final class ClusterSkinGeometry {
         return displayWidthPx >= MIN_DISPLAY_WIDTH_PX && displayHeightPx >= MIN_DISPLAY_HEIGHT_PX;
     }
 
-    /** 画布做了 scale 缩放后折算逻辑字号，使屏幕上仍是原 sp 对应的物理像素高度（字号不随缩放缩）。 */
+    /**
+     * 画布做了 scale 缩放后折算逻辑字号，使屏幕上仍是原 sp 对应的物理像素高度（字号不随缩放缩）。
+     *
+     * <p>与 {@link #scaleFor} 同口径：本类所有缩放口径（画布、刻度 Bitmap、折字号）
+     * 都只认 {@link #scaleFor} 一个数，任何一处另算一遍就会「框缩了字没缩」。
+     */
     public static float logicalTextSize(float screenTextSizePx, float scale) {
         return scale > 0f ? screenTextSizePx / scale : screenTextSizePx;
     }

@@ -141,7 +141,14 @@ final class ClusterSkinRenderer {
         tickViewH = -1;
     }
 
-    /** 整屏入口：按短边算缩放并居中，绘制中环 + 可见卡片（外层 View 负责 save/restore 之外的画布隔离）。 */
+    /**
+     * 整屏入口：按 {@link ClusterSkinGeometry#scaleFor} 等比<b>完整放下</b>并居中留白，
+     * 绘制中环 + 可见卡片（外层 View 负责 save/restore 之外的画布隔离）。
+     *
+     * <p>画布、刻度 Bitmap（{@code ensureTickCache} 收同一个 {@code scale}）与折字号
+     * （{@link ClusterSkinGeometry#logicalTextSize}）共用<b>一个</b>缩放系数，
+     * 任何一处自己另算都会出现「框缩了、字与刻度没跟着缩」。
+     */
     void drawFrame(Canvas canvas, ClusterSkinState state, float progressFraction,
                    int fadeInMask, float fadeAlpha) {
         ClusterSkinState s = state == null ? ClusterSkinState.empty() : state;

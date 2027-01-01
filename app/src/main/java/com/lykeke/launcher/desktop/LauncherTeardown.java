@@ -93,6 +93,7 @@ final class LauncherTeardown {
         MusicSessionTracker.stop(context);
         BluetoothMusicSource.stop(context);
         ClusterLyricOverlay.hide();
+        com.lykeke.launcher.cluster.skin.ClusterSkinOverlay.hide();
     }
 
     /** 3) 停线程与定时器：首帧后启动的那批、日夜调度、主题，以及桌面主线程消息队列。 */

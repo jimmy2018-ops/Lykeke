@@ -16,21 +16,32 @@ public class ClusterSkinGeometryTest {
     private static final float[] EMPTY_RECT = {0f, 0f, 0f, 0f};
 
     @Test
-    public void scaleAndCenteringMatchSection42Formula() {
+    public void scaleIsUniformContainAndCentersWithLetterboxPadding() {
+        // 1920×720：基准画布，比值 1，零偏移
         assertEquals(1f, ClusterSkinGeometry.scaleFor(1920, 720), EPS);
         assertEquals(0f, ClusterSkinGeometry.offsetXFor(1920, 720), EPS);
         assertEquals(0f, ClusterSkinGeometry.offsetYFor(1920, 720), EPS);
 
-        assertEquals(1f, ClusterSkinGeometry.scaleFor(1280, 720), EPS);
-        assertEquals(-320f, ClusterSkinGeometry.offsetXFor(1280, 720), EPS);
-        assertEquals(0f, ClusterSkinGeometry.offsetYFor(1280, 720), EPS);
+        // 1280×720：宽比 0.6667 < 高比 1，按宽缩，水平无留白、纵向居中留白
+        assertEquals(1280f / 1920f, ClusterSkinGeometry.scaleFor(1280, 720), EPS);
+        assertEquals(0f, ClusterSkinGeometry.offsetXFor(1280, 720), EPS);
+        assertEquals((720f - 720f * (1280f / 1920f)) / 2f,
+                ClusterSkinGeometry.offsetYFor(1280, 720), EPS);
 
-        float expectedScale = 600f / 720f;
+        // 1024×600：宽比 0.5333 = 高比 0.8333 中的小者，按宽缩，横向刚好满、纵向留白
+        float expectedScale = 1024f / 1920f;
         assertEquals(expectedScale, ClusterSkinGeometry.scaleFor(1024, 600), EPS);
-        assertEquals((1024f - 1920f * expectedScale) / 2f,
-                ClusterSkinGeometry.offsetXFor(1024, 600), EPS);
-        assertEquals(0f, ClusterSkinGeometry.offsetYFor(1024, 600), EPS);
+        assertEquals(0f, ClusterSkinGeometry.offsetXFor(1024, 600), EPS);
+        assertEquals((600f - 720f * expectedScale) / 2f,
+                ClusterSkinGeometry.offsetYFor(1024, 600), EPS);
 
+        // 1600×720：宽比 0.8333 < 高比 1，按宽缩，纵向居中留白
+        assertEquals(1600f / 1920f, ClusterSkinGeometry.scaleFor(1600, 720), EPS);
+        assertEquals(0f, ClusterSkinGeometry.offsetXFor(1600, 720), EPS);
+        assertEquals((720f - 720f * (1600f / 1920f)) / 2f,
+                ClusterSkinGeometry.offsetYFor(1600, 720), EPS);
+
+        // 非正尺寸一律归零（不除零、不返回负 scale）
         assertEquals(0f, ClusterSkinGeometry.scaleFor(0, 720), EPS);
         assertEquals(0f, ClusterSkinGeometry.scaleFor(1920, 0), EPS);
         assertEquals(0f, ClusterSkinGeometry.offsetXFor(0, 0), EPS);
@@ -38,17 +49,87 @@ public class ClusterSkinGeometryTest {
     }
 
     @Test
+    public void bothSideCardsStayInsideTheVisibleWidthOnEverySupportedDisplay() {
+        int[][] displays = {{1920, 720}, {1280, 720}, {1024, 600}, {1600, 720}};
+        float[] out = new float[3];
+        for (int[] d : displays) {
+            int w = d[0];
+            int h = d[1];
+            assertTrue("支持的副屏必须能算变换：" + w + "x" + h,
+                    ClusterSkinGeometry.viewportTransform(w, h, out));
+            float scale = out[0];
+            float dx = out[1];
+            float dy = out[2];
+            String tag = w + "x" + h;
+
+            assertTrue(tag + " 的 scale 必须为正", scale > 0f);
+            assertTrue(tag + " 的 dx 必须非负（不裁切）", dx >= -EPS);
+            assertTrue(tag + " 的 dy 必须非负（不裁切）", dy >= -EPS);
+            assertTrue(tag + " 逻辑画布不得比屏宽更宽",
+                    ClusterSkinGeometry.BASE_WIDTH * scale <= w + EPS);
+            assertTrue(tag + " 逻辑画布不得比屏高更高",
+                    ClusterSkinGeometry.BASE_HEIGHT * scale <= h + EPS);
+
+            // 左右卡（60..420 与 1500..1860）缩完加偏移必须全部落在 [0, w] 内
+            float leftCardLeft = dx + ClusterSkinGeometry.LEFT_CARD_LEFT * scale;
+            float leftCardRight = dx + ClusterSkinGeometry.LEFT_CARD_RIGHT * scale;
+            float rightCardLeft = dx + ClusterSkinGeometry.RIGHT_CARD_LEFT * scale;
+            float rightCardRight = dx + ClusterSkinGeometry.RIGHT_CARD_RIGHT * scale;
+            assertEquals(tag + " 左卡左缘", 60f * scale + dx, leftCardLeft, EPS);
+            assertEquals(tag + " 左卡右缘", 420f * scale + dx, leftCardRight, EPS);
+            assertEquals(tag + " 右卡左缘", 1500f * scale + dx, rightCardLeft, EPS);
+            assertEquals(tag + " 右卡右缘", 1860f * scale + dx, rightCardRight, EPS);
+            assertTrue(tag + " 左卡左缘越界：" + leftCardLeft, leftCardLeft >= -EPS);
+            assertTrue(tag + " 右卡右缘越界：" + rightCardRight, rightCardRight <= w + EPS);
+            assertTrue(tag + " 左卡右缘必须仍在右卡左缘左侧", leftCardRight < rightCardLeft);
+
+            // 轨道带（120..600）纵向同样不得越界
+            float bandTop = dy + ClusterSkinGeometry.TRACK_TOP * scale;
+            float bandBottom = dy + ClusterSkinGeometry.TRACK_BOTTOM * scale;
+            assertTrue(tag + " 轨道带上缘越界", bandTop >= -EPS);
+            assertTrue(tag + " 轨道带下缘越界：" + bandBottom, bandBottom <= h + EPS);
+        }
+    }
+
+    @Test
     public void viewportTransformWritesTripleAndGuardsBadBuffers() {
         float[] out = new float[3];
         assertTrue(ClusterSkinGeometry.viewportTransform(1280, 720, out));
-        assertArrayEquals(new float[]{1f, -320f, 0f}, out, EPS);
+        assertArrayEquals(new float[]{1280f / 1920f, 0f, 120f}, out, EPS);
         assertTrue(ClusterSkinGeometry.viewportTransform(1024, 600, out));
-        assertEquals(600f / 720f, out[0], EPS);
-        assertEquals(0f, out[2], EPS);
+        assertEquals(1024f / 1920f, out[0], EPS);
+        assertEquals(0f, out[1], EPS);
+        assertEquals((600f - 720f * (1024f / 1920f)) / 2f, out[2], EPS);
         assertFalse(ClusterSkinGeometry.viewportTransform(100, 100, new float[2]));
         assertFalse(ClusterSkinGeometry.viewportTransform(100, 100, null));
         assertTrue(ClusterSkinGeometry.viewportTransform(100, 100, out));
-        assertEquals((100f - 1920f * (100f / 720f)) / 2f, out[1], EPS);
+        assertEquals(100f / 1920f, out[0], EPS);
+        assertEquals(0f, out[1], EPS);
+        assertEquals((100f - 720f * (100f / 1920f)) / 2f, out[2], EPS);
+    }
+
+    @Test
+    public void tickBitmapCacheAndLogicalTextSizeShareTheSameScale() {
+        int[][] displays = {{1920, 720}, {1280, 720}, {1024, 600}, {1600, 720}};
+        for (int[] d : displays) {
+            float scale = ClusterSkinGeometry.scaleFor(d[0], d[1]);
+            String tag = d[0] + "x" + d[1];
+
+            // 刻度缓存位图边长 = 420 * scale，封顶 TICK_BITMAP_MAX_PX；4MB 是 ARGB_8888 的硬上限
+            int px = Math.max(1, Math.min(ClusterSkinGeometry.TICK_BITMAP_MAX_PX,
+                    Math.round(ClusterSkinGeometry.TICK_BITMAP_LOGICAL * scale)));
+            long bytes = 4L * px * px;
+            assertTrue(tag + " 刻度缓存 " + bytes + " 字节超出 4MB",
+                    bytes <= 4L * 1024 * 1024);
+            assertTrue(tag + " 刻度缓存边长必须 <= 1024px",
+                    px <= ClusterSkinGeometry.TICK_BITMAP_MAX_PX);
+
+            // 折字号与画布同口径：逻辑字号 * scale 必须回到原始 sp 对应的物理像素
+            float physical = 52f;
+            float logical = ClusterSkinGeometry.logicalTextSize(physical, scale);
+            assertEquals(tag + " 折字号与缩放必须同口径", physical, logical * scale, EPS);
+        }
+        assertEquals(52f, ClusterSkinGeometry.logicalTextSize(52f, 0f), EPS);
     }
 
     @Test

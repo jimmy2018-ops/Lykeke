@@ -74,6 +74,19 @@ public final class ParkingState {
         return local == null ? "未知" : local;
     }
 
+    /**
+     * 最近一次观测到的档位，<b>未经文案化</b>：没收到过返回 {@link #GEAR_UNKNOWN}（null）。
+     *
+     * <p><b>与 {@link #lastGear()} 的区别</b>：那个是诊断页的展示串（"未知"），
+     * 拿来当判断依据会得到「未知是个档位」这种错。需要真值（例如仪表皮肤顶部开口
+     * 要决定「显挡位还是留空」）时用本方法。
+     *
+     * @return 归一化大写档位（P / R / N / D…）；没收到过任何广播时为 null
+     */
+    public static String peekGear() {
+        return lastGear;
+    }
+
     /** 单测入口：把状态清回「未知」，避免用例之间互相污染。 */
     static void resetForTest() {
         lastGear = GEAR_UNKNOWN;
