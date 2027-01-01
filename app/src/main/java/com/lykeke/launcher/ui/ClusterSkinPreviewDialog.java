@@ -5,6 +5,7 @@ import android.app.Dialog;
 import android.content.DialogInterface;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -51,15 +52,42 @@ public final class ClusterSkinPreviewDialog {
     private static final int BUTTON_SIDE_PAD_DP = 16;
     private static final int TEXT_SP = 16;
 
+    /** BACK 按键决策：放行给默认派发。 */
+    static final int BACK_KEY_PASS = 0;
+    /** BACK 按键决策：吞掉但不动窗口。 */
+    static final int BACK_KEY_CONSUME = 1;
+    /** BACK 按键决策：吞掉并关闭弹层。 */
+    static final int BACK_KEY_DISMISS = 2;
+
     private Activity host;
     private Runnable onClosed;
     private Dialog dialog;
+    private LinearLayout card;
+    private TextView title;
+    private FrameLayout shell;
+    private View outside;
+    private GradientDrawable cardBackground;
     private ClusterSkinView skinView;
     private FrameLayout stage;
     private Button dayNightButton;
     private Button closeButton;
+    private Runnable focusRunnable;
     private boolean dayMode;
     private boolean released;
+
+    /** 宿主直接拆窗口（不经 dismiss / cancel）时同样完整释放，防画布与 Activity 引用悬挂。 */
+    private final View.OnAttachStateChangeListener shellDetachListener =
+            new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                    // 挂载无需处理，释放统一在离窗路径
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    release();
+                }
+            };
 
     /**
      * @param host     宿主 Activity；null 或正在销毁时 show 不弹
@@ -135,16 +163,19 @@ public final class ClusterSkinPreviewDialog {
         dayMode = !launcherNight;
         DisplayMetrics dm = host.getResources().getDisplayMetrics();
         int[] size = previewWindowSize(dm.widthPixels, dm.heightPixels, dm.density);
-        LinearLayout card = buildCard(launcherNight, size);
-        FrameLayout shell = buildShell(card, size[0], size[1]);
+        LinearLayout cardView = buildCard(size);
+        FrameLayout shellView = buildShell(cardView, size[0], size[1]);
         Dialog created = new Dialog(host);
         created.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        created.setContentView(shell);
+        created.setContentView(shellView);
         created.setCancelable(true);
         created.setCanceledOnTouchOutside(false);
         bindDialogCallbacks(created);
         configureWindow(created.getWindow());
         dialog = created;
+        shell = shellView;
+        shellView.addOnAttachStateChangeListener(shellDetachListener);
+        applyPreviewDayNight();
         created.show();
         focusInitially(dayNightButton);
     }
@@ -160,18 +191,23 @@ public final class ClusterSkinPreviewDialog {
 
     // ---------------- 版面 ----------------
 
-    private LinearLayout buildCard(boolean launcherNight, int[] size) {
-        LinearLayout card = new LinearLayout(host);
-        card.setOrientation(LinearLayout.VERTICAL);
+    /** 外框铺不透明 ROLE_PAGE_BG 圆角实底（不走玻璃模糊底，免得壁纸采样回调异步改写预览字色与底）。 */
+    private LinearLayout buildCard(int[] size) {
+        LinearLayout cardView = new LinearLayout(host);
+        cardView.setOrientation(LinearLayout.VERTICAL);
+        cardBackground = new GradientDrawable();
+        cardBackground.setShape(GradientDrawable.RECTANGLE);
+        cardBackground.setCornerRadius(host.getResources().getDimension(R.dimen.card_radius));
+        cardView.setBackground(cardBackground);
         int pad = dp(CARD_PAD_DP);
-        card.setPadding(pad, pad, pad, pad);
-        LocalTextBackdrop.applyBlurGlass(card, launcherNight, false);
+        cardView.setPadding(pad, pad, pad, pad);
+        card = cardView;
 
-        LinearLayout header = buildHeader(launcherNight);
+        LinearLayout header = buildHeader();
         LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(HEADER_HEIGHT_DP));
         headerLp.bottomMargin = dp(HEADER_GAP_DP);
-        card.addView(header, headerLp);
+        cardView.addView(header, headerLp);
 
         stage = new FrameLayout(host);
         stage.setFocusable(false);
@@ -180,37 +216,34 @@ public final class ClusterSkinPreviewDialog {
         skinView.setClickable(false);
         stage.addView(skinView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        card.addView(stage, new LinearLayout.LayoutParams(size[2], size[3]));
+        cardView.addView(stage, new LinearLayout.LayoutParams(size[2], size[3]));
 
         skinView.render(sampleSkinState(dayMode));
-        applyPreviewDayNight();
-        return card;
+        return cardView;
     }
 
-    private LinearLayout buildHeader(boolean launcherNight) {
+    private LinearLayout buildHeader() {
         LinearLayout header = new LinearLayout(host);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
 
-        TextView title = new TextView(host);
+        title = new TextView(host);
         title.setText(R.string.cluster_skin_section_title);
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
-        title.setTextColor(SoftGlassScheme.color(host.getResources(),
-                SoftGlassScheme.ROLE_TEXT_PRIMARY, launcherNight ? 1 : 0));
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         header.addView(title, titleLp);
 
         dayNightButton = buildButton(dayMode
-                ? R.string.cluster_skin_day : R.string.cluster_skin_night, launcherNight, false);
+                ? R.string.cluster_skin_day : R.string.cluster_skin_night, false);
         LinearLayout.LayoutParams dayLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
         dayLp.leftMargin = dp(BUTTON_SIDE_PAD_DP);
         header.addView(dayNightButton, dayLp);
 
-        closeButton = buildButton(R.string.cluster_skin_preview_close, launcherNight, true);
+        closeButton = buildButton(R.string.cluster_skin_preview_close, true);
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
         closeLp.leftMargin = dp(HEADER_GAP_DP);
@@ -233,7 +266,7 @@ public final class ClusterSkinPreviewDialog {
     }
 
     /** 按钮写法与 {@link GlassDialog} 一致：可获焦、不开 touchFocus（免得首下只抢焦点不点击）。 */
-    private Button buildButton(int textRes, boolean night, boolean primary) {
+    private Button buildButton(int textRes, boolean primary) {
         Button button = new Button(host);
         button.setText(textRes);
         button.setTextSize(TypedValue.COMPLEX_UNIT_SP, TEXT_SP);
@@ -241,20 +274,25 @@ public final class ClusterSkinPreviewDialog {
         button.setSingleLine(true);
         button.setGravity(Gravity.CENTER);
         button.setFocusable(true);
-        if (primary) {
-            button.setTag(R.id.tag_owns_background, Boolean.TRUE);
-            button.setBackgroundResource(night
-                    ? R.drawable.bg_dialog_btn_primary_night : R.drawable.bg_dialog_btn_primary_day);
-            button.setTextColor(SoftGlassScheme.color(host.getResources(),
-                    SoftGlassScheme.ROLE_PAGE_BG, night ? 1 : 0));
-        } else {
-            button.setBackgroundResource(night
-                    ? R.drawable.bg_dialog_btn_secondary_night : R.drawable.bg_dialog_btn_secondary_day);
-            button.setTextColor(SoftGlassScheme.color(host.getResources(),
-                    SoftGlassScheme.ROLE_TEXT_PRIMARY, night ? 1 : 0));
-        }
-        button.setPadding(dp(BUTTON_SIDE_PAD_DP), 0, dp(BUTTON_SIDE_PAD_DP), 0);
+        styleButton(button, !dayMode, primary);
         return button;
+    }
+
+    /** 主钮实心墨底反白字、次钮规范底加墨色细边；night 取预览档 !dayMode，不取 launcher 档。 */
+    private void styleButton(Button button, boolean night, boolean primary) {
+        if (button == null || host == null) {
+            return;
+        }
+        button.setTag(R.id.tag_owns_background, Boolean.TRUE);
+        button.setBackgroundResource(primary
+                ? (night ? R.drawable.bg_dialog_btn_primary_night
+                        : R.drawable.bg_dialog_btn_primary_day)
+                : (night ? R.drawable.bg_dialog_btn_secondary_night
+                        : R.drawable.bg_dialog_btn_secondary_day));
+        button.setTextColor(SoftGlassScheme.color(host.getResources(),
+                primary ? SoftGlassScheme.ROLE_PAGE_BG : SoftGlassScheme.ROLE_TEXT_PRIMARY,
+                night ? 1 : 0));
+        button.setPadding(dp(BUTTON_SIDE_PAD_DP), 0, dp(BUTTON_SIDE_PAD_DP), 0);
     }
 
     /** 两枚按钮横排：LEFT / RIGHT 在两钮间切换，UP / DOWN 自指不跳出弹层。 */
@@ -273,10 +311,10 @@ public final class ClusterSkinPreviewDialog {
         closeButton.setNextFocusDownId(closeId);
     }
 
-    private FrameLayout buildShell(View card, int cardW, int cardH) {
-        FrameLayout shell = new FrameLayout(host);
-        shell.setBackgroundColor(Color.TRANSPARENT);
-        View outside = new View(host);
+    private FrameLayout buildShell(View cardView, int cardW, int cardH) {
+        FrameLayout shellView = new FrameLayout(host);
+        shellView.setBackgroundColor(Color.TRANSPARENT);
+        outside = new View(host);
         outside.setFocusable(false);
         outside.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -284,10 +322,10 @@ public final class ClusterSkinPreviewDialog {
                 dismiss();
             }
         });
-        shell.addView(outside, new FrameLayout.LayoutParams(
+        shellView.addView(outside, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        shell.addView(card, new FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER));
-        return shell;
+        shellView.addView(cardView, new FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER));
+        return shellView;
     }
 
     private void configureWindow(Window window) {
@@ -315,14 +353,16 @@ public final class ClusterSkinPreviewDialog {
                 release();
             }
         });
-        // BACK 整段吞掉（DOWN 关闭、UP 也返回 true），免得透给底下的 PageOverlay 把设置页一起关掉。
+        // BACK 的 DOWN 与 UP 都消费；只在未取消的 UP 关闭，避免 DOWN 拆窗后 UP 落进底层页误关设置页。
         target.setOnKeyListener(new DialogInterface.OnKeyListener() {
             @Override
             public boolean onKey(DialogInterface d, int keyCode, KeyEvent event) {
                 if (keyCode != KeyEvent.KEYCODE_BACK) {
                     return false;
                 }
-                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                int action = event == null ? KeyEvent.ACTION_DOWN : event.getAction();
+                boolean canceled = event != null && event.isCanceled();
+                if (previewBackDecision(keyCode, action, canceled) == BACK_KEY_DISMISS) {
                     dismiss();
                 }
                 return true;
@@ -330,11 +370,22 @@ public final class ClusterSkinPreviewDialog {
         });
     }
 
+    /** BACK 派发决策（纯函数，JVM 可测）：非 BACK 放行；BACK 仅未取消的 ACTION_UP 关闭，其余全吞。 */
+    static int previewBackDecision(int keyCode, int action, boolean canceled) {
+        if (keyCode != KeyEvent.KEYCODE_BACK) {
+            return BACK_KEY_PASS;
+        }
+        if (action == KeyEvent.ACTION_UP && !canceled) {
+            return BACK_KEY_DISMISS;
+        }
+        return BACK_KEY_CONSUME;
+    }
+
     private void focusInitially(final View target) {
         if (target == null) {
             return;
         }
-        target.post(new Runnable() {
+        focusRunnable = new Runnable() {
             @Override
             public void run() {
                 if (released || dialog == null || !dialog.isShowing()
@@ -345,7 +396,8 @@ public final class ClusterSkinPreviewDialog {
                     target.requestFocus();
                 }
             }
-        });
+        };
+        target.post(focusRunnable);
     }
 
     private void togglePreviewDayNight() {
@@ -353,18 +405,38 @@ public final class ClusterSkinPreviewDialog {
         applyPreviewDayNight();
     }
 
+    /** 外框实底、标题字色、两枚按钮样式与文案、画布日夜档全部统一跟随当前预览档 dayMode。 */
     private void applyPreviewDayNight() {
-        if (skinView != null) {
-            skinView.setDayMode(dayMode);
+        if (host == null) {
+            return;
         }
-        if (stage != null && host != null) {
-            // pageBackgroundColor 的形参是 night：白天预览要垫 sg_page_bg_day（night=false）。
-            stage.setBackgroundColor(PagePanelStyle.pageBackgroundColor(
-                    host.getResources(), !dayMode));
+        boolean night = !dayMode;
+        int mode = dayMode ? 0 : 1; // SoftGlassScheme 档参：0=白天、1=夜间
+        if (cardBackground != null) {
+            cardBackground.setColor(SoftGlassScheme.color(host.getResources(),
+                    SoftGlassScheme.ROLE_PAGE_BG, mode));
+            cardBackground.setStroke(Math.max(1, dp(1)), SoftGlassScheme.color(host.getResources(),
+                    SoftGlassScheme.ROLE_DIVIDER, mode));
+        }
+        if (title != null) {
+            title.setTextColor(SoftGlassScheme.color(host.getResources(),
+                    SoftGlassScheme.ROLE_TEXT_PRIMARY, mode));
         }
         if (dayNightButton != null) {
             dayNightButton.setText(dayMode
                     ? R.string.cluster_skin_day : R.string.cluster_skin_night);
+            styleButton(dayNightButton, night, false);
+        }
+        if (closeButton != null) {
+            styleButton(closeButton, night, true);
+        }
+        if (skinView != null) {
+            skinView.setDayMode(dayMode);
+        }
+        if (stage != null) {
+            // pageBackgroundColor 的形参是 night：白天预览要垫 sg_page_bg_day（night=false）。
+            stage.setBackgroundColor(PagePanelStyle.pageBackgroundColor(
+                    host.getResources(), !dayMode));
         }
     }
 
@@ -390,10 +462,22 @@ public final class ClusterSkinPreviewDialog {
     }
 
     private void releaseViews() {
+        if (shell != null) {
+            shell.removeOnAttachStateChangeListener(shellDetachListener);
+            shell = null;
+        }
+        if (outside != null) {
+            outside.setOnClickListener(null);
+            outside = null;
+        }
         if (dayNightButton != null) {
+            if (focusRunnable != null) {
+                dayNightButton.removeCallbacks(focusRunnable);
+            }
             dayNightButton.setOnClickListener(null);
             dayNightButton = null;
         }
+        focusRunnable = null;
         if (closeButton != null) {
             closeButton.setOnClickListener(null);
             closeButton = null;
@@ -405,6 +489,9 @@ public final class ClusterSkinPreviewDialog {
             }
             skinView = null;
         }
+        title = null;
+        card = null;
+        cardBackground = null;
         stage = null;
     }
 

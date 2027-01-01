@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.view.KeyEvent;
 import org.junit.Test;
 import org.w3c.dom.Element;
 import org.w3c.dom.NodeList;
@@ -34,6 +35,8 @@ public class ClusterSkinPreviewDialogTest {
             "app/src/main/java/com/lykeke/launcher/cluster/skin/ClusterSkinRenderer.java";
     private static final String PANEL_STYLE =
             "app/src/main/java/com/lykeke/launcher/ui/PagePanelStyle.java";
+    private static final String PAGE =
+            "app/src/main/java/com/lykeke/launcher/ui/ClusterPositionPage.java";
     private static final String COLORS =
             "app/src/main/res/values/colors.xml";
 
@@ -125,7 +128,34 @@ public class ClusterSkinPreviewDialogTest {
         assertTrue("默认白天/夜间档取当前 launcher 日夜档",
                 show.contains("boolean launcherNight = PageNightMode.isNight()")
                         && show.contains("dayMode = !launcherNight"));
-        assertTrue(dialogSrc.contains("LocalTextBackdrop.applyBlurGlass(card, launcherNight, false)"));
+        assertTrue("show 中显式刷一次预览外框/标题/按钮/画布档", show.contains("applyPreviewDayNight()"));
+        assertFalse("外框已改不透明实底，不再套玻璃模糊（壁纸模糊回调会异步改写预览字色与底）",
+                dialogSrc.contains("applyBlurGlass"));
+        assertTrue(dialogSrc.contains("SoftGlassScheme.ROLE_PAGE_BG"));
+        assertTrue(dialogSrc.contains("R.dimen.card_radius"));
+    }
+
+    @Test
+    public void previewFrameTitleButtonsFollowPreviewDayNightAndStayHighContrast() {
+        String dialogSrc = stripComments(read(DIALOG));
+        String apply = methodBody(dialogSrc, "private void applyPreviewDayNight(");
+        assertTrue("night=!dayMode，SoftGlassScheme 档参 0=白天/1=夜间",
+                apply.contains("boolean night = !dayMode") && apply.contains("int mode = dayMode ? 0 : 1"));
+        assertFalse("切预览档后外框与按钮只用 dayMode，不再看 launcher 初始档", apply.contains("launcherNight"));
+        assertTrue(apply.contains("cardBackground.setColor(") && apply.contains("SoftGlassScheme.ROLE_PAGE_BG"));
+        assertTrue(apply.contains("title.setTextColor(") && apply.contains("SoftGlassScheme.ROLE_TEXT_PRIMARY"));
+        assertTrue(apply.contains("styleButton(dayNightButton, night, false)") && apply.contains("styleButton(closeButton, night, true)"));
+        assertTrue(apply.contains("skinView.setDayMode(dayMode)"));
+
+        String style = methodBody(dialogSrc, "private void styleButton(");
+        assertTrue(style.contains("R.drawable.bg_dialog_btn_primary_night") && style.contains("R.drawable.bg_dialog_btn_primary_day"));
+        assertTrue(style.contains("R.drawable.bg_dialog_btn_secondary_night") && style.contains("R.drawable.bg_dialog_btn_secondary_day"));
+        assertTrue("关闭主按钮保持实心墨底反白字（字取 ROLE_PAGE_BG）", style.contains("SoftGlassScheme.ROLE_PAGE_BG"));
+
+        assertContrastAtLeast(7.0, "sg_text_primary_day", "sg_page_bg_day");
+        assertContrastAtLeast(7.0, "sg_text_primary_night", "sg_page_bg_night");
+        assertContrastAtLeast(7.0, "sg_page_bg_day", "sg_accent_day");
+        assertContrastAtLeast(7.0, "sg_page_bg_night", "sg_accent_night");
     }
 
     @Test
@@ -211,11 +241,12 @@ public class ClusterSkinPreviewDialogTest {
         assertTrue(callbacks.contains("KeyEvent.ACTION_DOWN"));
         assertTrue(callbacks.contains("dismiss()"));
         assertTrue("非 BACK 才 return false", countOccurrences(callbacks, "return false;") == 1);
-        int downIdx = callbacks.indexOf("KeyEvent.ACTION_DOWN");
-        int upConsumedIdx = callbacks.indexOf("return true;", downIdx);
-        assertTrue("DOWN 分支结束后仍 return true：BACK 的 UP 同样被吞掉",
-                downIdx > 0 && upConsumedIdx > downIdx
-                        && callbacks.substring(downIdx, upConsumedIdx).contains("}"));
+        String onKey = methodBody(callbacks, "public boolean onKey(");
+        assertTrue("onKey 末尾统一 return true", onKey.replaceAll("\\s+", " ").trim().endsWith("return true; }"));
+        assertTrue("dismiss 必须受 BACK_KEY_DISMISS 守卫，ACTION_DOWN 不得直接 dismiss",
+                onKey.contains("previewBackDecision(") && onKey.contains("BACK_KEY_DISMISS")
+                        && onKey.indexOf("previewBackDecision(") < onKey.indexOf("dismiss();")
+                        && onKey.indexOf("dismiss();") < onKey.lastIndexOf("return true;"));
         assertFalse("绝不动宿主 Activity 的返回栈", dialogSrc.contains("host.finish()")
                 || dialogSrc.contains("onBackPressed("));
         assertTrue(dialogSrc.contains("created.setCancelable(true)"));
@@ -307,6 +338,60 @@ public class ClusterSkinPreviewDialogTest {
                         && dialogSrc.contains("new FrameLayout.LayoutParams(cardW, cardH, Gravity.CENTER)"));
     }
 
+    @Test
+    public void backKeyDecisionConsumesDownAndUpAndDismissesOnlyOnCleanUp() {
+        assertBack(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_DOWN, false, ClusterSkinPreviewDialog.BACK_KEY_CONSUME);
+        assertBack(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_UP, false, ClusterSkinPreviewDialog.BACK_KEY_DISMISS);
+        assertBack(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_UP, true, ClusterSkinPreviewDialog.BACK_KEY_CONSUME);
+        assertBack(KeyEvent.KEYCODE_BACK, KeyEvent.ACTION_MULTIPLE, false, ClusterSkinPreviewDialog.BACK_KEY_CONSUME);
+        int[] keys = {KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER};
+        for (int code : keys) {
+            assertBack(code, KeyEvent.ACTION_DOWN, false, ClusterSkinPreviewDialog.BACK_KEY_PASS);
+            assertBack(code, KeyEvent.ACTION_UP, false, ClusterSkinPreviewDialog.BACK_KEY_PASS);
+        }
+    }
+
+    private static void assertBack(int code, int action, boolean canceled, int expected) {
+        assertEquals(expected, ClusterSkinPreviewDialog.previewBackDecision(code, action, canceled));
+    }
+
+    @Test
+    public void windowDetachAlsoReleasesListenersViewsAndReferences() {
+        String dialogSrc = stripComments(read(DIALOG));
+        assertTrue(dialogSrc.contains("shellView.addOnAttachStateChangeListener(shellDetachListener)"));
+        String detachBody = methodBody(dialogSrc, "public void onViewDetachedFromWindow(");
+        assertTrue("宿主强拆窗口走 onViewDetachedFromWindow 也必须 release()", detachBody.contains("release();"));
+
+        String views = methodBody(dialogSrc, "private void releaseViews(");
+        assertTrue(views.contains("shell.removeOnAttachStateChangeListener(shellDetachListener)")
+                && views.contains("outside.setOnClickListener(null)") && views.contains("dayNightButton.removeCallbacks(focusRunnable)"));
+        String[] cleared = {"shell = null", "outside = null", "focusRunnable = null", "title = null",
+                "card = null", "cardBackground = null", "skinView = null", "stage = null",
+                "dayNightButton = null", "closeButton = null"};
+        for (int i = 0; i < cleared.length; i++) {
+            assertTrue("releaseViews 须清空引用：" + cleared[i], views.contains(cleared[i]));
+        }
+
+        String release = methodBody(dialogSrc, "private void release() {");
+        assertTrue(release.indexOf("releaseViews()") < release.indexOf("host = null")
+                && release.indexOf("host = null") < release.indexOf("callback.run()"));
+        assertTrue("页面 onClosed 把引用置空并把焦点还给「预览样式」按钮",
+                read(PAGE).contains("skinPreviewDialog = null;") && read(PAGE).contains("focusPreviewButtonAgain();"));
+    }
+
+    @Test
+    public void directionAMappingIsLeftLaneMiddleRingRightNavAndLyric() {
+        ClusterSkinState s = ClusterSkinPreviewDialog.sampleSkinState(true);
+        float[] left = new float[4], nav = new float[4], lyric = new float[4];
+        assertTrue(ClusterSkinGeometry.leftCardRect(s, left) && ClusterSkinGeometry.navCardRect(s, nav) && ClusterSkinGeometry.lyricCardRect(s, lyric));
+        assertTrue("左带=左车道（含 1 号分隔线与兜底箭头）", left[2] < ClusterSkinGeometry.BAND_DIVIDER_1_X && ClusterSkinGeometry.FALLBACK_ARROW_X > left[0] && ClusterSkinGeometry.FALLBACK_ARROW_X < left[2]);
+        assertTrue("中带=中速度环（两条分隔线之间）", ClusterSkinGeometry.RING_BOX_LEFT > ClusterSkinGeometry.BAND_DIVIDER_1_X && ClusterSkinGeometry.RING_BOX_RIGHT < ClusterSkinGeometry.BAND_DIVIDER_2_X);
+        assertTrue("右带=右导航+歌词（右分隔线右侧上下排列不重叠）",
+                nav[0] > ClusterSkinGeometry.BAND_DIVIDER_2_X && lyric[0] >= ClusterSkinGeometry.RIGHT_CARD_LEFT
+                        && nav[2] <= ClusterSkinGeometry.RIGHT_CARD_RIGHT && lyric[2] <= ClusterSkinGeometry.RIGHT_CARD_RIGHT && nav[3] <= lyric[1]);
+    }
+
     // ---------------- 夹具与纯函数校验 ----------------
 
     private static void checkSizeForResolution(int w, int h, float density, boolean checkRatio) {
@@ -378,6 +463,11 @@ public class ClusterSkinPreviewDialogTest {
     }
 
     private static void assertOpaqueColorToken(String name) {
+        String hex = colorHex(name);
+        assertTrue("颜色令牌必须不透明（#FF 前缀）：" + name + "=" + hex, hex.startsWith("#FF"));
+    }
+
+    private static String colorHex(String name) {
         try {
             File f = locate(COLORS);
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -386,15 +476,32 @@ public class ClusterSkinPreviewDialogTest {
             for (int i = 0; i < nodes.getLength(); i++) {
                 Element el = (Element) nodes.item(i);
                 if (name.equals(el.getAttribute("name"))) {
-                    assertTrue("sg_page_bg 必须不透明（#FF 前缀），实测 "
-                            + el.getTextContent(), el.getTextContent().trim().startsWith("#FF"));
-                    return;
+                    return el.getTextContent().trim();
                 }
             }
             fail("colors.xml 找不到 " + name);
         } catch (Exception e) {
             fail("解析 colors.xml 失败：" + e);
         }
+        return "#00000000";
+    }
+
+    private static void assertContrastAtLeast(double minRatio, String fg, String bg) {
+        assertOpaqueColorToken(fg);
+        assertOpaqueColorToken(bg);
+        double l1 = relLuminance(colorHex(fg));
+        double l2 = relLuminance(colorHex(bg));
+        double ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        assertTrue(fg + " 对 " + bg + " 对比度须 ≥ " + minRatio + ":1，实测 " + ratio, ratio >= minRatio);
+    }
+
+    private static double relLuminance(String hex) {
+        int rgb = Integer.parseInt(hex.substring(3), 16); // #AARRGGBB → RRGGBB
+        double[] c = {((rgb >> 16) & 0xFF) / 255.0, ((rgb >> 8) & 0xFF) / 255.0, (rgb & 0xFF) / 255.0};
+        for (int i = 0; i < 3; i++) {
+            c[i] = c[i] <= 0.03928 ? c[i] / 12.92 : Math.pow((c[i] + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     }
 
     private static int countOccurrences(String text, String needle) {

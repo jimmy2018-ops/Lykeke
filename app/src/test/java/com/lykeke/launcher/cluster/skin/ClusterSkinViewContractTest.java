@@ -259,6 +259,69 @@ public class ClusterSkinViewContractTest {
         return list;
     }
 
+    @Test
+    public void arrowLogicalPixelBoundsMatchOriginalProportionsAndPosition() {
+        float[] out = new float[4];
+        float laneSize = ClusterSkinGeometry.LANE_ARROW_SIZE;
+        ClusterSkinRenderer.arrowBounds(ClusterSkinRenderer.LANE_ARROW_UNIT, laneSize,
+                120f, 240f, out);
+        assertEquals(0.60f * laneSize, out[2] - out[0], 0.001f);
+        assertEquals(0.90f * laneSize, out[3] - out[1], 0.001f);
+        assertEquals(120f - 0.30f * laneSize, out[0], 0.001f);
+        assertEquals(240f - 0.46f * laneSize, out[1], 0.001f);
+        assertEquals(120f + 0.30f * laneSize, out[2], 0.001f);
+        assertEquals(240f + 0.44f * laneSize, out[3], 0.001f);
+        assertTrue("车道格箭头外框必须是真实逻辑像素尺寸而非亚像素单位框",
+                (out[2] - out[0]) > 20f && (out[3] - out[1]) > 30f);
+        assertArrowBounds(ClusterSkinRenderer.NAV_ARROW_UNIT,
+                ClusterSkinGeometry.FALLBACK_ARROW_SIZE, 360f, 330f, out);
+        assertArrowBounds(ClusterSkinRenderer.NAV_ARROW_UNIT,
+                ClusterSkinGeometry.NAV_ARROW_SIZE, 1580f, 180f, out);
+    }
+
+    private static void assertArrowBounds(float[] unit, float size, float cx, float cy, float[] out) {
+        ClusterSkinRenderer.arrowBounds(unit, size, cx, cy, out);
+        float w = out[2] - out[0];
+        float h = out[3] - out[1];
+        assertEquals(0.72f * size, w, 0.001f);
+        assertEquals(0.88f * size, h, 0.001f);
+        assertTrue("兜底大箭头/导航卡箭头外框宽与高都须远大于 1px，实测 " + w + "x" + h,
+                w > 20f && h > 20f);
+        assertEquals(cx - 0.36f * size, out[0], 0.001f);
+        assertEquals(cx + 0.36f * size, out[2], 0.001f);
+        assertEquals(cy - 0.48f * size, out[1], 0.001f);
+        assertEquals(cy + 0.40f * size, out[3], 0.001f);
+    }
+
+    @Test
+    public void drawArrowBuildsPixelSizedPathWithoutMatrixScalingOrAllocation() throws IOException {
+        String renderer = stripComments(readMain("ClusterSkinRenderer.java"));
+        String drawArrow = singleMethodBody(renderer,
+                "private void drawArrow(Canvas canvas, float[] unitXY");
+        assertFalse("drawArrow 不得再用 canvas.scale(size,size) 放大亚像素 Path",
+                drawArrow.contains(".scale("));
+        assertFalse(drawArrow.contains("new "));
+        assertTrue(drawArrow.contains("buildArrowPath(unitXY, size, cx, cy, workArrowPath)"));
+        assertTrue(drawArrow.contains("canvas.drawPath(workArrowPath, fillPaint)"));
+
+        String build = singleMethodBody(renderer,
+                "static void buildArrowPath(float[] unitXY, float size, float cx, float cy, Path out)");
+        assertTrue("复用预分配 workArrowPath，每次先 reset 清空旧顶点", build.contains("out.reset()"));
+        assertTrue(build.contains("cx + unitXY[i] * size") && build.contains("cy + unitXY[i + 1] * size"));
+        assertTrue(build.contains("out.moveTo(") && build.contains("out.lineTo(")
+                && build.contains("out.close()"));
+        assertFalse(build.contains("new "));
+
+        assertTrue(renderer.contains("private final Path workArrowPath = new Path();"));
+        assertFalse(renderer.contains("laneArrowPath") || renderer.contains("navArrowPath"));
+        String left = singleMethodBody(renderer, "private void drawLeftCard(");
+        assertTrue(left.contains("NAV_ARROW_UNIT") && left.contains("FALLBACK_ARROW_SIZE"));
+        String grid = singleMethodBody(renderer, "private void drawLaneGrid(");
+        assertTrue(grid.contains("LANE_ARROW_UNIT") && grid.contains("LANE_ARROW_SIZE"));
+        String nav = singleMethodBody(renderer, "private void drawNavCard(");
+        assertTrue(nav.contains("NAV_ARROW_UNIT") && nav.contains("NAV_ARROW_SIZE"));
+    }
+
     private static String singleMethodBody(String code, String signaturePrefix) {
         int idx = code.indexOf(signaturePrefix);
         if (idx < 0) {

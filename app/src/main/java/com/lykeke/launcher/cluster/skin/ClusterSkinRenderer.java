@@ -35,6 +35,16 @@ final class ClusterSkinRenderer {
     private static final int COLOR_RGB_MASK = 0x00FFFFFF;
     private static final float MORE_DOT_STEP = 9f;
 
+    /** 车道直行箭头单位顶点（成对 x/y、首尾闭合）：形状比例不变，绘制前乘 size 落到逻辑像素。 */
+    static final float[] LANE_ARROW_UNIT = {
+        -0.11f, 0.44f, 0.11f, 0.44f, 0.11f, -0.08f, 0.30f, -0.08f,
+        0f, -0.46f, -0.30f, -0.08f, -0.11f, -0.08f
+    };
+    /** 导航光标单位顶点（左卡兜底大箭头与导航卡箭头共用，原比例不动）。 */
+    static final float[] NAV_ARROW_UNIT = {
+        0f, -0.48f, 0.36f, 0.40f, 0f, 0.20f, -0.36f, 0.40f
+    };
+
     private final Resources resources;
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,8 +62,7 @@ final class ClusterSkinRenderer {
     private final RectF barTrackRect = new RectF();
     private final RectF barFillRect = new RectF();
     private final RectF tickDstRect = new RectF();
-    private final Path laneArrowPath = new Path();
-    private final Path navArrowPath = new Path();
+    private final Path workArrowPath = new Path();
 
     private final float[] leftRect = new float[4];
     private final float[] navRect = new float[4];
@@ -115,7 +124,6 @@ final class ClusterSkinRenderer {
                 ClusterSkinGeometry.RING_CENTER_Y - half,
                 ClusterSkinGeometry.RING_CENTER_X + half,
                 ClusterSkinGeometry.RING_CENTER_Y + half);
-        buildArrowPaths();
         loadPalette();
     }
 
@@ -247,7 +255,7 @@ final class ClusterSkinRenderer {
                     ClusterSkinGeometry.LANE_INNER_LEFT, ClusterSkinGeometry.LANE_HINT_CENTER_Y,
                     Paint.Align.LEFT, alpha, scale);
         } else if (state.isLaneArrowFallback()) {
-            drawArrow(canvas, navArrowPath, ClusterSkinGeometry.FALLBACK_ARROW_X,
+            drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.FALLBACK_ARROW_X,
                     ClusterSkinGeometry.FALLBACK_ARROW_Y, ClusterSkinGeometry.FALLBACK_ARROW_SIZE,
                     accentColor, alpha);
             drawLaneHint(canvas, state.getLaneHintText(), fallbackHintSlot,
@@ -273,7 +281,7 @@ final class ClusterSkinRenderer {
                 drawLaneCellBox(canvas, recommended, alpha);
                 float cx = (laneRect[0] + laneRect[2]) / 2f;
                 float cy = (laneRect[1] + laneRect[3]) / 2f;
-                drawArrow(canvas, laneArrowPath, cx, cy, ClusterSkinGeometry.LANE_ARROW_SIZE,
+                drawArrow(canvas, LANE_ARROW_UNIT, cx, cy, ClusterSkinGeometry.LANE_ARROW_SIZE,
                         recommended ? accentColor : textMutedColor, alpha);
             }
         }
@@ -316,7 +324,7 @@ final class ClusterSkinRenderer {
         float cardH = navRect[3] - navRect[1];
         float top = navRect[1];
         float left = navRect[0];
-        drawArrow(canvas, navArrowPath, ClusterSkinGeometry.navArrowCenterX(left),
+        drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.navArrowCenterX(left),
                 ClusterSkinGeometry.navTitleCenterY(top, cardH), ClusterSkinGeometry.NAV_ARROW_SIZE,
                 accentColor, alpha);
         String title = state.getNavTitleText();
@@ -377,13 +385,11 @@ final class ClusterSkinRenderer {
         canvas.drawRoundRect(workRect, r, r, strokePaint);
     }
 
-    private void drawArrow(Canvas canvas, Path path, float cx, float cy, float size, int color, float alpha) {
+    private void drawArrow(Canvas canvas, float[] unitXY, float cx, float cy,
+                           float size, int color, float alpha) {
         fillPaint.setColor(ClusterSkinGeometry.applyAlphaFactor(color, alpha));
-        canvas.save();
-        canvas.translate(cx, cy);
-        canvas.scale(size, size);
-        canvas.drawPath(path, fillPaint);
-        canvas.restore();
+        buildArrowPath(unitXY, size, cx, cy, workArrowPath);
+        canvas.drawPath(workArrowPath, fillPaint);
     }
 
     private void drawFittedText(Canvas canvas, TextSlot slot, String raw, float x, float centerY,
@@ -419,7 +425,7 @@ final class ClusterSkinRenderer {
         dst.set(ltrb[0], ltrb[1], ltrb[2], ltrb[3]);
     }
 
-    // ---------------- 调色板与箭头 Path（构造 / 日夜切换 / 一次性建） ----------------
+    // ---------------- 调色板与箭头 Path（顶点乘 size 直接落逻辑像素） ----------------
 
     private void loadPalette() {
         int mode = dayMode ? 0 : 1; // DayNightHelper.MODE_DAY=0 / MODE_NIGHT=1
@@ -439,22 +445,43 @@ final class ClusterSkinRenderer {
         return SoftGlassScheme.color(resources, role, mode);
     }
 
-    private void buildArrowPaths() {
-        // 归一化到 [-0.5, 0.5] 的车道直行箭头（实心）
-        laneArrowPath.moveTo(-0.11f, 0.44f);
-        laneArrowPath.lineTo(0.11f, 0.44f);
-        laneArrowPath.lineTo(0.11f, -0.08f);
-        laneArrowPath.lineTo(0.30f, -0.08f);
-        laneArrowPath.lineTo(0f, -0.46f);
-        laneArrowPath.lineTo(-0.30f, -0.08f);
-        laneArrowPath.lineTo(-0.11f, -0.08f);
-        laneArrowPath.close();
-        // 归一化导航箭头（经典上指导航光标）
-        navArrowPath.moveTo(0f, -0.48f);
-        navArrowPath.lineTo(0.36f, 0.40f);
-        navArrowPath.lineTo(0f, 0.20f);
-        navArrowPath.lineTo(-0.36f, 0.40f);
-        navArrowPath.close();
+    /**
+     * 按逻辑像素尺寸直接构建 Path 顶点（cx + u*size、cy + v*size），复用 out.reset() 零分配。
+     * 改前先把 [-0.5,0.5] 单位 Path（宽不足 1px）交给 canvas.scale(size,size)，
+     * API 19 硬件加速会把亚像素 bounds 光栅成小图再放大，箭头糊成一片；现在 Path 自身就是像素尺寸。
+     */
+    static void buildArrowPath(float[] unitXY, float size, float cx, float cy, Path out) {
+        out.reset();
+        for (int i = 0; i + 1 < unitXY.length; i += 2) {
+            float x = cx + unitXY[i] * size;
+            float y = cy + unitXY[i + 1] * size;
+            if (i == 0) {
+                out.moveTo(x, y);
+            } else {
+                out.lineTo(x, y);
+            }
+        }
+        out.close();
+    }
+
+    /** 箭头逻辑像素 LTRB 外框（纯数学零分配，JVM 可直接断言）：与 buildArrowPath 顶点一一对应。 */
+    static void arrowBounds(float[] unitXY, float size, float cx, float cy, float[] outLtrb) {
+        float minX = Float.MAX_VALUE;
+        float minY = Float.MAX_VALUE;
+        float maxX = -Float.MAX_VALUE;
+        float maxY = -Float.MAX_VALUE;
+        for (int i = 0; i + 1 < unitXY.length; i += 2) {
+            float x = cx + unitXY[i] * size;
+            float y = cy + unitXY[i + 1] * size;
+            if (x < minX) { minX = x; }
+            if (x > maxX) { maxX = x; }
+            if (y < minY) { minY = y; }
+            if (y > maxY) { maxY = y; }
+        }
+        outLtrb[0] = minX;
+        outLtrb[1] = minY;
+        outLtrb[2] = maxX;
+        outLtrb[3] = maxY;
     }
 
     // ---------------- 刻度 Bitmap 缓存（只在尺寸 / 缩放 / 日夜变化时重建） ----------------
