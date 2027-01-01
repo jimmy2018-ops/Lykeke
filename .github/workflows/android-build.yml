@@ -22,6 +22,7 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+# 顶层最小权限：构建只需读。发布要写，只在 tag 触发的 release job 里单独提权。
 permissions:
   contents: read
 
@@ -33,6 +34,9 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # 构建路径不得拥有写权限：与顶层保持一致地显式声明，防止顶层改动时被继承进来。
+    permissions:
+      contents: read
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
@@ -170,8 +174,23 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: 验证版本文件与 tag 一致性（仅 tag 触发）
-        if: startsWith(github.ref, 'refs/tags/v')
+  # 发布单独成 job：只在 tag 触发时运行，只有它拿到 contents: write。
+  # 构建 job 全程只读，签名 secret 只进 build job，这里不注入、不接触任何 secret。
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: 取出产物（Actions Artifact）
+        uses: actions/download-artifact@v4
+        with:
+          name: Lykeke-platform-apk
+          path: app/build/outputs/apk/release
+
+      - name: 验证版本文件与 tag 一致性
         run: |
           set -euo pipefail
           ver=$(tr -d '\r\n' < android/VERSION_NAME)
@@ -182,8 +201,7 @@ jobs:
           fi
           echo "版本匹配：$ver"
 
-      - name: 发布 GitHub Release（仅 tag 触发，拒绝覆盖）
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: 发布 GitHub Release（拒绝覆盖）
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -191,7 +209,13 @@ jobs:
           ver=$(tr -d '\r\n' < android/VERSION_NAME)
           tag="v$ver"
           apk_dir=app/build/outputs/apk/release
-          cp "$apk_dir/app-release.apk" "Lykeke-$ver.apk"
+          count=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk' | wc -l)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::release 目录应恰好 1 个 APK（platform 档），实际 $count"
+            exit 1
+          fi
+          apk=$(find "$apk_dir" -maxdepth 1 -type f -name '*.apk')
+          cp "$apk" "Lykeke-$ver.apk"
           sha256sum "Lykeke-$ver.apk" > "Lykeke-$ver.apk.sha256"
           # 拒绝覆盖已存在的 Release（避免 --clobber 导致时间错乱）
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
