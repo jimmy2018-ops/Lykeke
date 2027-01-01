@@ -578,11 +578,11 @@
     -->
     <dimen name="music_page_ctrl_top">16dp</dimen>
     <!--
-      播放控制三键之间那道气（6dp，XS 档）。
+      播放控制三键之间那道气（8dp，S 档——图标与文字的间隙档）。
 
       **三档同值**：键间距是内容密度，不随屏宽缩。
     -->
-    <dimen name="music_page_ctrl_gap">6dp</dimen>
+    <dimen name="music_page_ctrl_gap">8dp</dimen>
     <!--
       播放键左右外边距（8dp）。
 
