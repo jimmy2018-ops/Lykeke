@@ -54,7 +54,15 @@ public final class ClusterLyricOverlay {
     private static float lastProgress;
 
     /** 宿主希望显示；用于丢弃「hide 之后才轮到执行」的过期 show。 */
-    private static boolean wantVisible;
+    private static final LyricWishState wish = new LyricWishState();
+
+    /**
+     * 最近一次 {@link #show(Context)} 拿到的应用级 Context。
+     *
+     * <p>只给 {@link #unsuppressForSkin()} 用：撤掉皮肤时本类要自己把窗挂回去，
+     * 而那时手里没有 Context 可传（调用方是皮肤）。持应用级 Context，不钉住 Activity。
+     */
+    private static Context hostContext;
 
     /**
      *
@@ -88,7 +96,8 @@ public final class ClusterLyricOverlay {
         if (app == null) {
             return;
         }
-        wantVisible = true;
+        wish.show();
+        hostContext = app;
         runOnMain(new Runnable() {
             @Override
             public void run() {
@@ -100,11 +109,54 @@ public final class ClusterLyricOverlay {
 
     /** 撤掉副屏歌词。可重复调用；没显示时是空操作。 */
     public static void hide() {
-        wantVisible = false;
+        wish.hide();
         runOnMain(new Runnable() {
             @Override
             public void run() {
                 hideNow();
+            }
+        });
+    }
+
+    /**
+     * 皮肤挂上来了：让歌词条<b>临时</b>让位——只撤窗，<b>不动宿主意愿</b>。
+     *
+     * <p><b>为什么不能复用 {@link #hide()}</b>：那会把「用户要不要这条歌词」一起清掉，
+     * 于是皮肤撤窗时再问意愿恒为否，恢复永远不触发。让位是「暂时让开」，
+     * 不是「用户关掉了它」——{@link LyricWishState} 把这两件事分开记。
+     *
+     * <p>幂等：已经让位着时再调只是再撤一次（窗本就不在，空操作）。
+     */
+    public static void suppressForSkin() {
+        wish.suppress();
+        runOnMain(new Runnable() {
+            @Override
+            public void run() {
+                hideNow();
+            }
+        });
+    }
+
+    /**
+     * 皮肤撤了：解除让位。
+     *
+     * <p><b>先清抑制、再判意愿</b>：顺序颠倒的话刚清完还是被抑制态，窗口永远回不来。
+     * 清完之后要不要把窗挂回去，由 {@link LyricWishState#shouldBeShowing()} 一处回答——
+     * 宿主仍想显示才重走 {@code showNow}，期间被 {@link #hide()} 过（桌面退了后台）就什么都不做。
+     *
+     * <p>幂等：没有可恢复的（没让位过 / 没 {@code show} 过 / 屏不在）时是空操作。
+     */
+    public static void unsuppressForSkin() {
+        wish.unsuppress();
+        runOnMain(new Runnable() {
+            @Override
+            public void run() {
+                Context app = hostContext;
+                if (app == null || !wish.shouldBeShowing()) {
+                    return;
+                }
+                showNow(app);
+                applyLayerOrder();
             }
         });
     }
@@ -133,7 +185,7 @@ public final class ClusterLyricOverlay {
 
     /** 找副屏 → 建视图 → 加窗 → 接歌词。找不到副屏就只记日志（并交给自愈接着试）。 */
     private static void showNow(Context app) {
-        if (!wantVisible || panel != null) {
+        if (!wish.shouldBeShowing() || panel != null) {
             return;
         }
         Display display = ClusterDisplayFinder.findClusterDisplay(app);
@@ -189,6 +241,11 @@ public final class ClusterLyricOverlay {
         WindowManager manager = windowManager;
         windowManager = null;
         if (manager == null) {
+            // 屏已经没了（注销在 attach 成功之后才发生）：自愈仍要跟意图一起清，
+            // 否则下一次 show 看不到它的投递，自愈就真没了。
+            if (!wish.shouldBeShowing()) {
+                hostContext = null;
+            }
             return;
         }
         try {
@@ -196,6 +253,10 @@ public final class ClusterLyricOverlay {
         } catch (RuntimeException e) {
             // 屏已经没了，窗口随之销毁，这里不必再补救
             AppLog.w(TAG, "仪表盘撤窗失败", e);
+        }
+        // 意愿没立着（且自己也没被让位抑制＝宿主真的不要了）：Context 也不留。
+        if (!wish.shouldBeShowing() && !wish.isSuppressed()) {
+            hostContext = null;
         }
     }
 
@@ -355,7 +416,7 @@ public final class ClusterLyricOverlay {
      * {@link #restackClusterLyricAfterNavi(boolean)} 都经这里收口。
      */
     private static void applyLayerOrder() {
-        final boolean lyricShown = panel != null && wantVisible;
+        final boolean lyricShown = panel != null && wish.shouldBeShowing();
         if (!layerState.update(naviCasting, lyricShown)) {
             return;                       // 层序没变：不重排，避免副屏闪
         }
@@ -374,6 +435,19 @@ public final class ClusterLyricOverlay {
     /** 当前层序（供投屏侧与单测核对）。 */
     public static int currentLayerOrder() {
         return layerState.order();
+    }
+
+    /**
+     * 歌词条此刻落在屏幕哪一带：true ＝ 屏底（导航投屏时让到其下方），false ＝ 屏顶。
+     *
+     * <p>与 {@link #layoutParams(boolean)} 同一口径（都认
+     * {@link ClusterLayerOrder#lyricBelowNavi(int)} 这一个判据）：副屏皮肤算「会不会撞上歌词条」
+     * 时得按它真实所在的那一带算，不能一律当成屏底。
+     *
+     * <p>纯读一个状态数，不动窗口。
+     */
+    public static boolean isAtBottom() {
+        return ClusterLayerOrder.lyricBelowNavi(layerState.order());
     }
 
     /** 导航此刻是否在投屏（复位入口读它，与 {@link #restackClusterLyricAfterNavi} 同一份状态）。 */
@@ -403,7 +477,7 @@ public final class ClusterLyricOverlay {
             return ClusterPositionReset.noDisplayResult();
         }
         ClusterPositionReset.Plan plan = ClusterPositionReset.plan(
-                layerState.order(), naviCasting, wantVisible);
+                layerState.order(), naviCasting, wish.isWanted());
         if (!plan.changed) {
             // 本就在出厂档：不动窗口（省一次重排，也避免副屏闪一下）
             return plan.result();
@@ -428,14 +502,15 @@ public final class ClusterLyricOverlay {
      * {@link #hide()} 之后为 false。与 {@link #isShowing()} 的区别：那条是「窗此刻在不在屏上」
      * （副屏还没上电时窗挂不上，但宿主的意愿仍是「要显示」）。
      *
-     * <p><b>谁在用</b>：{@code cluster/skin/ClusterSkinOverlay} 要在皮肤让位歌词条之前
+     * <p><b>谁在用</b>：宿主与 {@code cluster/skin/ClusterSkinOverlay} 要在皮肤让位歌词条之前
      * 知道「用户到底要不要这条歌词」——原本就关着的歌词条不该在撤窗时被它弹起来。
-     * 本方法只读一个字段，不改任何状态。
+     * 本方法只读一个字段，不改任何状态；<b>让位不改它</b>（让位另记在
+     * {@link LyricWishState#isSuppressed()}）。
      *
      * @return true 表示宿主已经要过显示且还没撤销
      */
     public static boolean isWantedVisible() {
-        return wantVisible;
+        return wish.isWanted();
     }
 
     // ---------------- 窗口 ----------------

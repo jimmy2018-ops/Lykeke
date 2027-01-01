@@ -445,9 +445,10 @@ public class LauncherActivity extends ImmersiveActivity {
     private void resumeAfterFirstFrame() {
         AfterFirstFrame.runOnce(this, () -> {
             if (tilesHost != null) tilesHost.onResume();
-            // 皮肤按开关走（开关关着时它是空操作）；放在歌词条之前加窗。
-            com.lykeke.launcher.cluster.skin.ClusterSkinOverlay.applyEnabled(this);
+            // 先立歌词意愿，再按开关挂皮肤：皮肤挂上时才能正确判断是否该让位
+            // 并抑制歌词窗（反过来则歌词后加窗压在皮肤上）。
             com.lykeke.launcher.cluster.ClusterLyricOverlay.show(this);
+            com.lykeke.launcher.cluster.skin.ClusterSkinOverlay.applyEnabled(this);
             // 而插盘不发生在冷启动路径上（理由见字段处注释）。
             if (usbStickHost == null) {
                 usbStickHost = new UsbStickHost(this,

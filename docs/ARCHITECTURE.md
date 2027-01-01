@@ -1741,7 +1741,7 @@ MusicSourcesForm（UI）
 | `ClusterSkinOverlay.hide()` | 撤窗 + 停跟随。幂等，没显示时是空操作。 |
 | `ClusterSkinOverlay.isShowing()` | 此刻在不在副屏上。 |
 | `ClusterSkinOverlay.applyEnabled(Context)` | 按 `ClusterSkinSettings.isEnabled` 的落盘值 show / hide。宿主只需调这一个。 |
-| `ClusterSkinOverlay.refreshTheme()` | 重读日夜档并换一帧（`binder.refreshDayNight()`：重读当前档 + 立即出一帧，不 stop/start 重建跟随）；没显示时是空操作。 |
+| `ClusterSkinOverlay.refreshTheme()` | 重读日夜档并换一帧。只调 `binder.refreshDayNight()`（重读当前档 → 写回台账 → `emitImmediately()` 出**一帧**），不 stop/start 重建跟随，**也不再自己补一次 `render()`**（同一帧会画两遍）；没显示时是空操作。 |
 
 **开关契约 `ClusterSkinSettings`（`cluster/skin/`，配置类非 UI）**
 - 落盘键 `cluster_skin_enabled`，出厂默认 `false`（皮肤整块盖住副屏原内容，须用户主动同意；先例：`StatusBarHideSettings` / `DockHideSettings`）。
@@ -1768,7 +1768,7 @@ MusicSourcesForm（UI）
 | 电量百分比 | **无**：`energy/EnergySnapshot` 只有电池提醒状态码与驱动模式码，无数值百分比 | -1（有挡位显挡位，否则留空） |
 | 导航引导 | `amap/IAmapBridge.GuideListener.onGuideUpdate`（`AmapBridge.getInstance` + `startListening()`） | 导航卡与车道卡整块不挂 |
 | 车道 | `IAmapBridge.GuideListener.onDriveWayUpdate` → 推荐位掩码 | 画兜底大箭头 |
-| 日夜 | `AmapBridge.getCurrentDayNightMode()` 起手 + `onDayNightModeChanged`；兜底 `DayNightController.peekInstance().currentMode()` | 按日间 |
+| 日夜 | `AmapBridge.getCurrentDayNightMode()` 起手 + `onDayNightModeChanged`；兜底 `DayNightController.peekInstance().currentMode()`。`dayNightModeOf()`（`start()` 与 `refreshDayNight()` 共用）与 `restoreAmapSnapshot()` 同序：先问桥、再问调度器 | 按日间 |
 | 歌词 | `cluster/ClusterLyricSource`（与副屏歌词条同一份实现） | 歌词卡整块隐藏 |
 
 降级值（0 / null / -1）都是 `ClusterSkinState` 自己定义的未知档，binder 不发明第二套未知语义，也不编造数值——车主会把「猜的 0%」当真。
@@ -1782,12 +1782,15 @@ MusicSourcesForm（UI）
 
 **生命周期**
 - `show` → `binder.start()` → `hide` / `LauncherTeardown` → `binder.stop()`：stop 摘 amap 监听（**不** `stopListening()`，接收器是进程级的）、解歌词 listener、停取词线程、清节流计时与待发任务、台账 `reset()`。stop 之后 sink 一帧都不会再收到。
-- 宿主接线（各 1–2 行）：`LauncherActivity.resumeAfterFirstFrame` 里 `applyEnabled(this)`（在歌词条之前）、`onPause` 里 `hide()`、`LauncherTeardown.releaseProcessSingletons` 里 `hide()`。
+- 宿主接线（各 1–2 行）：`LauncherActivity.resumeAfterFirstFrame` 里**先** `ClusterLyricOverlay.show(this)`、**再** `ClusterSkinOverlay.applyEnabled(this)`（顺序不能反：皮肤挂窗时会读宿主的歌词意愿决定要不要让位，歌词条还没立意愿时读到的是「不要」，让位就漏掉，后加窗的歌词条又压回皮肤上）；`onPause` 里 `hide()`、`LauncherTeardown.releaseProcessSingletons` 里 `hide()`。
 
 **与既有副屏元件的关系**
-- **底部歌词条**：让位建立在可单测的判据上（`ClusterSkinOverlay.shouldYieldToLyric(w,h)`：右下歌词卡底沿的屏幕像素 vs 屏底 `LYRIC_STRIP_HEIGHT_PX = 120` 的保守带子，1920×720 / 1280×720 / 1600×720 / 1024×600 四种支持屏都不重叠，因此不让位）；真重叠且 `ClusterLyricOverlay.isWantedVisible()` 为 true 时，才 `ClusterLyricOverlay.hide()` 一次并记下 `yieldedLyric`；撤窗时按该标记且宿主仍希望显示时 `ClusterLyricOverlay.show(app)` 恢复并清标记——未让位过或用户本来就关着歌词条时绝不调 `show`；**不改任何落盘开关**——「显示过皮肤」不等于「用户关掉了歌词条」。
-- **导航飞屏 Presentation**：并存。皮肤加窗晚于飞屏，天然压在其上；层序语义仍由 `domain/OverlayStack` / `cluster/ClusterLayerOrder` 表达。**不新增 `OverlayStack.Slot`**：`OverlayStackTest.theOnlySameZPairIsTheOnlyExclusivePair` 钉住「同 z ↔ 互斥一一对应」且互斥对正好 1 对，新增同 z 槽位会直接破坏该不变量。
-
+- **底部歌词条**（本轮修正两处真机问题：让位不可逆、让位判定读到未布局的视图尺寸）。
+  - **意愿与让位是两个量**：`cluster/LyricWishState`（纯 JVM，零 `android.*`）把「宿主想不想显示歌词条」(`wanted`) 与「皮肤要它临时让开」(`suppressed`) 分开记；窗挂不挂只由 `shouldBeShowing() = wanted && !suppressed` 一处回答。真值表四格 + 全部迁移由 `LyricWishStateTest` 钉死。
+  - **三个入口各管一个量**：`show()` / `hide()` 只写 `wanted`；`ClusterLyricOverlay.suppressForSkin()` 只置 `suppressed` 并撤窗，**不动** `wanted`；`unsuppressForSkin()` 先清 `suppressed`，再按 `shouldBeShowing()` 决定是否重走 `showNow()`（期间被 `hide()` 过就什么都不做，后台不会误弹副屏歌词）。`isWantedVisible()` 只答 `wanted`。恢复用的应用级 `Context` 由 `show()` 记下，`hideNow()` 在意愿与让位都清空时一并置 null。
+  - **让位判据**（`ClusterSkinOverlay.shouldYieldToLyric(w, h, lyricAtBottom)`，包内可见，不入公开契约）：按歌词条**真实所在那一带**算——导航投屏时贴屏底（`Gravity.BOTTOM`），平时贴屏顶（`Gravity.TOP`），由 `ClusterLyricOverlay.isAtBottom()`（认 `ClusterLayerOrder.lyricBelowNavi` 这一个判据）告知；屏底带比右下歌词卡**底沿**，屏顶带比**顶沿**，阈值 `LYRIC_STRIP_HEIGHT_PX = 120`。四种支持屏（1920×720 → 底沿 600 / 1280×720 → 520 / 1600×720 → 620 / 1024×600 → 360）与顶带 `[0,120)`、底带 `[h-120,h)` 两带都不重叠，因此**都不让位**；比 8:3 更扁的屏才真让位。
+  - **尺寸取屏不取视图**：`yieldLyricIfOverlapping` 走 `display.getRealMetrics(new DisplayMetrics())`，与 `displaySupported` 同一口径。刚 `addView` 的视图还没测量布局，`getWidth()` / `getHeight()` 必为 0，用它算重叠会永远算出「不重叠」。
+  - **可逆**：真让位过才置 `yieldedLyric`（且必须先过 `isWantedVisible()` 这道门——原本就关着的歌词条不许被它弹起来）；`hideNow()` 按该标记调 `unsuppressForSkin()` 并清标记。已显示时走的幂等分支**不重置**该标记。**不改任何落盘开关**——「显示过皮肤」不等于「用户关掉了歌词条」。
 **变约束**
 - `ClusterSkinView` 契约不变：禁 `setLayerType` / `LAYER_TYPE_HARDWARE`、禁 `ViewPropertyAnimator`、`onDraw` 零 `new`。
 - 纯类（`ClusterSkinState` / `Geometry` / `Text` / `Throttle` / `Signals`）零 `android.*` 依赖，可纯 JVM 单测。

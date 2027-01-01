@@ -198,6 +198,34 @@ public class ClusterSkinDataBinderTest {
     }
 
     @Test
+    public void dayNightModeAsksTheAmapBridgeBeforeTheSchedulerLikeStartDoes() {
+        String code = Strip.comments(
+                SourceProbe.read("cluster/skin/ClusterSkinDataBinder.java"));
+        int at = code.indexOf("private boolean dayNightModeOf()");
+        assertTrue("有个起手日夜档取数口", at > 0);
+        String body = code.substring(at, code.indexOf("private ", at + 40));
+        int bridgeAt = body.indexOf("getCurrentDayNightMode()");
+        int controllerAt = body.indexOf("DayNightController.peekInstance()");
+        assertTrue("先问 amap 桥（与 restoreAmapSnapshot 同一个第一道取数口）",
+                bridgeAt > 0);
+        assertTrue("再问调度器", controllerAt > bridgeAt);
+        assertTrue("桥没接上时不得空指针", body.contains("bridge != null"));
+        assertTrue("两道都没有时按日间", body.contains("return true;"));
+    }
+
+    @Test
+    public void refreshDayNightEmitsExactlyOneFrameThroughTheImmediateExit() {
+        String code = Strip.comments(
+                SourceProbe.read("cluster/skin/ClusterSkinDataBinder.java"));
+        int at = code.indexOf("public void refreshDayNight()");
+        assertTrue("重读日夜档的落点必须存在", at > 0);
+        String body = code.substring(at, code.indexOf("private ", at + 40));
+        assertTrue("立即出口（同步挡位 + 交帧）", body.contains("emitImmediately()"));
+        assertFalse("不得反复 emitThrottled 把同一帧多排一次",
+                body.contains("emitThrottled("));
+    }
+
+    @Test
     public void binderSchedulesAPendingReflushAtTheThrottleInterval() {
         ClusterSkinDataBinder binder = binder();
         binder.start();

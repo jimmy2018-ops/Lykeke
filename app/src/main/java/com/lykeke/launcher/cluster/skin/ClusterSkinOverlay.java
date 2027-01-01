@@ -42,15 +42,20 @@ import com.lykeke.launcher.log.AppLog;
  *
  * <p>但如果副屏很矮（缩放后右卡下沿逼近屏底），真叠上了——这时皮肤的歌词卡是
  * <b>更完整</b>的那一份（整行 + 进度擦除），因此皮肤显示期间让歌词条让位：
- * 走 {@link ClusterLyricOverlay#hide()} 一次。**这一步只在皮肤真的挂上之后做**，
+ * 走 {@link ClusterLyricOverlay#suppressForSkin()} 一次。**这一步只在皮肤真的挂上之后做**，
  * 且<b>不动</b> {@link ClusterSkinSettings} 的落盘开关——「显示过皮肤」不等于
- * 「用户关掉了歌词条」，那条偏好必须原样留给车主。
+ * 「用户可能关掉了歌词条」，那条偏好必须原样留给车主。
  *
- * <p><b>让位是可逆的</b>：只让位、不永久关掉。哪一次挂窗真的执行过让位，
- * 就记在 {@link #yieldedLyric} 里；{@link #hideNow()} 撤窗时按这个标记把歌词条
- * 恢复回去（{@link ClusterLyricOverlay#show(Context)}）。
- * <b>未让位过，或用户本来就关着歌词条，绝不调 show</b>——那不是「恢复」，是越权弹窗。
- * 判定本身在纯函数 {@link #shouldYieldToLyric} 里，可 JVM 单测。
+ * <p><b>让位的不是「关掉」而是「临时让开」</b>：让位只置抑制标记，
+ * 不动 {@link ClusterLyricOverlay#isWantedVisible()} 所答的宿主意愿
+ * （两者分开记在 {@code cluster/LyricWishState}）。原先让位走的是 {@code hide()}，
+ * 把意愿一起清掉，于是撤窗时再问意愿恒为否——<b>恢复永远不触发</b>，那是本轮修的根因。
+ *
+ * <p><b>让位是可逆的</b>：哪一次挂窗真的执行过让位，就记在 {@link #yieldedLyric} 里；
+ * {@link #hideNow()} 撤窗时按这个标记调 {@link ClusterLyricOverlay#unsuppressForSkin()}
+ * 解除抑制（要不要把窗挂回去由那边按意愿自己判，本类不再自己当闸）。
+ * <b>未让位过就绝不调</b>——那不是「恢复」，是越权弹窗。
+ * 判定本身在纯函数 {@link #shouldYieldToLyric(int, int, boolean)} 里，可 JVM 单测。
  *
  * <p><b>与导航飞屏 Presentation 并存</b>：飞屏那扇窗归 Presentation 自己管，
  * 本类既不找它也不动它；两扇同类型窗口的叠放次序在 API 19 上只由加入顺序决定，
@@ -83,27 +88,28 @@ public final class ClusterSkinOverlay {
     /** 最近一帧待画状态：视图还没建好时先存着，建好即补画。 */
     private static ClusterSkinState pendingState;
 
-    /** 宿主希望显示（用于丢弃「hide 之后才轮到执行」的过期 show）。 */
+    /**
+     * 宿主希望显示皮肤（用于丢弃「hide 之后才轮到执行」的过期 show）。
+     *
+     * <p>与 {@code cluster/LyricWishState} 同一个理由：这里也分两件事——
+     * 「宿主想不想显示」（本字段，只由 {@link #show(Context)} / {@link #hide()} 写）与
+     * 「皮肤是不是已经挂着」（{@link #view}）。{@link #showNow(Context)} 的守卫因此写成
+     * {@code !wantVisible || view != null}，而不是把两者挤进一个布尔量。
+     */
     private static boolean wantVisible;
 
     /**
      * 本次挂窗有没有真执行过「让歌词条让位」。
      *
-     * <p>只在本类真调了 {@link ClusterLyricOverlay#hide()} 时置 true，
-     * 撤窗时据此把歌词条恢复回去（见 {@link #hideNow()}）。已显示时走的幂等分支
-     * 不得重置它——否则「播一次 show 就把让位记录抹了」，撤窗后再也不恢复。
+     * <p>只在本类真调了 {@link ClusterLyricOverlay#suppressForSkin()} 时置 true，
+     * 撤窗时据此调 {@link ClusterLyricOverlay#unsuppressForSkin()} 解除抑制
+     * （见 {@link #hideNow()}）。已显示时走的幂等分支不得重置它——
+     * 否则「播一次 show 就把让位记录抹了」，撤窗后再也不恢复。
      */
     private static boolean yieldedLyric;
 
     /** 副屏尺寸不达标时不挂窗：记下来，避免每次 applyEnabled 都重复算。 */
     private static boolean unsupportedDisplayLogged;
-
-    /**
-     * 挂窗时拿到的应用级 Context，撤窗时恢复歌词条要用同一份。
-     *
-     * <p>只持应用级（{@code getApplicationContext()} 已由调用方取），不会钉住 Activity。
-     */
-    private static Context restoreContext;
 
     private ClusterSkinOverlay() {
     }
@@ -195,9 +201,10 @@ public final class ClusterSkinOverlay {
                 }
                 ClusterSkinDataBinder current = binder;
                 if (current != null) {
+                    // refreshDayNight() 自己就会重读档位并立即出一帧；
+                    // 再调一次 render() 就是同一帧画两遍。
                     current.refreshDayNight();
                 }
-                render();
             }
         });
     }
@@ -245,57 +252,66 @@ public final class ClusterSkinOverlay {
         }
         view = built;
         windowManager = manager;
-        restoreContext = app;
         if (pendingState != null) {
             built.render(pendingState);
         }
-        yieldLyricIfOverlapping(built.getWidth(), built.getHeight());
+        yieldLyricIfOverlapping(display);
         startBinder(app);
     }
 
     /**
-     * 让位阈值：把贴在屏底的歌词条当成占屏底这么高的一条带子（像素）。
+     * 让位阈值：把歌词条当成占那一带这么高的条子（像素）。
      *
-     * <p>取值与理由见 {@link #shouldYieldToLyric} 的类注释：它是个<b>保守</b>常量，
+     * <p>取值与理由见 {@link #shouldYieldToLyric} 的注释：它是个<b>保守</b>常量，
      * 不是量出来的真值（歌词条在副屏上的实际高度本类拿不到）。
      */
     private static final int LYRIC_STRIP_HEIGHT_PX = 120;
 
     /**
-     * 右卡列底沿与贴在屏底的歌词条是否真的叠上了（纯函数，可 JVM 单测）。
+     * 歌词条所在的带子与皮肤右卡列是否真的叠上了（纯函数，可 JVM 单测）。
      *
-     * <p><b>为什么不「一律让位」</b>：皮肤右卡列的下沿在逻辑坐标 600（{@code TRACK_BOTTOM}），
+     * <p><b>「不一律让位」的理由</b>：皮肤右卡列的下沿在逻辑坐标 600（{@code TRACK_BOTTOM}），
      * 等比完整放下后在 1920×720 的屏上就是 600px，屏高 720——下方还有 120px 留给歌词条，
      * 两者压根不碰。那种屏上把歌词条拿掉，用户看到的是「开个皮肤歌词条就没了」，
-     * 而它本可以和皮肤共存。四个支持屏算下来右卡底沿（屏底带起点）分别是：
-     * 1920×720 → 600（600）、1280×720 → 520（600）、1600×720 → 560（600）、
-     * 1024×600 → 428.3（480）——全部在带子之外，因此都不让位。
+     * 而它本可以和皮肤共存。四个支持屏算下来右卡底沿（屏幕像素）分别是：
+     * 1920×720 → 600（屏底带起点 600）、1280×720 → 600（600）、1600×720 → 600（600）、
+     * 1024×600 → 500（屏底带起点 480）——与屏顶带终点 120 也隔得很远，
+     * 因此顶底两带都不重叠，都不让位。
+     *
+     * <p><b>按歌词条真实位置算，不一律当屏底</b>：歌词条只在导航投屏时让到屏底
+     * （{@code Gravity.BOTTOM}），平时贴在屏顶（{@code Gravity.TOP}）。
+     * 因此本函数带 {@code lyricAtBottom}：屏底时比右卡底沿与屏底带 {@code [h-120, h)}，
+     * 屏顶时比右卡顶沿与屏顶带 {@code [0, 120)}。
      *
      * <p><b>算不准歌词条高度时的保守口径</b>：面内只有「逻辑纵坐标放大 + 居中留白」一份标定
      * （{@link ClusterSkinGeometry}），而歌词条在屏上的纵向区靠的是它自己的视图高度与
-     * {@code Gravity.BOTTOM}，本类拿不到。于是改用一条<b>纵向阈值常量</b>
-     * {@link #LYRIC_STRIP_HEIGHT_PX}（=120px，按 160dpi 下 1dp = 1px 算：歌词 22sp 一行 +
-     * 进度条 3dp + 条距 8dp + 上下留白 2×12dp ≈ 79dp，留出余量取 120）：
-     * 把右卡底沿的屏幕像素与「屏底往上这么高」那条带子比，确实转进去才让位。
-     * 阈值偏大只会多让位（安全方向：皮肤自己的歌词卡更完整），偏小才会撞在一起。
+     * gravity，本类拿不到。于是改用一条<b>纵向阈值常量</b> {@link #LYRIC_STRIP_HEIGHT_PX}
+     * （=120px，按 160dpi 下 1dp = 1px 算：歌词 22sp 一行 + 进度条 3dp + 条距 8dp +
+     * 上下留白 2×12dp ≈ 79dp，留出余量取 120）：把右卡底沿的屏幕像素与那条带子比，
+     * 确实转进去才让位。阈值偏大只会多让位（安全方向：皮肤自己的歌词卡更完整），偏小才会撞在一起。
      *
-     * <p><b>只算右下歌词卡</b>（{@code lyricCardRect}）：右上导航卡不画歌词行，
-     * 与贴在屏底的歌词条不相干。
+     * <p><b>只算右下歌词卡</b>（{@code lyricCardRect}）：右上导航卡不画歌词行，与歌词条不相干。
      *
-     * @param displayWidthPx  副屏像素宽；{@code <=0} 表示宽度还没量出来，按逻辑宽 1920 算
+     * @param displayWidthPx 副屏像素宽；{@code <=0} 表示宽度还没量出来，按逻辑宽 1920 算
      * @param displayHeightPx 副屏像素高；非正时算不出缩放，不让位
+     * @param lyricAtBottom 歌词条此刻贴在屏底（true）还是屏顶（false）
      * @return true 表示两者纵向重叠，应该让歌词条让位
      */
-    public static boolean shouldYieldToLyric(int displayWidthPx, int displayHeightPx) {
+    static boolean shouldYieldToLyric(int displayWidthPx, int displayHeightPx,
+                                      boolean lyricAtBottom) {
         int widthPx = displayWidthPx > 0
                 ? displayWidthPx : (int) ClusterSkinGeometry.BASE_WIDTH;
         float scale = ClusterSkinGeometry.scaleFor(widthPx, displayHeightPx);
         if (scale <= 0f) {
             return false;
         }
-        float cardBottomPx = ClusterSkinGeometry.offsetYFor(widthPx, displayHeightPx)
-                + lyricCardBottomLogical() * scale;
-        return cardBottomPx > displayHeightPx - LYRIC_STRIP_HEIGHT_PX;
+        float offsetY = ClusterSkinGeometry.offsetYFor(widthPx, displayHeightPx);
+        float cardBottomPx = offsetY + lyricCardBottomLogical() * scale;
+        if (lyricAtBottom) {
+            return cardBottomPx > displayHeightPx - LYRIC_STRIP_HEIGHT_PX;
+        }
+        float lyricCardTopPx = offsetY + lyricCardTopLogical() * scale;
+        return lyricCardTopPx < LYRIC_STRIP_HEIGHT_PX;
     }
 
     /** 右下歌词卡底沿的逻辑纵坐标（与导航同在时到轨道底，仅歌词时取卡自底）。 */
@@ -304,25 +320,41 @@ public final class ClusterSkinOverlay {
                 ClusterSkinGeometry.LYRIC_TOP_ALONE + ClusterSkinGeometry.LYRIC_CARD_ALONE_H);
     }
 
+    /** 右下歌词卡顶沿的逻辑纵坐标（与导航同在时是导航卡与歌词卡的分界，仅歌词时是卡的顶）。 */
+    private static float lyricCardTopLogical() {
+        return Math.min(ClusterSkinGeometry.LYRIC_TOP_WITH_NAV,
+                ClusterSkinGeometry.LYRIC_TOP_ALONE);
+    }
+
     /**
-     * 真到该让位时让歌词条让位，并记下「本次挂窗让过位」。
+     * 真到该让位时让歌词条让位（只抑制、不动宿主意愿），并记下「本次挂窗让过位」。
      *
      * <p><b>只在用户本来就要显示歌词条时让位</b>：原本就关着的时候
-     * {@code ClusterLyricOverlay.hide()} 是空操作，但绝不能因此把
-     * {@link #yieldedLyric} 置 true——否则撤窗时会把用户亲手关掉的歌词条弹回来。
+     * {@link ClusterLyricOverlay#suppressForSkin()} 是空操作，但绝不能因此把
+     * {@link #yieldedLyric} 置 true——否则撤窗时会去解除一个不存在抑制，
+     * 把用户亲手关掉的歌词条弹起来。
      *
-     * @param widthPx  副屏像素宽；{@code <=0} 表示还没量到尺寸
-     * @param heightPx 副屏像素高
+     * <p><b>尺寸取屏的真实值</b>（与 {@link #displaySupported(Display)} 同一口径）：
+     * 刚 {@code addView} 的视图还没测量布局，{@code getWidth()} 必为 0，
+     * 用它去算重叠会永远算出「不重叠」。
      */
-    private static void yieldLyricIfOverlapping(int widthPx, int heightPx) {
+    private static void yieldLyricIfOverlapping(Display display) {
         if (!ClusterLyricOverlay.isWantedVisible()) {
             return;
         }
-        if (!shouldYieldToLyric(widthPx, heightPx)) {
+        DisplayMetrics metrics = new DisplayMetrics();
+        try {
+            display.getRealMetrics(metrics);
+        } catch (RuntimeException e) {
+            AppLog.w(TAG, "副屏尺寸读取失败，按不让位处理", e);
             return;
         }
-        // 只 hide 一次、不改任何落盘开关（见类头）
-        ClusterLyricOverlay.hide();
+        if (!shouldYieldToLyric(metrics.widthPixels, metrics.heightPixels,
+                ClusterLyricOverlay.isAtBottom())) {
+            return;
+        }
+        // 只抑制一次、不改任何落盘开关（见类头）
+        ClusterLyricOverlay.suppressForSkin();
         yieldedLyric = true;
     }
 
@@ -347,24 +379,21 @@ public final class ClusterSkinOverlay {
     /**
      * 把被皮肤让位掉的歌词条恢复回去。
      *
-     * <p><b>两道门都得过</b>：①本次挂窗真的执行过让位（{@link #yieldedLyric}）；
-     * ②宿主此刻仍希望显示歌词条（{@link ClusterLyricOverlay#isWantedVisible()}）——
+     * <p><b>只过一道门</b>：本次挂窗真的执行过让位（{@link #yieldedLyric}）。
+     * 「宿主此刻还想不想显示歌词条」不再在这里判——那条闸归
+     * {@link ClusterLyricOverlay#unsuppressForSkin()} 内部按宿主意愿自己兜：
      * 桌面 {@code onPause} 先 {@code ClusterLyricOverlay.hide()} 再 {@code hide()} 的顺序下，
-     * 第二道门能拦住「Activity 已经退到后台了又把副屏歌词弹起来」
-     * （{@code ClusterLyricOverlay.show} 自身没有前后台守卫，它只把 {@code wantVisible}
-     * 置 true 并投主线程加窗）。
+     * 意愿已被清掉，那边解除抑制后仍不会把窗挂回去（不会在后台误弹副屏歌词）。
+     * 两处各判一次就是两份口径，迟早会漂。
      *
-     * <p>清标记在调 {@code show} 之前：{@code show} 里若再回到本类，不会看到旧标记。
+     * <p>清标记在调恢复之前：恢复过程里若再回到本类，不会看到旧标记。
      */
     private static void restoreLyricIfYielded() {
         if (!yieldedLyric) {
             return;
         }
         yieldedLyric = false;
-        if (!ClusterLyricOverlay.isWantedVisible()) {
-            return;
-        }
-        ClusterLyricOverlay.show(restoreContext);
+        ClusterLyricOverlay.unsuppressForSkin();
     }
 
     /** 接上数据跟随：只在显示期间活着。 */

@@ -21,7 +21,7 @@ import com.lykeke.launcher.log.AppLog;
  *   <tr><th>信号</th><th>公开口</th><th>缺失时</th></tr>
  *   <tr><td>车速</td><td><b>没有</b>：本工程无车速信号源</td>
  *       <td>恒 0（中环停在零位，刻度与底弧照画）</td></tr>
- *   <tr><td>挡位</td><td>{@link ParkingState#lastGear()}（原车档位广播到达时由
+ *   <tr><td>挡位</td><td>{@link ParkingState#peekGear()}（原车档位广播到达时由
  *       {@code camera360/CarSignalReceiver} 写入）</td><td>null（顶部开口留空）</td></tr>
  *   <tr><td>电量百分比</td><td><b>没有</b>：{@code energy/EnergySnapshot} 只有电池提醒状态码</td>
  *       <td>-1（顶部开口有挡位显挡位、否则留空）</td></tr>
@@ -51,7 +51,8 @@ import com.lykeke.launcher.log.AppLog;
  *
  * <p><b>挡位为何在每个上屏出口都重取</b>：档位来自 {@link ParkingState} 这个只读静态桥，
  * 它没有注册回调的入口，而档位广播不会通知本类。因此每个真正发快照的出口
- * （节流放行与末帧补发）都同步一次 {@code peekGear()}（纯字段读取，成本极低），
+ * （立即、节流放行与末帧补发，出口统一走 {@code emitImmediately} 与节流两档）
+ * 都同步一次 {@code peekGear()}（纯字段读取，成本极低），
  * 保证每次上屏的档位都是当前值，而不是「只在 start 时拉过一次」。
  */
 public final class ClusterSkinDataBinder {
@@ -92,7 +93,7 @@ public final class ClusterSkinDataBinder {
     private AmapBridge amapBridge;
     private boolean started;
 
-    /** 上一次派发出去时看到的挡位，用于判「挡位真变了才重画」。 */
+    /** 上一次派发出去时看到的挡位，用于判「挡位真变了才重画」。视同步只走 {@link #syncGear()}。 */
     private String lastGear = ParkingState.GEAR_UNKNOWN;
 
     /** 被节流丢弃的那一帧等着补发；到点由本任务画出来（末帧必到）。 */
@@ -162,6 +163,11 @@ public final class ClusterSkinDataBinder {
 
     /**
      * 重读当前日夜档并立即出一帧（供宿主的 {@code refreshTheme()} 用）。
+     *
+     * <p><b>为何叫 emitImmediately 而不是 render</b>：它走 {@link #emitImmediately()}，
+     * 也就是「低频事件出口」那一档——重读档位、写回台账、取消排着的补帧、
+     * 同步一次挡位，最后交一帧。因此宿主只需调这一个方法，<b>不要再 render 一次</b>
+     * （否则同一帧画两遍）。
      *
      * <p><b>为什么不重建跟随</b>：stop + start 会把歌词取词线程拆一遍、节流计时清掉、
      * amap 监听摘再挂。日夜档已经由 {@code onDayNightModeChanged} 实时跟上，
@@ -378,8 +384,24 @@ public final class ClusterSkinDataBinder {
 
     // ---------------- 小工具 ----------------
 
-    /** 日夜档起手值：先问 amap 桥的缓存，再问调度器当前档，都没有按日间。 */
+    /**
+     * 日夜档起手值，与 {@link #restoreAmapSnapshot()} 同一口径：
+     * ①先问 amap 桥的缓存（{@link AmapBridge#getCurrentDayNightMode()}，
+     * 桥未接上时跳过）；②再问调度器当前档（{@link DayNightController#currentMode()}）；
+     * ③都没有按日间。
+     *
+     * <p><b>为何把 amap 桥排在前面</b>：{@code start()} 里它本就是第一道取数口
+     * （{@link #restoreAmapSnapshot()}），先问调度器会与那一份漂——
+     * 导航开了夜档而调度器还没跟上时，首帧就会画成日间。
+     */
     private boolean dayNightModeOf() {
+        AmapBridge bridge = amapBridge;
+        if (bridge != null) {
+            int mode = bridge.getCurrentDayNightMode();
+            if (mode == 0 || mode == 1) {
+                return mode == 0;
+            }
+        }
         DayNightController controller = DayNightController.peekInstance();
         if (controller != null) {
             int mode = controller.currentMode();
