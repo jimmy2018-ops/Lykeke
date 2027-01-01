@@ -52,6 +52,9 @@ public class LyricFetcher {
     /** 缓存文件读取上限：正常歌词远小于此，超限说明文件已损坏。 */
     private static final int MAX_CACHE_BYTES = 256 * 1024;
 
+    /** 缓存目录总量上限：10MB。超过就按最后修改时间淘汰最旧的。 */
+    static final long CACHE_LIMIT_BYTES = 10L * 1024L * 1024L;
+
     private final File cacheDir;
     private final List<ILyricProvider> providers;
     private ExecutorService io;
@@ -245,7 +248,7 @@ public class LyricFetcher {
         return Collections.emptyList();
     }
 
-    /** 写缓存：先写 .tmp 再改名，避免熄火断电留下半截文件。 */
+    /** 写缓存：先写 .tmp 再改名，避免熄火断电留下半截文件；写完做一次淘汰。 */
     private void writeCache(String title, String artist, List<LyricLine> lines) {
         File target = cacheFile(title, artist);
         if (target == null || lines == null || lines.isEmpty()) {
@@ -261,8 +264,10 @@ public class LyricFetcher {
             target.delete();
             if (!tmp.renameTo(target)) {
                 tmp.delete();
+                return;
             }
         }
+        LyricCacheEviction.trim(cacheDir, CACHE_LIMIT_BYTES, target.getName());
     }
 
     /** 缓存文件路径；缓存目录不可用时返回 null。 */
