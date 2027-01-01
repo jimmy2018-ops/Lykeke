@@ -1547,6 +1547,16 @@
     <string name="cluster_position_confirm_cancel">取消</string>
     <string name="cluster_position_confirm_ok">重置</string>
     <string name="cluster_position_key_hint">点重置弹确认框，默认停取消，误触点不错</string>
+    <string name="cluster_skin_section_title">三带式仪表皮肤</string>
+    <string name="cluster_skin_status_on">已开启 · 需副屏显示</string>
+    <string name="cluster_skin_status_off">已关闭</string>
+    <string name="cluster_skin_action_on">开启</string>
+    <string name="cluster_skin_action_off">关闭</string>
+    <string name="cluster_skin_preview">预览样式</string>
+    <string name="cluster_skin_preview_hint">主屏演示，不动副屏</string>
+    <string name="cluster_skin_day">白天</string>
+    <string name="cluster_skin_night">夜间</string>
+    <string name="cluster_skin_preview_close">关闭</string>
 
     <!-- ==========================================================================
          早期迭代 B：就地一次性提示（三页整屏引导已删，那套文案随之清退）。

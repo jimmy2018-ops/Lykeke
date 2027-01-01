@@ -12,6 +12,8 @@ import android.widget.TextView;
 import com.lykeke.launcher.R;
 import com.lykeke.launcher.cluster.ClusterLyricOverlay;
 import com.lykeke.launcher.cluster.ClusterPositionReset;
+import com.lykeke.launcher.cluster.skin.ClusterSkinOverlay;
+import com.lykeke.launcher.cluster.skin.ClusterSkinSettings;
 
 /**
  *
@@ -47,6 +49,13 @@ public class ClusterPositionPage extends LinearLayout {
     private TextView stateText;
     private TextView statusText;
     private Button resetButton;
+
+    private Button skinSwitchButton;
+    private TextView skinStatusText;
+    private Button skinPreviewButton;
+    private SkinSwitchPort skinPort;
+    private boolean skinEnabled;
+    private ClusterSkinPreviewDialog skinPreviewDialog;
     /**
      *
      * <p>改前这一页只调 {@code applyPageInset}——那一条铺的是不透明实底，
@@ -78,8 +87,28 @@ public class ClusterPositionPage extends LinearLayout {
     private void applyChromeTheme() {
         boolean night = PageNightMode.isNight();
         FrostedPageChrome.refreshFrostedTree(this, night);
-        FrostedPageChrome.styleGlassButtons(this, night, R.id.btn_cluster_position_close);
+        FrostedPageChrome.styleGlassButtons(this, night,
+                R.id.btn_cluster_position_close, R.id.btn_cluster_skin_preview);
         FrostedPageChrome.styleGlassButton(resetButton, night, true);
+        renderSkinSwitch(skinEnabled);
+    }
+
+    /**
+     * 三带式皮肤开关执行口（可注入）：页面只认这四个动作，存储与副屏窗口细节全在实现里。
+     */
+    interface SkinSwitchPort {
+
+        /** 当前落盘的开关状态。 */
+        boolean isEnabled();
+
+        /** 写入开关落盘；false 表示写失败。 */
+        boolean setEnabled(boolean enabled);
+
+        /** 在副屏上显示皮肤叠加层。 */
+        void showOverlay();
+
+        /** 撤掉副屏上的皮肤叠加层。 */
+        void hideOverlay();
     }
 
     /**
@@ -135,6 +164,7 @@ public class ClusterPositionPage extends LinearLayout {
         PagePanelStyle.applyPageInset(this);
         bindClose(onClose);
         bindReset();
+        bindSkin();
         FocusChain.link(this, findViewById(R.id.btn_cluster_position_close), resetButton);
         renderState();
     }
@@ -145,6 +175,148 @@ public class ClusterPositionPage extends LinearLayout {
         stateText = findViewById(R.id.tv_cluster_position_state);
         statusText = findViewById(R.id.tv_cluster_position_status);
         resetButton = findViewById(R.id.btn_cluster_position_reset);
+        skinSwitchButton = (Button) findViewById(R.id.btn_cluster_skin_switch);
+        skinStatusText = (TextView) findViewById(R.id.tv_cluster_skin_status);
+        skinPreviewButton = (Button) findViewById(R.id.btn_cluster_skin_preview);
+    }
+
+    // ---------------- 三带式皮肤开关与主屏预览 ----------------
+
+    private void bindSkin() {
+        skinPort = defaultSkinPort();
+        renderSkinSwitch(skinPort.isEnabled());
+        if (skinSwitchButton != null) {
+            skinSwitchButton.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    toggleSkinSwitch();
+                }
+            });
+        }
+        if (skinPreviewButton != null) {
+            skinPreviewButton.setOnClickListener(new OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    openSkinPreview();
+                }
+            });
+        }
+    }
+
+    private SkinSwitchPort defaultSkinPort() {
+        return new SkinSwitchPort() {
+            @Override
+            public boolean isEnabled() {
+                return getContext() != null && ClusterSkinSettings.isEnabled(getContext());
+            }
+
+            @Override
+            public boolean setEnabled(boolean enabled) {
+                return getContext() != null && ClusterSkinSettings.setEnabled(getContext(), enabled);
+            }
+
+            @Override
+            public void showOverlay() {
+                if (getContext() != null) {
+                    ClusterSkinOverlay.show(getContext());
+                }
+            }
+
+            @Override
+            public void hideOverlay() {
+                ClusterSkinOverlay.hide();
+            }
+        };
+    }
+
+    /**
+     * 切换协议（纯逻辑，JVM 可直接单测）：先写落盘，写成功才 show / hide。
+     *
+     * <p>打开：{@code setEnabled(true)} → {@code showOverlay()}；
+     * 关闭：{@code setEnabled(false)} → {@code hideOverlay()}。
+     * 写失败不动副屏叠加窗，并如实回读实际开关状态，不把「写失败」显示成「已开启」。
+     *
+     * @return 界面应当呈现的开关状态
+     */
+    static boolean applySkinToggle(SkinSwitchPort port, boolean targetEnabled) {
+        if (port == null) {
+            return false;
+        }
+        boolean written = port.setEnabled(targetEnabled);
+        if (!written) {
+            return port.isEnabled();
+        }
+        if (targetEnabled) {
+            port.showOverlay();
+        } else {
+            port.hideOverlay();
+        }
+        return targetEnabled;
+    }
+
+    /** 点开关：只改两处文案与玻璃样式，不重建控件，焦点留在同一枚按钮上。 */
+    void toggleSkinSwitch() {
+        SkinSwitchPort port = skinPort != null ? skinPort : defaultSkinPort();
+        boolean shown = applySkinToggle(port, !skinEnabled);
+        renderSkinSwitch(shown);
+    }
+
+    void renderSkinSwitch(boolean enabled) {
+        skinEnabled = enabled;
+        if (skinStatusText != null) {
+            skinStatusText.setText(skinStatusRes(enabled));
+        }
+        if (skinSwitchButton != null) {
+            skinSwitchButton.setText(skinActionRes(enabled));
+            FrostedPageChrome.styleGlassButton(skinSwitchButton, PageNightMode.isNight(), false);
+        }
+    }
+
+    /** 开关下方 12sp 单行状态文案资源 id（默认关 → 已关闭）。 */
+    static int skinStatusRes(boolean enabled) {
+        return enabled ? R.string.cluster_skin_status_on : R.string.cluster_skin_status_off;
+    }
+
+    /** 开关按钮上的动作文案资源 id：当前开 → 关闭；当前关 → 开启。 */
+    static int skinActionRes(boolean enabled) {
+        return enabled ? R.string.cluster_skin_action_off : R.string.cluster_skin_action_on;
+    }
+
+    /** 主屏预览：只叠在主屏弹层之上，不动副屏数据；关闭后焦点回到「预览样式」钮。 */
+    void openSkinPreview() {
+        Activity host = asActivity(getContext());
+        if (host == null || host.isFinishing()) {
+            return;
+        }
+        if (skinPreviewDialog != null && skinPreviewDialog.isShowing()) {
+            return;
+        }
+        skinPreviewDialog = new ClusterSkinPreviewDialog(host, new Runnable() {
+            @Override
+            public void run() {
+                skinPreviewDialog = null;
+                focusPreviewButtonAgain();
+            }
+        });
+        skinPreviewDialog.show();
+    }
+
+    private void focusPreviewButtonAgain() {
+        final Button anchor = skinPreviewButton;
+        if (anchor == null) {
+            return;
+        }
+        anchor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (anchor.getWindowToken() == null) {
+                    return;
+                }
+                if (!anchor.requestFocusFromTouch()) {
+                    anchor.requestFocus();
+                }
+            }
+        });
     }
 
     private void bindClose(View.OnClickListener onClose) {
@@ -313,6 +485,11 @@ public class ClusterPositionPage extends LinearLayout {
      */
     @Override
     protected void onDetachedFromWindow() {
+        if (skinPreviewDialog != null) {
+            ClusterSkinPreviewDialog preview = skinPreviewDialog;
+            skinPreviewDialog = null;
+            preview.dismiss();
+        }
         if (glass != null) {
             glass.unbind();
         }
