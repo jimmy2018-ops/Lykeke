@@ -421,6 +421,23 @@ public final class ClusterLyricOverlay {
         return panel != null;
     }
 
+    /**
+     * 宿主是否希望显示歌词条（只读查询）。
+     *
+     * <p><b>它答的是什么</b>：用户 / 宿主的口径——{@link #show(Context)} 之后为 true，
+     * {@link #hide()} 之后为 false。与 {@link #isShowing()} 的区别：那条是「窗此刻在不在屏上」
+     * （副屏还没上电时窗挂不上，但宿主的意愿仍是「要显示」）。
+     *
+     * <p><b>谁在用</b>：{@code cluster/skin/ClusterSkinOverlay} 要在皮肤让位歌词条之前
+     * 知道「用户到底要不要这条歌词」——原本就关着的歌词条不该在撤窗时被它弹起来。
+     * 本方法只读一个字段，不改任何状态。
+     *
+     * @return true 表示宿主已经要过显示且还没撤销
+     */
+    public static boolean isWantedVisible() {
+        return wantVisible;
+    }
+
     // ---------------- 窗口 ----------------
 
     /**

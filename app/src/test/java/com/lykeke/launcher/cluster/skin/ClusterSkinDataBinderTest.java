@@ -155,6 +155,49 @@ public class ClusterSkinDataBinderTest {
     }
 
     @Test
+    public void everyRenderExitSyncsTheCurrentGear() {
+        String code = Strip.comments(
+                SourceProbe.read("cluster/skin/ClusterSkinDataBinder.java"));
+        int syncBodyAt = code.indexOf("private boolean syncGear()");
+        assertTrue("要有个只写一处的挡位同步", syncBodyAt > 0);
+        String sync = code.substring(syncBodyAt, syncBodyAt + 400);
+        assertTrue("档位来自只读静态桥", sync.contains("ParkingState.peekGear()"));
+        assertTrue("档位写回台账", sync.contains("signals.setGear(gear)"));
+        assertEveryRenderExitSyncs(code);
+    }
+
+    /** 每个真正发快照的出口（立即 / 节流放行 / 末帧补发）都要先同步挡位。 */
+    private static void assertEveryRenderExitSyncs(String code) {
+        int emits = 0;
+        int at = 0;
+        while (at >= 0) {
+            at = code.indexOf("sink.render(signals.build());", at + 1);
+            if (at < 0) {
+                break;
+            }
+            emits++;
+            int windowStart = Math.max(0, at - 260);
+            assertTrue("上屏出口前必须先 syncGear()",
+                    code.substring(windowStart, at).contains("syncGear();"));
+        }
+        assertTrue("至少有三处上屏出口（立即、节流放行、末帧补发）", emits >= 3);
+    }
+
+    @Test
+    public void refreshDayNightReReadsTheModeAndRendersOnceWithoutRebuilding() {
+        String code = Strip.comments(
+                SourceProbe.read("cluster/skin/ClusterSkinDataBinder.java"));
+        int at = code.indexOf("public void refreshDayNight()");
+        assertTrue("refreshTheme 的落点必须存在", at > 0);
+        String body = code.substring(at, code.indexOf("private final IAmapBridge.GuideListener"));
+        assertTrue("重读当前日夜档（沿用现有兜底口径）", body.contains("dayNightModeOf()"));
+        assertTrue("写回台账", body.contains("signals.setDayMode("));
+        assertTrue("立即出一帧", body.contains("emitImmediately()"));
+        assertFalse("不得重建跟随", body.contains("start()"));
+        assertFalse("不得停跟随", body.contains("stop()"));
+    }
+
+    @Test
     public void binderSchedulesAPendingReflushAtTheThrottleInterval() {
         ClusterSkinDataBinder binder = binder();
         binder.start();

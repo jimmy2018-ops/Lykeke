@@ -48,6 +48,11 @@ import com.lykeke.launcher.log.AppLog;
  * <p><b>节流</b>：车速与歌词进度走 {@link ClusterSkinThrottle}（≤10Hz），
  * 其余低频事件（导航、车道、日夜、挡位、电量）变化即渲染——它们本来就是事件级的，
  * 再节流只会让「导航开始了」慢半拍出现。
+ *
+ * <p><b>挡位为何在每个上屏出口都重取</b>：档位来自 {@link ParkingState} 这个只读静态桥，
+ * 它没有注册回调的入口，而档位广播不会通知本类。因此每个真正发快照的出口
+ * （节流放行与末帧补发）都同步一次 {@code peekGear()}（纯字段读取，成本极低），
+ * 保证每次上屏的档位都是当前值，而不是「只在 start 时拉过一次」。
  */
 public final class ClusterSkinDataBinder {
 
@@ -156,10 +161,26 @@ public final class ClusterSkinDataBinder {
     }
 
     /**
+     * 重读当前日夜档并立即出一帧（供宿主的 {@code refreshTheme()} 用）。
+     *
+     * <p><b>为什么不重建跟随</b>：stop + start 会把歌词取词线程拆一遍、节流计时清掉、
+     * amap 监听摘再挂。日夜档已经由 {@code onDayNightModeChanged} 实时跟上，
+     * 这里只是「重读一次当前档 + 立即渲染」两个动作，幂等且不碰任何回调注册。
+     */
+    public void refreshDayNight() {
+        if (!started) {
+            return;
+        }
+        signals.setDayMode(dayNightModeOf());
+        emitImmediately();
+    }
+
+    /**
      * 拉一次档位（{@link ParkingState} 是只读静态桥，没有注册回调的入口）。
      *
-     * <p>由宿主在每次屏幕刷新前叫一遍；只在真的变了时才重画，所以它很便宜。
-     * 没变化时返回 false，调用方什么也不做。
+     * <p><b>它不再是唯一入口</b>：每次上屏快照都会同步一次档位（{@link #syncGear()}，
+     * 在节流放行与末帧补发的出口上），因为档位广播到达时本类收不到通知。
+     * 本方法保留给「想立即知道有没有变化」的调用方（单测与宿主），也只是转调同一个同步。
      *
      * @return true 表示档位变了（已写入台账，调用方自己决定要不要马上画）
      */
@@ -167,6 +188,19 @@ public final class ClusterSkinDataBinder {
         if (!started) {
             return false;
         }
+        return syncGear();
+    }
+
+    /**
+     * 把 {@link ParkingState#peekGear()} 当前值写进台账，变了才返回 true。
+     *
+     * <p><b>为何在每个上屏出口都调</b>：档位来自静态桥的字段（纯读取，不取系统服务、
+     * 不开线程），而档位广播不会通知本类。只在 start 时拉一次的话，
+     * 挂皮肤期间换挡（P→D）就永远不上屏，顶部开口一直停在旧档。
+     *
+     * @return true 表示档位相对上次快照变了
+     */
+    private boolean syncGear() {
         String gear = ParkingState.peekGear();
         if (gear == null ? lastGear == null : gear.equals(lastGear)) {
             return false;
@@ -294,6 +328,7 @@ public final class ClusterSkinDataBinder {
         throttle.emitted(ClusterSkinThrottle.Channel.SPEED, now);
         throttle.emitted(ClusterSkinThrottle.Channel.LYRIC, now);
         poster.cancel();
+        syncGear();
         sink.render(signals.build());
     }
 
@@ -309,6 +344,7 @@ public final class ClusterSkinDataBinder {
         }
         long now = clock.nowMs();
         if (throttle.admit(channel, now) == ClusterSkinThrottle.Verdict.EMIT) {
+            syncGear();
             sink.render(signals.build());
             return;
         }
@@ -336,6 +372,7 @@ public final class ClusterSkinDataBinder {
         long now = clock.nowMs();
         throttle.emitted(ClusterSkinThrottle.Channel.SPEED, now);
         throttle.emitted(ClusterSkinThrottle.Channel.LYRIC, now);
+        syncGear();
         sink.render(signals.build());
     }
 

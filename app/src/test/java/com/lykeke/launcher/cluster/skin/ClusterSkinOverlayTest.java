@@ -126,6 +126,85 @@ public class ClusterSkinOverlayTest {
         assertFalse("也不许碰歌词条的任何偏好", code.contains("LyricSettings"));
     }
 
+    // ---------------- 让位与恢复（修 1） ----------------
+
+    @Test
+    public void yieldHappensOnlyWhenTheLyricCardReallyOverlapsTheStripArea() {
+        assertFalse("1920×720：右卡底沿 600、屏高 720，下方还有 120px 留给歌词条，不该让位",
+                ClusterSkinOverlay.shouldYieldToLyric(1920, 720));
+        assertFalse("1280×720：等比不等式后右卡底沿仍在 600（垂直居中留白），不该让位",
+                ClusterSkinOverlay.shouldYieldToLyric(1280, 720));
+        assertFalse("1600×720 同上", ClusterSkinOverlay.shouldYieldToLyric(1600, 720));
+        assertFalse("非正尺寸算不出缩放，不得让位",
+                ClusterSkinOverlay.shouldYieldToLyric(0, 0));
+    }
+
+    @Test
+    public void yieldHappensWhenAShortDisplayPushesTheCardIntoTheStripArea() {
+        // 宽高比大于 8:3 的屏开始让位：1442×600 → scale=0.7510、dy=29.6
+        // → 右卡底沿 = 29.6 + 600×0.7510 = 480.3，屏底带起点 = 600-120 = 480 → 刚叠上
+        assertTrue("1442×600：右卡底沿 480.3 已转进屏底 120px 带，让位",
+                ClusterSkinOverlay.shouldYieldToLyric(1442, 600));
+        assertTrue("同档更高的屏（1680×620）同理",
+                ClusterSkinOverlay.shouldYieldToLyric(1680, 620));
+        assertTrue("极矮屏（1024×480）右卡底沿 400、屏底带起点 360，让位",
+                ClusterSkinOverlay.shouldYieldToLyric(1024, 480));
+    }
+
+    @Test
+    public void yieldFlagIsSetOnlyRightBeforeAnActualHideCall() {
+        String code = Strip.comments(SourceProbe.read(OVERLAY));
+        int hideAt = code.indexOf("ClusterLyricOverlay.hide()");
+        int flagAt = code.indexOf("yieldedLyric = true", hideAt);
+        assertTrue("先真的 hide，再记下让位事实", hideAt > 0 && flagAt > hideAt);
+        assertTrue("记下让位前先问宿主是否本来就要显示歌词条",
+                code.indexOf("ClusterLyricOverlay.isWantedVisible()") > 0);
+        assertTrue("让位判定走可单测的纯函数", code.contains("shouldYieldToLyric("));
+    }
+
+    @Test
+    public void idempotentShowNeverResetsTheYieldRecord() {
+        String code = Strip.comments(SourceProbe.read(OVERLAY));
+        int alreadyShownAt = code.indexOf("render();", code.indexOf("if (view != null)"));
+        assertTrue("幂等分支必须存在", alreadyShownAt > 0);
+        int branchStart = code.lastIndexOf("if (view != null)", alreadyShownAt);
+        int branchEnd = code.indexOf("}", code.indexOf("return;", branchStart));
+        String branch = code.substring(branchStart, branchEnd);
+        assertFalse("已显示时的幂等分支不得动 yieldedLyric",
+                branch.contains("yieldedLyric"));
+    }
+
+    @Test
+    public void hideRestoresTheLyricStripOnlyWhenItHadYieldedAndIsStillWanted() {
+        String code = Strip.comments(SourceProbe.read(OVERLAY));
+        int restoreAt = code.indexOf("private static void restoreLyricIfYielded()");
+        assertTrue("摄窗要有个恢复出口", restoreAt > 0);
+        int hideNowAt = code.indexOf("private static void hideNow()");
+        assertTrue("hideNow 必须调恢复出口",
+                code.indexOf("restoreLyricIfYielded();", hideNowAt) > hideNowAt);
+        String restore = code.substring(restoreAt, code.indexOf("private static void", restoreAt + 40));
+        assertTrue("未让位过就不恢复", restore.contains("if (!yieldedLyric)"));
+        assertTrue("恢复后清标记", restore.contains("yieldedLyric = false"));
+        assertTrue("宿主已经不要显示歌词条时不弹窗",
+                restore.contains("ClusterLyricOverlay.isWantedVisible()"));
+        assertTrue("清标记在 show 之前",
+                restore.indexOf("yieldedLyric = false") < restore.indexOf("ClusterLyricOverlay.show("));
+    }
+
+    @Test
+    public void refreshThemeReReadsTheDayNightModeWithoutRebuildingTheBinder() {
+        String code = Strip.comments(SourceProbe.read(OVERLAY));
+        int start = code.indexOf("public static void refreshTheme()");
+        int from = code.indexOf("runOnMain(", start);
+        int head = code.indexOf("current.refreshDayNight();", from);
+        int tail = code.indexOf("render();", head);
+        assertTrue("refreshTheme 要重读当前日夜档", start > 0 && head > from && tail > head);
+        String body = code.substring(from, tail);
+        assertFalse("不得再 stop 重建跟随（会拆歌词取词线程、清节流计时）",
+                body.contains(".stop()"));
+        assertFalse("不得再 start 重建跟随", body.contains(".start()"));
+    }
+
     @Test
     public void overlayIsRegisteredOnHostLifecycleAndProcessTeardown() {
         String activity = SourceProbe.read("desktop/LauncherActivity.java");
@@ -148,5 +227,15 @@ public class ClusterSkinOverlayTest {
         String code = Strip.comments(SourceProbe.read(OVERLAY));
         assertFalse("不得新增 OverlayStack.Slot（同 z ↔ 互斥 的一一对应会被破坏）",
                 code.contains("OverlayStack.Slot."));
+    }
+
+    @Test
+    public void lyricStripExposesAReadOnlyWantedVisibleQueryForTheYieldContract() {
+        String code = Strip.comments(SourceProbe.read("cluster/ClusterLyricOverlay.java"));
+        int at = code.indexOf("public static boolean isWantedVisible()");
+        assertTrue("让位/恢复靠它问「宿主还要不要歌词条」", at > 0);
+        String body = code.substring(at, code.indexOf("}", at + 40));
+        assertTrue("只读 wantVisible", body.contains("return wantVisible;"));
+        assertFalse("只读查询不得改状态", body.contains("=") || body.contains("hide()"));
     }
 }

@@ -1741,7 +1741,7 @@ MusicSourcesForm（UI）
 | `ClusterSkinOverlay.hide()` | 撤窗 + 停跟随。幂等，没显示时是空操作。 |
 | `ClusterSkinOverlay.isShowing()` | 此刻在不在副屏上。 |
 | `ClusterSkinOverlay.applyEnabled(Context)` | 按 `ClusterSkinSettings.isEnabled` 的落盘值 show / hide。宿主只需调这一个。 |
-| `ClusterSkinOverlay.refreshTheme()` | 重读日夜档并换一帧；没显示时是空操作。 |
+| `ClusterSkinOverlay.refreshTheme()` | 重读日夜档并换一帧（`binder.refreshDayNight()`：重读当前档 + 立即出一帧，不 stop/start 重建跟随）；没显示时是空操作。 |
 
 **开关契约 `ClusterSkinSettings`（`cluster/skin/`，配置类非 UI）**
 - 落盘键 `cluster_skin_enabled`，出厂默认 `false`（皮肤整块盖住副屏原内容，须用户主动同意；先例：`StatusBarHideSettings` / `DockHideSettings`）。
@@ -1775,6 +1775,7 @@ MusicSourcesForm（UI）
 
 **节流契约（`ClusterSkinThrottle`）**
 - 高频通道（车速、歌词进度）≤ 10Hz（`MIN_INTERVAL_MS = 100`）；低频事件（导航起止、车道、日夜、挡位）变化即渲染。
+- 挡位在每个真发快照的出口都重取一次：`emitImmediately` / 节流放行 / 末帧补发三处各调 `syncGear()`（`ParkingState.peekGear()` 是纯字段读取，成本极低）——档位广播不会通知 binder，只在 start 时拉一次会让挂皮肤期间换挡永远不上屏。
 - 车速与歌词**各自计时**：共用一份时间戳时，密集回调会互相吃掉额度，表现为「车速在变、歌词进度看起来卡住」。
 - **末帧必到**：`admit` 返 `DROP` 时仍记账，`dueNow` 到点补发。纯丢弃式节流会让「车速 62→0」那一帧落在窗口内被扔掉，屏幕一直停在 62。
 - 时钟由调用方给（生产 `SystemClock.uptimeMillis`），不 sleep、不起线程，单测可任意推时间。
@@ -1784,7 +1785,7 @@ MusicSourcesForm（UI）
 - 宿主接线（各 1–2 行）：`LauncherActivity.resumeAfterFirstFrame` 里 `applyEnabled(this)`（在歌词条之前）、`onPause` 里 `hide()`、`LauncherTeardown.releaseProcessSingletons` 里 `hide()`。
 
 **与既有副屏元件的关系**
-- **底部歌词条**：皮肤挂上后才 `ClusterLyricOverlay.hide()` 一次让位（矮副屏上右卡下沿会逼近屏底，与贴底沿的歌词条撞上）；**不改任何落盘开关**——「显示过皮肤」不等于「用户关掉了歌词条」。
+- **底部歌词条**：让位建立在可单测的判据上（`ClusterSkinOverlay.shouldYieldToLyric(w,h)`：右下歌词卡底沿的屏幕像素 vs 屏底 `LYRIC_STRIP_HEIGHT_PX = 120` 的保守带子，1920×720 / 1280×720 / 1600×720 / 1024×600 四种支持屏都不重叠，因此不让位）；真重叠且 `ClusterLyricOverlay.isWantedVisible()` 为 true 时，才 `ClusterLyricOverlay.hide()` 一次并记下 `yieldedLyric`；撤窗时按该标记且宿主仍希望显示时 `ClusterLyricOverlay.show(app)` 恢复并清标记——未让位过或用户本来就关着歌词条时绝不调 `show`；**不改任何落盘开关**——「显示过皮肤」不等于「用户关掉了歌词条」。
 - **导航飞屏 Presentation**：并存。皮肤加窗晚于飞屏，天然压在其上；层序语义仍由 `domain/OverlayStack` / `cluster/ClusterLayerOrder` 表达。**不新增 `OverlayStack.Slot`**：`OverlayStackTest.theOnlySameZPairIsTheOnlyExclusivePair` 钉住「同 z ↔ 互斥一一对应」且互斥对正好 1 对，新增同 z 槽位会直接破坏该不变量。
 
 **变约束**
