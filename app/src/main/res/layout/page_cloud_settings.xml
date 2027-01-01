@@ -197,6 +197,130 @@
                     android:textSize="@dimen/text_card_body" />
             </LinearLayout>
 
+            <!-- ===== 音频缓存：不占主路径输入顺序，放在账号之后、高级之前，常显不折叠 ===== -->
+            <LinearLayout
+                android:id="@+id/cloud_settings_section_cache"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/cloud_settings_cache_title"
+                        android:textColor="@color/fg"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tv_cloud_settings_cache_usage"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/cloud_settings_cache_usage_loading"
+                        android:textColor="@color/fg"
+                        android:textSize="@dimen/text_card_body" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_limit_0"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingLeft="6dp"
+                        android:paddingRight="6dp"
+                        android:text="@string/cloud_settings_cache_limit_0" />
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_limit_100"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="8dp"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingLeft="6dp"
+                        android:paddingRight="6dp"
+                        android:text="@string/cloud_settings_cache_limit_100" />
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_limit_200"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="8dp"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingLeft="6dp"
+                        android:paddingRight="6dp"
+                        android:text="@string/cloud_settings_cache_limit_200" />
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_limit_500"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="8dp"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingLeft="6dp"
+                        android:paddingRight="6dp"
+                        android:text="@string/cloud_settings_cache_limit_500" />
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_limit_1024"
+                        style="@style/Button.Small"
+                        android:layout_width="0dp"
+                        android:layout_height="48dp"
+                        android:layout_marginLeft="8dp"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:paddingLeft="6dp"
+                        android:paddingRight="6dp"
+                        android:text="@string/cloud_settings_cache_limit_1024" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <Button
+                        android:id="@+id/btn_cloud_settings_cache_clear"
+                        style="@style/Button.Small"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:text="@string/cloud_settings_cache_clear" />
+
+                    <TextView
+                        android:id="@+id/tv_cloud_settings_cache_status"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginLeft="12dp"
+                        android:layout_weight="1"
+                        android:maxLines="2"
+                        android:text="@string/cloud_settings_cache_limit_hint"
+                        android:textColor="@color/muted_fg"
+                        android:textSize="12sp" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!--
               ===== 高级（默认折叠）=====
               折叠标题是一个 focusable + clickable 的按钮：方向键走到这里按确认键展开，

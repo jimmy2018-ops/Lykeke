@@ -80,6 +80,8 @@ public class CloudSettingsPage extends LinearLayout {
     private View advancedGroup;
     private View closeButton;
     private TextView statusLine;
+    /** 「音频缓存」段：占用、五档上限与清空自成一个控制器，不占主路径连接逻辑。 */
+    private CloudSettingsCachePanel cachePanel;
 
     /** 一次连接测试是否还在跑：跑着就禁按钮，防连点并发起两轮请求。 */
     private boolean testing;
@@ -130,6 +132,7 @@ public class CloudSettingsPage extends LinearLayout {
             LayoutInflater.from(context).inflate(R.layout.page_cloud_settings, this, true);
         }
         collectViews();
+        cachePanel = new CloudSettingsCachePanel(this, store);
         applyPageStyle();
         bindClose(onClose);
         bindScheme();
@@ -153,6 +156,7 @@ public class CloudSettingsPage extends LinearLayout {
         PagePanelStyle.applySection(findViewById(R.id.cloud_settings_section_fallback), night, false);
         PagePanelStyle.applySection(findViewById(R.id.cloud_settings_section_address), night, false);
         PagePanelStyle.applySection(findViewById(R.id.cloud_settings_section_account), night, false);
+        PagePanelStyle.applySection(findViewById(R.id.cloud_settings_section_cache), night, false);
         // 高级区默认是 GONE，套不套面板眼下都看不见；仍需套上，
         // 否则用户一展开就露出一整块没有底的裸字（前四段都是有底的）
         PagePanelStyle.applySection(findViewById(R.id.cloud_settings_section_scheme), night, false);
@@ -171,6 +175,7 @@ public class CloudSettingsPage extends LinearLayout {
                 R.id.cloud_settings_section_fallback,
                 R.id.cloud_settings_section_address,
                 R.id.cloud_settings_section_account,
+                R.id.cloud_settings_section_cache,
                 R.id.cloud_settings_section_scheme,
                 R.id.cloud_settings_section_cert,
                 R.id.cloud_settings_section_root);
@@ -186,6 +191,9 @@ public class CloudSettingsPage extends LinearLayout {
                 R.id.btn_cloud_settings_test);
         FrostedPageChrome.styleGlassButton(saveButton, night, true);
         paintScheme();
+        if (cachePanel != null) {
+            cachePanel.paint(night);
+        }
     }
 
     private void collectViews() {
@@ -583,6 +591,9 @@ public class CloudSettingsPage extends LinearLayout {
     @Override
     protected void onDetachedFromWindow() {
         detached = true;
+        if (cachePanel != null) {
+            cachePanel.detach();
+        }
         clearPasswordField();
         if (worker != null) {
             worker.shutdown();

@@ -1381,6 +1381,25 @@
     <string name="cloud_settings_password_hint">密码，留空表示不改动已存的那一份</string>
     <string name="cloud_settings_root_label">起始目录</string>
     <string name="cloud_settings_root_hint">从哪个目录开始浏览，留空等于服务器根目录 /</string>
+
+    <!-- 音频缓存区：只经 CloudCredentialStore / CloudFileCache 公开接口，上限点了就存，不走底部保存键 -->
+    <string name="cloud_settings_cache_title">音频缓存</string>
+    <string name="cloud_settings_cache_usage_loading">当前占用：统计中…</string>
+    <string name="cloud_settings_cache_usage_format">当前占用：%1$s</string>
+    <string name="cloud_settings_cache_usage_unknown">当前占用：读不出来</string>
+    <string name="cloud_settings_cache_limit_0">0 MB</string>
+    <string name="cloud_settings_cache_limit_100">100 MB</string>
+    <string name="cloud_settings_cache_limit_200">200 MB</string>
+    <string name="cloud_settings_cache_limit_500">500 MB</string>
+    <string name="cloud_settings_cache_limit_1024">1024 MB</string>
+    <string name="cloud_settings_cache_clear">清空缓存</string>
+    <string name="cloud_settings_cache_limit_hint">点上限立即保存，0 MB 表示不缓存</string>
+    <string name="cloud_settings_cache_status_limit">上限已改为 %1$d MB</string>
+    <string name="cloud_settings_cache_status_limit_zero">已设为 0 MB，只在线播放</string>
+    <string name="cloud_settings_cache_status_clearing">正在清空缓存…</string>
+    <string name="cloud_settings_cache_status_cleared">已清空缓存</string>
+    <string name="cloud_settings_cache_status_partial">部分文件正在使用，没全删掉</string>
+    <string name="cloud_settings_cache_status_failed">操作没成功，请再试一次</string>
     <string name="cloud_settings_test">测试连接</string>
     <string name="cloud_settings_save">保存</string>
     <string name="cloud_settings_status_ready">填好地址后按「保存」写入本机，密码不会明文落盘</string>
