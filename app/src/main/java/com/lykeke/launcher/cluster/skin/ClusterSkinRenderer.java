@@ -20,9 +20,10 @@ import com.lykeke.launcher.ui.SoftGlassScheme;
  *   <li>所有以 {@code draw} 开头的方法体里没有任何 {@code new} 分配，也不拼字符串；</li>
  *   <li>刻度（含长刻度数字）只画进一张缓存 Bitmap；只有视图尺寸、缩放或日夜档变了才重建，
  *       重建成功后回收旧 Bitmap（最高约 4 MB，远低于 §6.3 的 8 MB 上限）；车速变化绝不重建；</li>
- *   <li>不用 {@code LAYER_TYPE_HARDWARE}、不铺整屏背景色，透明叠在副屏原画面上（§6.2）；</li>
+ *   <li>不用 {@code LAYER_TYPE_HARDWARE}、不铺整屏背景色；夜间直接透明叠在副屏原画面上，
+ *       日间仅在卡片与中环圆盘足迹内铺半透明深色玻璃薄托底（§6.2）；</li>
  *   <li>左卡走 {@link GlassArea#MAIN} 玻璃，右侧两张卡走 {@link GlassArea#NAV} 玻璃，
- *       色值全经 {@code getResources()} 从 {@link SoftGlassScheme} 角色取，不引新色。</li>
+ *       色值全经 {@code getResources()} 从 {@link GlassArea} 与 {@link SoftGlassScheme} 取，不引新色。</li>
  * </ul>
  */
 final class ClusterSkinRenderer {
@@ -186,19 +187,26 @@ final class ClusterSkinRenderer {
 
     private void drawBandDividers(Canvas canvas) {
         strokePaint.setStrokeWidth(ClusterSkinGeometry.HAIRLINE_DP);
-        strokePaint.setColor(dividerColor);
-        canvas.drawLine(ClusterSkinGeometry.BAND_DIVIDER_1_X, ClusterSkinGeometry.TRACK_TOP,
-                ClusterSkinGeometry.BAND_DIVIDER_1_X, ClusterSkinGeometry.TRACK_BOTTOM, strokePaint);
-        canvas.drawLine(ClusterSkinGeometry.BAND_DIVIDER_2_X, ClusterSkinGeometry.TRACK_TOP,
-                ClusterSkinGeometry.BAND_DIVIDER_2_X, ClusterSkinGeometry.TRACK_BOTTOM, strokePaint);
+        // 日间裸底分带线用浅墨 textMutedColor（1dp 跨两像素 AA 后单列仍达 3.6:1），夜间沿用 dividerColor
+        strokePaint.setColor(dayMode ? textMutedColor : dividerColor);
+        canvas.drawLine(ClusterSkinGeometry.BAND_DIVIDER_1_X, ClusterSkinGeometry.TRACK_TOP, ClusterSkinGeometry.BAND_DIVIDER_1_X, ClusterSkinGeometry.TRACK_BOTTOM, strokePaint);
+        canvas.drawLine(ClusterSkinGeometry.BAND_DIVIDER_2_X, ClusterSkinGeometry.TRACK_TOP, ClusterSkinGeometry.BAND_DIVIDER_2_X, ClusterSkinGeometry.TRACK_BOTTOM, strokePaint);
     }
 
     private void drawCenterRing(Canvas canvas, ClusterSkinState state, float fraction, float scale) {
+        // 日间薄托底圆盘（夜间不画）：半径取刻度缓存画布半宽 210dp，盖住底弧/刻度/刻度数字且不碰分带线
+        if (dayMode) {
+            float discR = ClusterSkinGeometry.TICK_BITMAP_LOGICAL / 2f;
+            fillPaint.setColor(mainFillColor);
+            canvas.drawCircle(ClusterSkinGeometry.RING_CENTER_X, ClusterSkinGeometry.RING_CENTER_Y, discR, fillPaint);
+            strokePaint.setStrokeWidth(ClusterSkinGeometry.HAIRLINE_DP);
+            strokePaint.setColor(mainEdgeColor);
+            canvas.drawCircle(ClusterSkinGeometry.RING_CENTER_X, ClusterSkinGeometry.RING_CENTER_Y, discR, strokePaint);
+        }
         // 底弧（270° 槽）与进度弧共用 10dp 线宽，开口朝上；speed=0 时进度弧 sweep=0，底弧与刻度仍在
         strokePaint.setStrokeWidth(ClusterSkinGeometry.RING_STROKE);
         strokePaint.setColor(dividerColor);
-        canvas.drawArc(ringRect, ClusterSkinGeometry.ARC_START_DEG,
-                ClusterSkinGeometry.ARC_SPAN_DEG, false, strokePaint);
+        canvas.drawArc(ringRect, ClusterSkinGeometry.ARC_START_DEG, ClusterSkinGeometry.ARC_SPAN_DEG, false, strokePaint);
         float sweep = ClusterSkinGeometry.sweepForFraction(fraction);
         if (sweep > 0f) {
             strokePaint.setColor(accentColor);
@@ -217,8 +225,7 @@ final class ClusterSkinRenderer {
         textPaint.setTextSize(speedSize);
         textPaint.setColor(textPrimaryColor);
         textPaint.getFontMetrics(speedMetrics);
-        float speedBase = ClusterSkinGeometry.centerBaseline(
-                ClusterSkinGeometry.SPEED_CENTER_Y, speedMetrics.ascent, speedMetrics.descent);
+        float speedBase = ClusterSkinGeometry.centerBaseline(ClusterSkinGeometry.SPEED_CENTER_Y, speedMetrics.ascent, speedMetrics.descent);
         canvas.drawText(state.getSpeedText(), ClusterSkinGeometry.RING_CENTER_X, speedBase, textPaint);
 
         float unitSize = spToLogicalPx(ClusterSkinGeometry.UNIT_SP, scale);
@@ -226,8 +233,7 @@ final class ClusterSkinRenderer {
         textPaint.setTextSize(unitSize);
         textPaint.setColor(textMutedColor);
         textPaint.getFontMetrics(unitMetrics);
-        float unitBase = ClusterSkinGeometry.unitBaselineBelow(
-                speedBase, speedMetrics.descent, unitMetrics.ascent);
+        float unitBase = ClusterSkinGeometry.unitBaselineBelow(speedBase, speedMetrics.descent, unitMetrics.ascent);
         canvas.drawText(UNIT_LABEL, ClusterSkinGeometry.RING_CENTER_X, unitBase, textPaint);
 
         String top = state.getTopSlotText();
@@ -236,8 +242,7 @@ final class ClusterSkinRenderer {
             textPaint.setTextSize(spToLogicalPx(ClusterSkinGeometry.TOP_SLOT_SP, scale));
             textPaint.setColor(accentColor);
             textPaint.getFontMetrics(unitMetrics);
-            float topBase = ClusterSkinGeometry.centerBaseline(
-                    ClusterSkinGeometry.TOP_SLOT_CENTER_Y, unitMetrics.ascent, unitMetrics.descent);
+            float topBase = ClusterSkinGeometry.centerBaseline(ClusterSkinGeometry.TOP_SLOT_CENTER_Y, unitMetrics.ascent, unitMetrics.descent);
             canvas.drawText(top, ClusterSkinGeometry.RING_CENTER_X, topBase, textPaint);
         }
     }
@@ -251,25 +256,17 @@ final class ClusterSkinRenderer {
         drawGlassCard(canvas, leftRect, mainFillColor, mainEdgeColor, alpha);
         if (state.isLaneGridVisible()) {
             drawLaneGrid(canvas, state, alpha);
-            drawLaneHint(canvas, state.getLaneHintText(), laneHintSlot,
-                    ClusterSkinGeometry.LANE_INNER_LEFT, ClusterSkinGeometry.LANE_HINT_CENTER_Y,
-                    Paint.Align.LEFT, alpha, scale);
+            drawLaneHint(canvas, state.getLaneHintText(), laneHintSlot, ClusterSkinGeometry.LANE_INNER_LEFT, ClusterSkinGeometry.LANE_HINT_CENTER_Y, Paint.Align.LEFT, alpha, scale);
         } else if (state.isLaneArrowFallback()) {
-            drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.FALLBACK_ARROW_X,
-                    ClusterSkinGeometry.FALLBACK_ARROW_Y, ClusterSkinGeometry.FALLBACK_ARROW_SIZE,
-                    accentColor, alpha);
-            drawLaneHint(canvas, state.getLaneHintText(), fallbackHintSlot,
-                    ClusterSkinGeometry.FALLBACK_ARROW_X, ClusterSkinGeometry.FALLBACK_HINT_Y,
-                    Paint.Align.CENTER, alpha, scale);
+            drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.FALLBACK_ARROW_X, ClusterSkinGeometry.FALLBACK_ARROW_Y, ClusterSkinGeometry.FALLBACK_ARROW_SIZE, accentColor, alpha);
+            drawLaneHint(canvas, state.getLaneHintText(), fallbackHintSlot, ClusterSkinGeometry.FALLBACK_ARROW_X, ClusterSkinGeometry.FALLBACK_HINT_Y, Paint.Align.CENTER, alpha, scale);
         }
     }
 
     private void drawLaneHint(Canvas canvas, String text, TextSlot slot, float x, float centerY,
                               Paint.Align align, float alpha, float scale) {
         if (!text.isEmpty()) {
-            drawFittedText(canvas, slot, text, x, centerY, ClusterSkinGeometry.LANE_INNER_WIDTH,
-                    spToLogicalPx(ClusterSkinGeometry.LYRIC_SP, scale), textMutedColor,
-                    false, align, alpha);
+            drawFittedText(canvas, slot, text, x, centerY, ClusterSkinGeometry.LANE_INNER_WIDTH, spToLogicalPx(ClusterSkinGeometry.LYRIC_SP, scale), textMutedColor, false, align, alpha);
         }
     }
 
@@ -281,8 +278,7 @@ final class ClusterSkinRenderer {
                 drawLaneCellBox(canvas, recommended, alpha);
                 float cx = (laneRect[0] + laneRect[2]) / 2f;
                 float cy = (laneRect[1] + laneRect[3]) / 2f;
-                drawArrow(canvas, LANE_ARROW_UNIT, cx, cy, ClusterSkinGeometry.LANE_ARROW_SIZE,
-                        recommended ? accentColor : textMutedColor, alpha);
+                drawArrow(canvas, LANE_ARROW_UNIT, cx, cy, ClusterSkinGeometry.LANE_ARROW_SIZE, recommended ? accentColor : textMutedColor, alpha);
             }
         }
         if (state.hasMoreLanesHint() && ClusterSkinGeometry.laneCellRect(visible, visible - 1, laneRect)) {
@@ -324,22 +320,14 @@ final class ClusterSkinRenderer {
         float cardH = navRect[3] - navRect[1];
         float top = navRect[1];
         float left = navRect[0];
-        drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.navArrowCenterX(left),
-                ClusterSkinGeometry.navTitleCenterY(top, cardH), ClusterSkinGeometry.NAV_ARROW_SIZE,
-                accentColor, alpha);
+        drawArrow(canvas, NAV_ARROW_UNIT, ClusterSkinGeometry.navArrowCenterX(left), ClusterSkinGeometry.navTitleCenterY(top, cardH), ClusterSkinGeometry.NAV_ARROW_SIZE, accentColor, alpha);
         String title = state.getNavTitleText();
         if (!title.isEmpty()) {
-            drawFittedText(canvas, titleSlot, title, ClusterSkinGeometry.navTitleLeftX(left),
-                    ClusterSkinGeometry.navTitleCenterY(top, cardH),
-                    ClusterSkinGeometry.navTitleMaxWidth(cardW),
-                    spToLogicalPx(ClusterSkinGeometry.ROAD_NAME_SP, scale), textSecondaryColor,
-                    true, Paint.Align.LEFT, alpha);
+            drawFittedText(canvas, titleSlot, title, ClusterSkinGeometry.navTitleLeftX(left), ClusterSkinGeometry.navTitleCenterY(top, cardH),
+                    ClusterSkinGeometry.navTitleMaxWidth(cardW), spToLogicalPx(ClusterSkinGeometry.ROAD_NAME_SP, scale), textSecondaryColor, true, Paint.Align.LEFT, alpha);
         }
-        drawFittedText(canvas, distanceSlot, state.getDistanceText(), left + cardW / 2f,
-                ClusterSkinGeometry.navDistanceCenterY(top, cardH),
-                cardW - 2f * ClusterSkinGeometry.CARD_INSET,
-                spToLogicalPx(ClusterSkinGeometry.TOP_SLOT_SP, scale), textMutedColor,
-                false, Paint.Align.CENTER, alpha);
+        drawFittedText(canvas, distanceSlot, state.getDistanceText(), left + cardW / 2f, ClusterSkinGeometry.navDistanceCenterY(top, cardH),
+                cardW - 2f * ClusterSkinGeometry.CARD_INSET, spToLogicalPx(ClusterSkinGeometry.TOP_SLOT_SP, scale), textMutedColor, false, Paint.Align.CENTER, alpha);
     }
 
     // ---------------- 右卡二：歌词卡（独立 NAV 玻璃 + 单行省略 + 进度高亮条） ----------------
@@ -353,12 +341,9 @@ final class ClusterSkinRenderer {
         float cardH = lyricRect[3] - lyricRect[1];
         float left = lyricRect[0];
         float top = lyricRect[1];
-        drawFittedText(canvas, lyricSlot, state.getLyricText(),
-                left + ClusterSkinGeometry.CARD_INSET,
-                ClusterSkinGeometry.lyricTextCenterY(top, cardH),
-                cardW - 2f * ClusterSkinGeometry.CARD_INSET,
-                spToLogicalPx(ClusterSkinGeometry.LYRIC_SP, scale), textMutedColor,
-                false, Paint.Align.LEFT, alpha);
+        drawFittedText(canvas, lyricSlot, state.getLyricText(), left + ClusterSkinGeometry.CARD_INSET,
+                ClusterSkinGeometry.lyricTextCenterY(top, cardH), cardW - 2f * ClusterSkinGeometry.CARD_INSET,
+                spToLogicalPx(ClusterSkinGeometry.LYRIC_SP, scale), textMutedColor, false, Paint.Align.LEFT, alpha);
         ClusterSkinGeometry.lyricBarRects(lyricRect, state.getLyricProgress(), barTrack, barFill);
         drawBarRect(canvas, barTrack, dividerColor, alpha);
         if (barFill[2] > barFill[0]) {
@@ -407,8 +392,7 @@ final class ClusterSkinRenderer {
             return;
         }
         textPaint.getFontMetrics(fontMetrics);
-        float baseline = ClusterSkinGeometry.centerBaseline(
-                centerY, fontMetrics.ascent, fontMetrics.descent);
+        float baseline = ClusterSkinGeometry.centerBaseline(centerY, fontMetrics.ascent, fontMetrics.descent);
         canvas.drawText(shown, x, baseline, textPaint);
     }
 
@@ -428,6 +412,10 @@ final class ClusterSkinRenderer {
     // ---------------- 调色板与箭头 Path（顶点乘 size 直接落逻辑像素） ----------------
 
     private void loadPalette() {
+        if (dayMode) {
+            loadDayPalette();
+            return;
+        }
         int mode = dayMode ? 0 : 1; // DayNightHelper.MODE_DAY=0 / MODE_NIGHT=1
         mainFillColor = GlassArea.fillColorWithAlpha(resources, GlassArea.MAIN, mode);
         navFillColor = GlassArea.fillColorWithAlpha(resources, GlassArea.NAV, mode);
@@ -439,6 +427,36 @@ final class ClusterSkinRenderer {
         accentColor = roleColor(SoftGlassScheme.ROLE_ACCENT, mode);
         accent20Color = (accentColor & COLOR_RGB_MASK) | ACCENT_20_ALPHA_MASK;
         dividerColor = roleColor(SoftGlassScheme.ROLE_DIVIDER, mode);
+    }
+
+    /**
+     * 日间「薄托底 + 浅墨」（规则与数值推导见 {@link ClusterSkinBacking} 与 §6.2）：
+     * 托底填充只取 {@code MAIN}/{@code NAV} 黑玻璃 RGB + 现有 {@code sg_scrim_night} alpha（0xB3），
+     * 不叠白玻璃层；边取夜间极性亮发丝边；分带线/环底弧取日间玻璃白 RGB + 现有 DOCK alpha（0x66）。
+     * 仅日间走这里，夜间 {@link #loadPalette()} 分支逐字未动。
+     */
+    private void loadDayPalette() {
+        int scrimAlpha = ClusterSkinBacking.alphaOf(roleColor(SoftGlassScheme.ROLE_SCRIM, 1));
+        mainFillColor = GlassArea.fillColor(resources, GlassArea.MAIN, 1, scrimAlpha);
+        navFillColor = GlassArea.fillColor(resources, GlassArea.NAV, 1, scrimAlpha);
+        mainEdgeColor = GlassArea.edgeColor(resources, GlassArea.MAIN, 1);
+        navEdgeColor = GlassArea.edgeColor(resources, GlassArea.NAV, 1);
+        double ref = ClusterSkinBacking.referenceSurfaceLuminance(mainFillColor, navFillColor);
+        textPrimaryColor = dayInk(ref, SoftGlassScheme.ROLE_TEXT_PRIMARY);
+        textSecondaryColor = dayMutedInk(ref, SoftGlassScheme.ROLE_TEXT_SECONDARY);
+        textMutedColor = dayMutedInk(ref, SoftGlassScheme.ROLE_TEXT_MUTED);
+        accentColor = dayInk(ref, SoftGlassScheme.ROLE_ACCENT);
+        accent20Color = (accentColor & COLOR_RGB_MASK) | ACCENT_20_ALPHA_MASK;
+        dividerColor = GlassArea.fillColor(resources, GlassArea.NAV, 0, GlassArea.DOCK_MAX_FILL_ALPHA);
+    }
+
+    private int dayInk(double ref, int role) {
+        return ClusterSkinBacking.ink(ref, roleColor(role, 0), roleColor(role, 1));
+    }
+
+    private int dayMutedInk(double ref, int role) {
+        return ClusterSkinBacking.mutedInk(ref, roleColor(role, 0), roleColor(role, 1),
+                roleColor(SoftGlassScheme.ROLE_TEXT_PRIMARY, 0), roleColor(SoftGlassScheme.ROLE_TEXT_PRIMARY, 1));
     }
 
     private int roleColor(int role, int mode) {

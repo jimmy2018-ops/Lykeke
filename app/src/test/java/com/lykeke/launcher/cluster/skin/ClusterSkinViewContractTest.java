@@ -28,10 +28,10 @@ public class ClusterSkinViewContractTest {
     private static final String SKIN_DIR = "app/src/main/java/com/lykeke/launcher/cluster/skin/";
     private static final String[] MAIN_FILES = {
         "ClusterSkinState.java", "ClusterSkinGeometry.java", "ClusterSkinText.java",
-        "ClusterSkinRenderer.java", "ClusterSkinView.java"
+        "ClusterSkinRenderer.java", "ClusterSkinView.java", "ClusterSkinBacking.java"
     };
     private static final String[] PURE_FILES = {
-        "ClusterSkinState.java", "ClusterSkinGeometry.java", "ClusterSkinText.java"
+        "ClusterSkinState.java", "ClusterSkinGeometry.java", "ClusterSkinText.java", "ClusterSkinBacking.java"
     };
 
     @Test
