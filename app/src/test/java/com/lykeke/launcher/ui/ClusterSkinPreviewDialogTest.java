@@ -383,13 +383,27 @@ public class ClusterSkinPreviewDialogTest {
     @Test
     public void directionAMappingIsLeftLaneMiddleRingRightNavAndLyric() {
         ClusterSkinState s = ClusterSkinPreviewDialog.sampleSkinState(true);
-        float[] left = new float[4], nav = new float[4], lyric = new float[4];
-        assertTrue(ClusterSkinGeometry.leftCardRect(s, left) && ClusterSkinGeometry.navCardRect(s, nav) && ClusterSkinGeometry.lyricCardRect(s, lyric));
-        assertTrue("左带=左车道（含 1 号分隔线与兜底箭头）", left[2] < ClusterSkinGeometry.BAND_DIVIDER_1_X && ClusterSkinGeometry.FALLBACK_ARROW_X > left[0] && ClusterSkinGeometry.FALLBACK_ARROW_X < left[2]);
-        assertTrue("中带=中速度环（两条分隔线之间）", ClusterSkinGeometry.RING_BOX_LEFT > ClusterSkinGeometry.BAND_DIVIDER_1_X && ClusterSkinGeometry.RING_BOX_RIGHT < ClusterSkinGeometry.BAND_DIVIDER_2_X);
-        assertTrue("右带=右导航+歌词（右分隔线右侧上下排列不重叠）",
-                nav[0] > ClusterSkinGeometry.BAND_DIVIDER_2_X && lyric[0] >= ClusterSkinGeometry.RIGHT_CARD_LEFT
-                        && nav[2] <= ClusterSkinGeometry.RIGHT_CARD_RIGHT && lyric[2] <= ClusterSkinGeometry.RIGHT_CARD_RIGHT && nav[3] <= lyric[1]);
+        float[] speed = new float[4], center = new float[4], tpms = new float[4];
+        float[] navBand = new float[4], car = new float[4];
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_SPEED, speed));
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_CENTER, center));
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_TPMS, tpms));
+        assertTrue(ClusterSkinGeometry.navBandRect(navBand) && ClusterSkinGeometry.centerCarRect(car));
+
+        float speedCenterX = (speed[0] + speed[2]) * 0.5f;
+        float tpmsCenterX = (tpms[0] + tpms[2]) * 0.5f;
+        assertTrue("左带=时间/车速/功率，位于中央底台车左侧", speedCenterX < 960f && speed[2] < car[0]);
+        assertTrue("中带=底台车与能量波（不被导航条压住）", center[0] < car[0] && center[2] > car[2]
+                && navBand[3] <= car[1]);
+        assertTrue("右胎压独立成区，位于中央车右侧；顶部导航条横向跨在中带上方",
+                tpms[0] > car[2] && tpmsCenterX > 960f && navBand[0] < car[0] && navBand[2] > car[2]);
+
+        ClusterSkinState visible = s.toBuilder().navActive(true)
+                .naviCasting(false).musicCasting(false).build();
+        assertEquals(ClusterSkinGeometry.MASK_NAV | ClusterSkinGeometry.MASK_CENTER
+                | ClusterSkinGeometry.MASK_TPMS, ClusterSkinGeometry.cardVisibilityMask(visible));
+        ClusterSkinState casted = visible.toBuilder().naviCasting(true).musicCasting(true).build();
+        assertEquals(ClusterSkinGeometry.MASK_NAV, ClusterSkinGeometry.cardVisibilityMask(casted));
     }
 
     // ---------------- 夹具与纯函数校验 ----------------
@@ -419,33 +433,24 @@ public class ClusterSkinPreviewDialogTest {
         float dy = ClusterSkinGeometry.offsetYFor(stageW, stageH);
         assertTrue("居中留白偏移恒非负", dx >= 0f && dy >= 0f);
 
-        // 左带（左卡整块 60..420 × 120..600）
-        assertBoxStrictlyInside(ClusterSkinGeometry.LEFT_CARD_LEFT, ClusterSkinGeometry.TRACK_TOP,
-                ClusterSkinGeometry.LEFT_CARD_RIGHT,
-                ClusterSkinGeometry.TRACK_TOP + ClusterSkinGeometry.TRACK_HEIGHT,
-                scale, dx, dy, stageW, stageH);
-        // 中带（速度环 + 刻度整圈逻辑盒）
-        float halfTick = ClusterSkinGeometry.TICK_BITMAP_LOGICAL / 2f;
-        assertBoxStrictlyInside(ClusterSkinGeometry.RING_CENTER_X - halfTick,
-                ClusterSkinGeometry.RING_CENTER_Y - halfTick,
-                ClusterSkinGeometry.RING_CENTER_X + halfTick,
-                ClusterSkinGeometry.RING_CENTER_Y + halfTick,
-                scale, dx, dy, stageW, stageH);
-        // 右带（右卡整块 1500..1860 × 120..600）
-        assertBoxStrictlyInside(ClusterSkinGeometry.RIGHT_CARD_LEFT, ClusterSkinGeometry.TRACK_TOP,
-                ClusterSkinGeometry.RIGHT_CARD_RIGHT,
-                ClusterSkinGeometry.TRACK_TOP + ClusterSkinGeometry.TRACK_HEIGHT,
-                scale, dx, dy, stageW, stageH);
+        float[] speed = new float[4], center = new float[4], tpms = new float[4], car = new float[4];
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_SPEED, speed));
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_CENTER, center));
+        assertTrue(ClusterSkinGeometry.zoneContentRect(ClusterSkinGeometry.ZONE_TPMS, tpms));
+        assertTrue(ClusterSkinGeometry.centerCarRect(car));
+
+        assertBoxStrictlyInside(speed[0], speed[1], speed[2], speed[3], scale, dx, dy, stageW, stageH);
+        assertBoxStrictlyInside(center[0], center[1], center[2], center[3], scale, dx, dy, stageW, stageH);
+        assertBoxStrictlyInside(tpms[0], tpms[1], tpms[2], tpms[3], scale, dx, dy, stageW, stageH);
+        assertBoxStrictlyInside(car[0], car[1], car[2], car[3], scale, dx, dy, stageW, stageH);
         // 整张 1920×720 逻辑画布也完整落在 stage 像素内（不裁切）
         assertTrue(dx >= -0.01f && dy >= -0.01f);
         assertTrue(dx + ClusterSkinGeometry.BASE_WIDTH * scale <= stageW + 0.01f);
         assertTrue(dy + ClusterSkinGeometry.BASE_HEIGHT * scale <= stageH + 0.01f);
 
-        float leftCenter = dx + (ClusterSkinGeometry.LEFT_CARD_LEFT
-                + ClusterSkinGeometry.LEFT_CARD_WIDTH / 2f) * scale;
-        float midCenter = dx + ClusterSkinGeometry.RING_CENTER_X * scale;
-        float rightCenter = dx + (ClusterSkinGeometry.RIGHT_CARD_LEFT
-                + ClusterSkinGeometry.RIGHT_CARD_WIDTH / 2f) * scale;
+        float leftCenter = dx + (speed[0] + speed[2]) * 0.5f * scale;
+        float midCenter = dx + ClusterSkinGeometry.CAR_CENTER_X * scale;
+        float rightCenter = dx + (tpms[0] + tpms[2]) * 0.5f * scale;
         assertTrue(leftCenter < midCenter && midCenter < rightCenter);
     }
 

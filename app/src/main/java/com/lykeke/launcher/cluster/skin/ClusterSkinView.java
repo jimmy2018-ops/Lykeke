@@ -27,8 +27,8 @@ import android.view.animation.LinearInterpolator;
  *       + {@link LinearInterpolator}，120ms；停车态跳过；一次最多一条动效在跑；</li>
  *   <li>{@code onDraw} 与各 {@code draw*} 方法零 {@code new}：所有 Paint / RectF / Path / String
  *       都由 {@link ClusterSkinRenderer} 在构造与状态缓存里提前持有；</li>
- *   <li>刻度 Bitmap 缓存由 {@link ClusterSkinRenderer} 管理：尺寸 / 缩放 / 日夜不变不重建，
- *       视图尺寸变化（{@code onSizeChanged}）或离窗（{@code onDetachedFromWindow}）时回收；</li>
+ *   <li>光晕、阴影、薄底板与车模位图全部由 {@link ClusterSkinRenderer} 在构造时一次性预建；
+ *       尺寸变化与离窗只调非破坏性 release()，不 recycle 位图、不在下一帧重建；</li>
  *   <li>{@code onMeasure} 尺寸稳定、永不请求 {@code requestLayout}（避免 wrap_content 自激重排）。</li>
  * </ul>
  */
@@ -120,7 +120,7 @@ public class ClusterSkinView extends View {
         return ClusterSkinGeometry.isDisplaySupported(displayWidthPx, displayHeightPx);
     }
 
-    /** 当前快照（永不为 null；未喂数据时是降级到只剩中环的空快照）。 */
+    /** 当前快照（永不为 null；未喂数据时是各项走降级真值的空快照）。 */
     public ClusterSkinState getState() {
         return state;
     }
@@ -134,13 +134,14 @@ public class ClusterSkinView extends View {
         return displayedProgress;
     }
 
-    /** 日夜档切换：只换玻璃与文字色，不重排、不动画。 */
+    /** 日夜档切换：换色板与预建日夜薄底/光晕，不重排、不动画。 */
     public void setDayMode(boolean dayMode) {
         boolean changed = this.dayMode != dayMode;
         this.dayMode = dayMode;
         renderer.setDayMode(dayMode);
         if (changed) {
             state = state.toBuilder().dayMode(dayMode).build();
+            renderer.render(state);
         }
         cancelRunningAnimation();
         settleToTargets();
@@ -149,7 +150,8 @@ public class ClusterSkinView extends View {
 
     /**
      * 喂入一帧不可变快照（纯 UI 数据，非车信号对象）：
-     * 中环车速比例、卡位出现走 120ms 线性过渡；无变化时直接落定（但第一帧永远立即重绘，不空帧）。
+     * 速度比例、卡位出现走 120ms 线性过渡；无变化时直接落定（但第一帧永远立即重绘，不空帧）。
+     * 字符串格式化、单位拆分与路名限宽截断都在 render(state) 非绘制阶段完成。
      */
     public void render(ClusterSkinState next) {
         ClusterSkinState s = next == null ? ClusterSkinState.empty() : next;
@@ -162,6 +164,7 @@ public class ClusterSkinView extends View {
         int newMask = ClusterSkinGeometry.cardVisibilityMask(s);
         float targetProgress = s.getSpeedFraction();
         state = s;
+        renderer.render(s);
 
         if (s.isParked() || dayChanged || !attached) {
             cancelRunningAnimation();
