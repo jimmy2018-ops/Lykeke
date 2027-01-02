@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewParent;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -13,6 +14,7 @@ import android.widget.Toast;
 
 import com.lykeke.launcher.music.LyricLine;
 import com.lykeke.launcher.music.Music;
+import com.lykeke.launcher.music.MusicSearchPage;
 import com.lykeke.launcher.music.Song;
 import com.lykeke.launcher.music.Source;
 import com.lykeke.launcher.ui.PageNightMode;
@@ -47,6 +49,9 @@ class MusicSearchHelper {
 
     private boolean busy;
 
+    /** 包级回调：列表/歌词/状态渲染完成后触发，宿主借此重刷行玻璃与自适应墨色。 */
+    Runnable onRowsRendered;
+
     MusicSearchHelper(Context context, ExecutorService io, Handler main,
                       LinearLayout songBox, LinearLayout lyricBox,
                       TextView tvLyricTitle, View divider,
@@ -60,6 +65,35 @@ class MusicSearchHelper {
         this.divider = divider;
         this.tvStatus = tvStatus;
         this.btnSearch = btnSearch;
+        this.onRowsRendered = defaultHostCallback(songBox);
+    }
+
+    void setOnRowsRendered(Runnable onRowsRendered) {
+        this.onRowsRendered = onRowsRendered;
+    }
+
+    private void notifyRowsRendered() {
+        if (onRowsRendered != null) {
+            onRowsRendered.run();
+        }
+    }
+
+    private static Runnable defaultHostCallback(View start) {
+        View node = start;
+        while (node != null) {
+            if (node instanceof MusicSearchPage) {
+                final MusicSearchPage host = (MusicSearchPage) node;
+                return new Runnable() {
+                    @Override
+                    public void run() {
+                        host.refreshGlassContent();
+                    }
+                };
+            }
+            ViewParent parent = node.getParent();
+            node = parent instanceof View ? (View) parent : null;
+        }
+        return null;
     }
 
     /**
@@ -140,6 +174,7 @@ class MusicSearchHelper {
         lyricBox.removeAllViews();
         tvLyricTitle.setVisibility(View.GONE);
         divider.setVisibility(View.GONE);
+        notifyRowsRendered();
     }
 
     private void executeSearch(final String kw, final Source src) {
@@ -160,6 +195,7 @@ class MusicSearchHelper {
         btnSearch.setEnabled(true);
         if (songs.isEmpty()) {
             tvStatus.setText(context.getString(R.string.search_failed) + "：" + kw);
+            notifyRowsRendered();
             return;
         }
         tvStatus.setText(songs.size() + " 条结果");
@@ -171,6 +207,7 @@ class MusicSearchHelper {
             busy = false;
             btnSearch.setEnabled(true);
             tvStatus.setText(context.getString(R.string.search_failed) + "：" + e.getMessage());
+            notifyRowsRendered();
         });
     }
 
@@ -183,6 +220,7 @@ class MusicSearchHelper {
             bindSongRow(row, song, i + 1);
             songBox.addView(row);
         }
+        notifyRowsRendered();
     }
 
     private void bindSongRow(View row, final Song song, int rank) {
@@ -206,7 +244,8 @@ class MusicSearchHelper {
         tvLyricTitle.setText(song.title + (song.artist.isEmpty() ? "" : " — " + song.artist));
         divider.setVisibility(View.VISIBLE);
         lyricBox.removeAllViews();
-        addLyricView(context.getString(R.string.lyric_loading), color(COLOR_RES_MUTED));
+        addLyricView(context.getString(R.string.lyric_loading), color(COLOR_RES_FG_ALT));
+        notifyRowsRendered();
 
         io.execute(() -> {
             try {
@@ -218,21 +257,36 @@ class MusicSearchHelper {
         });
     }
 
+    /** 取证入口：直接喂一批歌词行，跳过网络取词（模拟器无外网时用）。 */
+    void renderLyricsDirect(List<LyricLine> lines) {
+        renderLyrics(lines);
+    }
+
+    /** 取证入口：只把歌词标题与分隔线亮起来，不发网络请求。 */
+    void showLyricPanelDirect(Song song) {
+        tvLyricTitle.setVisibility(View.VISIBLE);
+        tvLyricTitle.setText(song.title + (song.artist.isEmpty() ? "" : " — " + song.artist));
+        divider.setVisibility(View.VISIBLE);
+        notifyRowsRendered();
+    }
+
     private void renderLyrics(List<LyricLine> lines) {
         lyricBox.removeAllViews();
         if (lines.isEmpty()) {
             addLyricView(context.getString(R.string.lyric_empty), color(COLOR_RES_MUTED));
-            return;
+        } else {
+            for (int i = 0; i < lines.size(); i++) {
+                addLyricView(lines.get(i).text, color(COLOR_RES_FG));
+            }
         }
-        for (int i = 0; i < lines.size(); i++) {
-            addLyricView(lines.get(i).text, color(i % 2 == 0 ? COLOR_RES_FG : COLOR_RES_FG_ALT));
-        }
+        notifyRowsRendered();
     }
 
     private void postLyricError() {
         main.post(() -> {
             lyricBox.removeAllViews();
             addLyricView(context.getString(R.string.no_lyric), color(COLOR_RES_WARN));
+            notifyRowsRendered();
         });
     }
 

@@ -15,6 +15,7 @@
 
     <!-- 标题行：「返回」由 PageOverlay 在右上角补，本页不自带第二个退出 -->
     <TextView
+        android:id="@+id/tvSearchTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="6dp"
@@ -24,6 +25,7 @@
         android:textStyle="bold" />
 
     <TextView
+        android:id="@+id/tvSearchIntro"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingBottom="12dp"
@@ -64,7 +66,7 @@
 
         <Button
             android:id="@+id/btnSearch"
-            style="@style/Button.Primary"
+            style="@style/Button.Small"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="10dp"
@@ -107,21 +109,33 @@
                 android:background="@color/divider"
                 android:visibility="gone" />
 
-            <TextView
-                android:id="@+id/tvLyricTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="8dp"
-                android:textColor="@color/accent"
-                android:textSize="@dimen/text_card_body"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
             <LinearLayout
-                android:id="@+id/lyricLines"
+                android:id="@+id/lyricGlassPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:paddingLeft="12dp"
+                android:paddingTop="8dp"
+                android:paddingRight="12dp"
+                android:paddingBottom="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvLyricTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingBottom="8dp"
+                    android:textColor="@color/fg"
+                    android:textSize="@dimen/text_card_body"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/lyricLines"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
         </LinearLayout>
     </ScrollView>
 </LinearLayout>

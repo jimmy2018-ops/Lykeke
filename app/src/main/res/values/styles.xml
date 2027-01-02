@@ -22,13 +22,13 @@
         <item name="android:paddingRight">18dp</item>
     </style>
 
+    <!-- 在线音乐结果行：只保留排布/内边距/行间距，玻璃行底由 MusicSearchPage 铺 FrostedFocusCard。 -->
     <style name="SongRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:background">@drawable/song_row</item>
         <item name="android:paddingLeft">14dp</item>
-        <item name="android:paddingRight">14dp</item>
+        <item name="android:paddingRight">22dp</item>
         <item name="android:paddingTop">10dp</item>
         <item name="android:paddingBottom">10dp</item>
         <item name="android:layout_marginTop">6dp</item>

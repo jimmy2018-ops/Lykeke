@@ -165,6 +165,18 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.Lykeke" />
         <!--
+          音乐搜索页的取证页。
+          模拟器没有外网（实测 ping 8.8.8.8 全丢），搜索永远停在「正在搜索…」，
+          结果行玻璃 / 行墨色 / 歌词玻璃面板三块就永远拍不到——
+          没有这张页就验不实本轮这三处改动。
+        -->
+        <activity
+            android:name="com.lykeke.launcher.MusicSearchPageProbeActivity"
+            android:exported="true"
+            android:label="音乐搜索页 取证"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.Lykeke" />
+        <!--
           这七屏在生产路径上分别藏在工具箱里 / 设置里 / Dock 浮层里，
           而音乐页的「有歌 + 有歌词」那一态在模拟器上验不了（扫不出曲库）——
           没有这张页就拍不到它们，也量不到左右内边距。
