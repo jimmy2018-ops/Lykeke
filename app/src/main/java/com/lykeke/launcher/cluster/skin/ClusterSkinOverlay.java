@@ -119,6 +119,38 @@ public final class ClusterSkinOverlay {
         });
     }
 
+    /**
+     * 皮肤外部的可视状态变了（投屏起止、歌词窗出现 / 消失）：立即按当前信号重画一帧。
+     *
+     * <p><b>为什么要有这个入口</b>：{@code naviCasting} / {@code musicCasting} 这两项
+     * 让位判据读的是「导航是否在投屏」「歌词窗是否在屏上」——它们的变化不产生任何数据事件，
+     * 而数据跟随只在数据 emit 时才重画。缺这一环，投屏开始时中央车要等到下一次
+     * 车速 / 胎压变化才隐退，车主看到的是「投屏了但没让位」。
+     *
+     * <p><b>只读不写</b>：本方法只读取外部状态并让皮肤重画，不反向回调歌词层的任何写方法，
+     * 因此两侧不会互相触发。
+     *
+     * <p><b>未显示时彻底空操作</b>：{@code view == null} 一进来就返回，
+     * 不碰 {@link Handler}、不取 Context、不取主线程 Looper——纯逻辑单测环境调它也不会出问题。
+     */
+    public static void refreshSignals() {
+        if (view == null) {
+            return;
+        }
+        runOnMain(new Runnable() {
+            @Override
+            public void run() {
+                if (view == null) {
+                    return;
+                }
+                ClusterSkinDataBinder current = binder;
+                if (current != null) {
+                    current.refreshNow();
+                }
+            }
+        });
+    }
+
     // ---------------- 显示 / 撤销 ----------------
 
     private static void showNow(Context app) {

@@ -209,6 +209,21 @@ public final class ClusterSkinDataBinder {
     }
 
     /**
+     * 立刻按现有信号重出一帧（供投屏让位 / 歌词窗起停这类「没有数据 emit」的状态变化用）。
+     *
+     * <p><b>为什么需要它</b>：{@link #emitImmediately()} 只在数据真的来了时被触发。
+     * 而 {@code naviCasting} 与 {@code musicCasting} 两项读的是歌词层状态——
+     * 投屏起止、歌词窗出现 / 消失都不产生任何数据事件。没有这个入口，
+     * 车主看到的是「导航投屏了，中央车还杵在那儿」直到下一次车速或胎压变化。
+     *
+     * <p>走的就是既有的立即出口（含 {@link #syncCasting()} 与 {@code syncGear()}），
+     * 不复制渲染逻辑；没在跟随（{@link #started} 为 false）时是空操作。
+     */
+    public void refreshNow() {
+        emitImmediately();
+    }
+
+    /**
      * 拉一次档位（{@link ParkingState} 是只读静态桥，没有注册回调的入口）。
      *
      * <p><b>它不再是唯一入口</b>：每次上屏快照都会同步一次档位（{@link #syncGear()}，

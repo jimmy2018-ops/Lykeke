@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.view.WindowManager;
 
 import com.lykeke.launcher.R;
+import com.lykeke.launcher.cluster.skin.ClusterSkinOverlay;
 import com.lykeke.launcher.domain.OverlayStack;
 import com.lykeke.launcher.domain.OverlayStackRegistry;
 import com.lykeke.launcher.domain.OverlayWindowType;
@@ -414,22 +415,28 @@ public final class ClusterLyricOverlay {
      *
      * <p>必须在主线程调（窗口操作）。{@link #show} / {@link #hide} 与
      * {@link #restackClusterLyricAfterNavi(boolean)} 都经这里收口。
+     *
+     * <p><b>副屏皮肤同步也在这里收口</b>：{@code naviCasting} 与歌词窗的显隐都不产生数据事件，
+     * 皮肤的数据跟随只在数据 emit 时才重画，于是投屏起止时中央车、歌词显示时右侧胎压
+     * 都要等到下一次车速变化才让位。本方法既然是这两份状态的唯一收口，
+     * 就在这里叫一次 {@link ClusterSkinOverlay#refreshSignals()}——
+     * 皮肤未显示时它一进来就返回，不碰 Handler，也不反向回调本类，因此不会成环。
      */
     private static void applyLayerOrder() {
         final boolean lyricShown = panel != null && wish.shouldBeShowing();
-        if (!layerState.update(naviCasting, lyricShown)) {
-            return;                       // 层序没变：不重排，避免副屏闪
-        }
-        final int order = layerState.order();
-        runOnMain(new Runnable() {
-            @Override
-            public void run() {
-                ILayerStack stack = layerStack;
-                if (stack != null) {
-                    stack.restack(order);
+        if (layerState.update(naviCasting, lyricShown)) {
+            final int order = layerState.order();
+            runOnMain(new Runnable() {
+                @Override
+                public void run() {
+                    ILayerStack stack = layerStack;
+                    if (stack != null) {
+                        stack.restack(order);
+                    }
                 }
-            }
-        });
+            });
+        }
+        ClusterSkinOverlay.refreshSignals();
     }
 
     /** 当前层序（供投屏侧与单测核对）。 */
