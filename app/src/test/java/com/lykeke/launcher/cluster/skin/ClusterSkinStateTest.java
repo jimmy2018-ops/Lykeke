@@ -9,6 +9,8 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import com.lykeke.launcher.desktop.CardStateMapper;
+
 /**
  * {@link ClusterSkinState} 纯派生逻辑、不变量与降级真值矩阵（JVM 无 Android 依赖）。
  */
@@ -201,6 +203,134 @@ public class ClusterSkinStateTest {
         assertEquals(0f, mutated.getSpeedKmh(), EPS);
         assertEquals(0, mutated.getLaneCount());
         assertEquals(88f, built.getSpeedKmh(), EPS);
+    }
+
+    @Test
+    public void tirePressureKeepsOnlyPositiveFiniteReadingsInsideTenBar() {
+        ClusterSkinState s = ClusterSkinState.builder()
+                .tirePressuresBar(2.4f, -1f, Float.NaN, 10f).build();
+        assertEquals(2.4f, s.getTirePressureBar(0), EPS);
+        assertEquals("负值是未知档", -1f, s.getTirePressureBar(1), EPS);
+        assertEquals("NaN 不许当读数", -1f, s.getTirePressureBar(2), EPS);
+        assertEquals("上界闭区间 10 bar 合法", 10f, s.getTirePressureBar(3), EPS);
+    }
+
+    @Test
+    public void tirePressureRejectsZeroNegativeAndOutOfRangeAndBadIndexes() {
+        ClusterSkinState s = ClusterSkinState.builder()
+                .tirePressuresBar(0f, 10.5f, Float.POSITIVE_INFINITY, -3f).build();
+        for (int i = 0; i < ClusterSkinState.TIRE_COUNT; i++) {
+            assertEquals("第 " + i + " 轮不可信即 -1", -1f, s.getTirePressureBar(i), EPS);
+        }
+        assertEquals(-1f, s.getTirePressureBar(-1), EPS);
+        assertEquals(-1f, s.getTirePressureBar(ClusterSkinState.TIRE_COUNT), EPS);
+        assertEquals(-1f, ClusterSkinState.empty().getTirePressureBar(0), EPS);
+    }
+
+    @Test
+    public void tireLevelDefaultsToOfflineAndIgnoresLevelsWithoutAReading() {
+        ClusterSkinState off = ClusterSkinState.empty();
+        for (int i = 0; i < ClusterSkinState.TIRE_COUNT; i++) {
+            assertEquals(CardStateMapper.TIRE_OFFLINE, off.getTireLevel(i));
+        }
+        assertEquals(CardStateMapper.TIRE_OFFLINE, off.getTireLevel(-1));
+        assertEquals(CardStateMapper.TIRE_OFFLINE, off.getTireLevel(ClusterSkinState.TIRE_COUNT));
+        ClusterSkinState warned = ClusterSkinState.builder()
+                .tirePressuresBar(2.4f, 1.9f, 2.2f, 2.6f)
+                .tireLevels(CardStateMapper.TIRE_NORMAL, CardStateMapper.TIRE_DANGER,
+                        CardStateMapper.TIRE_WARN, 99).build();
+        assertEquals(CardStateMapper.TIRE_NORMAL, warned.getTireLevel(0));
+        assertEquals(CardStateMapper.TIRE_DANGER, warned.getTireLevel(1));
+        assertEquals(CardStateMapper.TIRE_WARN, warned.getTireLevel(2));
+        assertEquals("非法档位退回离线", CardStateMapper.TIRE_OFFLINE, warned.getTireLevel(3));
+        ClusterSkinState noReading = ClusterSkinState.builder()
+                .tireLevels(CardStateMapper.TIRE_NORMAL, CardStateMapper.TIRE_NORMAL,
+                        CardStateMapper.TIRE_NORMAL, CardStateMapper.TIRE_NORMAL).build();
+        assertEquals("没读数就不许有在线档", CardStateMapper.TIRE_OFFLINE, noReading.getTireLevel(0));
+    }
+
+    @Test
+    public void fuelPercentIsUnknownAtMinusOneClampedAtHundred() {
+        assertEquals(-1, ClusterSkinState.empty().getFuelPercent());
+        assertFalse(ClusterSkinState.empty().hasFuel());
+        ClusterSkinState unknown = ClusterSkinState.builder().fuelPercent(-9).build();
+        assertEquals(-1, unknown.getFuelPercent());
+        assertFalse(unknown.hasFuel());
+        ClusterSkinState full = ClusterSkinState.builder().fuelPercent(120).build();
+        assertEquals(100, full.getFuelPercent());
+        assertTrue(full.hasFuel());
+        ClusterSkinState zero = ClusterSkinState.builder().fuelPercent(0).build();
+        assertEquals(0, zero.getFuelPercent());
+        assertTrue("0% 是真实读数，不是未知", zero.hasFuel());
+        assertEquals(76, ClusterSkinState.builder().fuelPercent(76).build().getFuelPercent());
+    }
+
+    @Test
+    public void powerKwIsUnknownByDefaultAndBoundedByItsSentinel() {
+        assertEquals(ClusterSkinState.POWER_UNKNOWN, ClusterSkinState.empty().getPowerKw());
+        assertFalse(ClusterSkinState.empty().hasPowerKw());
+        assertFalse(ClusterSkinState.builder().powerKw(ClusterSkinState.POWER_UNKNOWN).build()
+                .hasPowerKw());
+        ClusterSkinState drive = ClusterSkinState.builder().powerKw(42).build();
+        assertEquals(42, drive.getPowerKw());
+        assertTrue(drive.hasPowerKw());
+        ClusterSkinState regen = ClusterSkinState.builder().powerKw(-12).build();
+        assertEquals("负功率（动能回收）是真实值", -12, regen.getPowerKw());
+        assertTrue(regen.hasPowerKw());
+        ClusterSkinState zero = ClusterSkinState.builder().powerKw(0).build();
+        assertTrue("0 kW 也是真实值", zero.hasPowerKw());
+    }
+
+    @Test
+    public void clockTextIsNormalizedSingleLineAndEmptyByDefault() {
+        assertEquals("", ClusterSkinState.empty().getClockText());
+        assertFalse(ClusterSkinState.empty().hasClock());
+        assertEquals("08:05", ClusterSkinState.builder().clockText(" 08:05 ").build().getClockText());
+        assertEquals("", ClusterSkinState.builder().clockText(null).build().getClockText());
+        assertTrue(ClusterSkinState.builder().clockText("23:59").build().hasClock());
+    }
+
+    @Test
+    public void centerCarAndTpmsConcedeIndependentlyOfEachOther() {
+        ClusterSkinState normal = ClusterSkinState.empty();
+        assertTrue(normal.isCenterCarVisible());
+        assertTrue(normal.isTpmsVisible());
+        assertFalse(normal.isNaviCasting());
+        assertFalse(normal.isMusicCasting());
+
+        ClusterSkinState navi = ClusterSkinState.builder().naviCasting(true).build();
+        assertTrue(navi.isNaviCasting());
+        assertFalse("地图投屏时中央车整套隐退", navi.isCenterCarVisible());
+        assertTrue("地图投屏不影响胎压区", navi.isTpmsVisible());
+
+        ClusterSkinState music = ClusterSkinState.builder().musicCasting(true).build();
+        assertTrue(music.isMusicCasting());
+        assertTrue(music.isCenterCarVisible());
+        assertFalse("音乐投屏时胎压区让位", music.isTpmsVisible());
+
+        ClusterSkinState both = ClusterSkinState.builder().naviCasting(true).musicCasting(true).build();
+        assertFalse(both.isCenterCarVisible());
+        assertFalse(both.isTpmsVisible());
+    }
+
+    @Test
+    public void toBuilderCarriesEveryNewField() {
+        ClusterSkinState built = ClusterSkinState.builder()
+                .tirePressuresBar(2.4f, 2.5f, 2.3f, 2.6f)
+                .tireLevels(CardStateMapper.TIRE_NORMAL, CardStateMapper.TIRE_WARN,
+                        CardStateMapper.TIRE_DANGER, CardStateMapper.TIRE_OFFLINE)
+                .fuelPercent(63).powerKw(37).clockText("21:07")
+                .naviCasting(true).musicCasting(true).build();
+        ClusterSkinState copy = built.toBuilder().build();
+        for (int i = 0; i < ClusterSkinState.TIRE_COUNT; i++) {
+            assertEquals(built.getTirePressureBar(i), copy.getTirePressureBar(i), EPS);
+            assertEquals(built.getTireLevel(i), copy.getTireLevel(i));
+        }
+        assertEquals(63, copy.getFuelPercent());
+        assertEquals(37, copy.getPowerKw());
+        assertEquals("21:07", copy.getClockText());
+        assertTrue(copy.isNaviCasting());
+        assertTrue(copy.isMusicCasting());
     }
 
     private static ClusterSkinState.Builder navBase() {

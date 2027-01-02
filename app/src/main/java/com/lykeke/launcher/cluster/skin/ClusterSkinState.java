@@ -1,5 +1,7 @@
 package com.lykeke.launcher.cluster.skin;
 
+import com.lykeke.launcher.desktop.CardStateMapper;
+
 import java.util.Locale;
 
 /**
@@ -8,8 +10,27 @@ import java.util.Locale;
  * <p>规范化集中在私有构造函数一处完成： Builder 与 {@link #toBuilder()} 产出的实例
  * 满足同一组不变量（speed ≥ 0、battery ∈ {-1,0..100}、lyricProgress ∈ [0,1] 且 NaN→0、
  * 所有单行文本字段非 null）。挡位与电量在顶部开口二选一，挡位优先。
+ *
+ * <p><b>三带布局新增的一组字段</b>（胎压 / 油量 / 功率 / 时间 / 投屏让位）同样只在这一个构造函数里
+ * 规范化，未知档一律用各字段自己的哨兵值（胎压 {@code -1f}、油量 {@code -1}、功率
+ * {@link #POWER_UNKNOWN}、时间 {@code ""}），界面层据此画 {@code --}，不猜数。
  */
 public final class ClusterSkinState {
+
+    /** 四轮数量（顺序 FL / FR / RL / RR，与 {@link CardStateMapper} 的轮位序一致）。 */
+    public static final int TIRE_COUNT = CardStateMapper.TIRE_WHEEL_COUNT;
+
+    /** 胎压未知档：无读数、负值、非有限值、超出合法区间都归到它。 */
+    public static final float TIRE_UNKNOWN = -1f;
+
+    /** 油量未知档。 */
+    public static final int FUEL_UNKNOWN = -1;
+
+    /** 功率未知档（默认值即未知：本工程没有真实功率通道）。 */
+    public static final int POWER_UNKNOWN = Integer.MIN_VALUE;
+
+    /** 合法胎压区间的上界（bar），不含端点；超出即视为坏读数。 */
+    private static final float TIRE_MAX_BAR = 10f;
 
     private static final ClusterSkinState EMPTY = new Builder().build();
 
@@ -27,6 +48,14 @@ public final class ClusterSkinState {
     private final float lyricProgress;
     private final boolean dayMode;
     private final boolean parkedFlag;
+
+    private final float[] tireBars;
+    private final int[] tireLevels;
+    private final int fuelPercent;
+    private final int powerKw;
+    private final String clockText;
+    private final boolean naviCasting;
+    private final boolean musicCasting;
 
     // 构造期一次性算好的展示串：onDraw 直接取，零 String 拼接分配
     private final String speedText;
@@ -51,6 +80,13 @@ public final class ClusterSkinState {
         this.lyricProgress = ClusterSkinGeometry.clamp01(b.lyricProgress);
         this.dayMode = b.dayMode;
         this.parkedFlag = b.parked;
+        this.tireBars = cleanBars(b);
+        this.tireLevels = cleanLevels(b);
+        this.fuelPercent = clampPercent(b.fuelPercent, -1);
+        this.powerKw = b.powerKw;
+        this.clockText = ClusterSkinText.normalizeSingleLine(b.clockText);
+        this.naviCasting = b.naviCasting;
+        this.musicCasting = b.musicCasting;
         this.speedText = String.valueOf(Math.round(this.speedKmh));
         this.topSlotText = buildTopSlotText(this.gear, this.batteryPercent);
         this.distanceText = formatDistance(this.distanceMeters);
@@ -136,6 +172,85 @@ public final class ClusterSkinState {
 
     public boolean isDayMode() {
         return dayMode;
+    }
+
+    // ---------------- 三带布局：胎压 / 油量 / 功率 / 时间 ----------------
+
+    /**
+     * 取某一轮的胎压（bar）。
+     *
+     * @param index 0=左前 FL、1=右前 FR、2=左后 RL、3=右后 RR
+     * @return 压力值；越界索引、无读数、非有限值或落在 (0,10] 之外时返回 {@link #TIRE_UNKNOWN}
+     */
+    public float getTirePressureBar(int index) {
+        if (index < 0 || index >= tireBars.length) {
+            return TIRE_UNKNOWN;
+        }
+        return tireBars[index];
+    }
+
+    /**
+     * 取某一轮的胎压分级。
+     *
+     * @param index 同上
+     * @return {@code CardStateMapper.TIRE_NORMAL / TIRE_WARN / TIRE_DANGER}；
+     *         越界索引或无读数时为 {@link CardStateMapper#TIRE_OFFLINE}
+     */
+    public int getTireLevel(int index) {
+        if (index < 0 || index >= tireLevels.length) {
+            return CardStateMapper.TIRE_OFFLINE;
+        }
+        return tireLevels[index];
+    }
+
+    /** 油量百分比：0..100，未知为 {@link #FUEL_UNKNOWN}。 */
+    public int getFuelPercent() {
+        return fuelPercent;
+    }
+
+    public boolean hasFuel() {
+        return fuelPercent >= 0;
+    }
+
+    /** 功率（kW），未知为 {@link #POWER_UNKNOWN}。 */
+    public int getPowerKw() {
+        return powerKw;
+    }
+
+    public boolean hasPowerKw() {
+        return powerKw != POWER_UNKNOWN;
+    }
+
+    /** 左上时间文本 {@code HH:mm}；未给时为 
+    /** 左上时间文本 {@code HH:mm}；未给时为 ""（界面不画）。 */
+    public String getClockText() {
+        return clockText;
+    }
+
+    public boolean hasClock() {
+        return !clockText.isEmpty();
+    }
+
+    // ---------------- 投屏让位（派生可见性） ----------------
+
+    /** 地图此刻是否在投屏（由数据层从副屏歌词层读取）。 */
+    public boolean isNaviCasting() {
+        return naviCasting;
+    }
+
+    /** 音乐 / 歌词此刻是否在投屏。 */
+    public boolean isMusicCasting() {
+        return musicCasting;
+    }
+
+    /** 中央车（车图 + 光晕 + 柔影 + 底部能量波浪）可见 = 地图未投屏。 */
+    public boolean isCenterCarVisible() {
+        return !naviCasting;
+    }
+
+    /** 右侧四胎压区可见 = 音乐未投屏（与地图投屏无关，两项各自独立）。 */
+    public boolean isTpmsVisible() {
+        return !musicCasting;
     }
 
     // ---------------- 派生展示与降级真值 ----------------
@@ -237,6 +352,44 @@ public final class ClusterSkinState {
         return trimmed.isEmpty() ? null : trimmed.toUpperCase(Locale.US);
     }
 
+    /** 四轮压力规范化：合法区间 (0,10]，其余（含 NaN / 负数 / 0 / 越界）记未知。 */
+    private static float[] cleanBars(Builder b) {
+        float[] out = new float[TIRE_COUNT];
+        for (int i = 0; i < TIRE_COUNT; i++) {
+            float v = b.tireBar(i);
+            boolean ok = !Float.isNaN(v) && !Float.isInfinite(v) && v > 0f && v <= TIRE_MAX_BAR;
+            out[i] = ok ? v : TIRE_UNKNOWN;
+        }
+        return out;
+    }
+
+    /** 四轮分级：无有效读数一律离线，有读数时只认 CardStateMapper 的四个合法档。 */
+    private static int[] cleanLevels(Builder b) {
+        int[] out = new int[TIRE_COUNT];
+        boolean[] known = new boolean[TIRE_COUNT];
+        for (int i = 0; i < TIRE_COUNT; i++) {
+            float bar = b.tireBar(i);
+            known[i] = !Float.isNaN(bar) && !Float.isInfinite(bar) && bar > 0f
+                    && bar <= TIRE_MAX_BAR;
+            int level = b.tireLevel(i);
+            out[i] = known[i] && isKnownLevel(level) ? level : CardStateMapper.TIRE_OFFLINE;
+        }
+        return out;
+    }
+
+    private static boolean isKnownLevel(int level) {
+        return level == CardStateMapper.TIRE_NORMAL || level == CardStateMapper.TIRE_WARN
+                || level == CardStateMapper.TIRE_DANGER;
+    }
+
+    /** 百分比类字段统一钳制：负值归未知档，超过 100 截到 100。 */
+    private static int clampPercent(int v, int unknown) {
+        if (v < 0) {
+            return unknown;
+        }
+        return Math.min(v, 100);
+    }
+
     private static int clampBattery(int v) {
         if (v < 0) {
             return -1;
@@ -284,7 +437,16 @@ public final class ClusterSkinState {
         private boolean dayMode = true;
         private boolean parked;
 
+        private final float[] tireBars = new float[TIRE_COUNT];
+        private final int[] tireLevels = new int[TIRE_COUNT];
+        private int fuelPercent = FUEL_UNKNOWN;
+        private int powerKw = POWER_UNKNOWN;
+        private String clockText = "";
+        private boolean naviCasting;
+        private boolean musicCasting;
+
         public Builder() {
+            clearTires();
         }
 
         private Builder(ClusterSkinState s) {
@@ -302,6 +464,79 @@ public final class ClusterSkinState {
             this.lyricProgress = s.lyricProgress;
             this.dayMode = s.dayMode;
             this.parked = s.parkedFlag;
+            System.arraycopy(s.tireBars, 0, this.tireBars, 0, TIRE_COUNT);
+            System.arraycopy(s.tireLevels, 0, this.tireLevels, 0, TIRE_COUNT);
+            this.fuelPercent = s.fuelPercent;
+            this.powerKw = s.powerKw;
+            this.clockText = s.clockText;
+            this.naviCasting = s.naviCasting;
+            this.musicCasting = s.musicCasting;
+        }
+
+        private void clearTires() {
+            for (int i = 0; i < TIRE_COUNT; i++) {
+                tireBars[i] = TIRE_UNKNOWN;
+                tireLevels[i] = CardStateMapper.TIRE_OFFLINE;
+            }
+        }
+
+        private float tireBar(int index) {
+            return index >= 0 && index < TIRE_COUNT ? tireBars[index] : TIRE_UNKNOWN;
+        }
+
+        private int tireLevel(int index) {
+            return index >= 0 && index < TIRE_COUNT ? tireLevels[index] : CardStateMapper.TIRE_OFFLINE;
+        }
+
+        /**
+         * 一次写入四轮压力（bar），顺序左前 / 右前 / 左后 / 右后。
+         * 未知轮位传 {@link #TIRE_UNKNOWN} 或 {@link Float#NaN}。
+         */
+        public Builder tirePressuresBar(float fl, float fr, float rl, float rr) {
+            tireBars[0] = fl;
+            tireBars[1] = fr;
+            tireBars[2] = rl;
+            tireBars[3] = rr;
+            return this;
+        }
+
+        /** 一次写入四轮分级，取值见 {@code CardStateMapper.TIRE_*}；顺序同上。 */
+        public Builder tireLevels(int fl, int fr, int rl, int rr) {
+            tireLevels[0] = fl;
+            tireLevels[1] = fr;
+            tireLevels[2] = rl;
+            tireLevels[3] = rr;
+            return this;
+        }
+
+        /** 油量百分比 0..100；负值表示未知。 */
+        public Builder fuelPercent(int v) {
+            this.fuelPercent = v;
+            return this;
+        }
+
+        /** 功率 kW；未知用 {@link #POWER_UNKNOWN}。 */
+        public Builder powerKw(int v) {
+            this.powerKw = v;
+            return this;
+        }
+
+        /** 左上时间文本（{@code HH:mm}）；null 当空串。 */
+        public Builder clockText(String v) {
+            this.clockText = v;
+            return this;
+        }
+
+        /** 地图是否在投屏（中央车整套让位）。 */
+        public Builder naviCasting(boolean v) {
+            this.naviCasting = v;
+            return this;
+        }
+
+        /** 音乐 / 歌词是否在投屏（右侧胎压区让位）。 */
+        public Builder musicCasting(boolean v) {
+            this.musicCasting = v;
+            return this;
         }
 
         public Builder speedKmh(float v) {

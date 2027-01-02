@@ -78,6 +78,74 @@ public class ClusterSkinDataBinderContractTest {
     }
 
     @Test
+    public void tiresComeFromTheTireHostSubscriptionNotFromItsCards() {
+        String code = Strip.comments(SourceProbe.read(
+                "cluster/skin/ClusterSkinVehicleSignals.java"));
+        assertTrue("接 TireHost 单例的读数", code.contains("TireHost.get(appContext)"));
+        assertTrue("取最近一次四轮压力", code.contains("host.pressures()"));
+        assertTrue("取分级", code.contains("host.levels()"));
+        assertTrue("注册与注销必须成对", code.contains("addTireListener(")
+                && code.contains("removeTireListener("));
+        assertFalse("皮肤不擅自拉起胎压链路（链路归用户在车辆模式里起）",
+                code.contains("startReading()"));
+    }
+
+    @Test
+    public void fuelComesFromTheMileageSourceAndOnlyPollsOffTheMainThread() {
+        String code = Strip.comments(SourceProbe.read(
+                "cluster/skin/ClusterSkinVehicleSignals.java"));
+        assertTrue("接既有信号源选择点", code.contains("VehicleSignalSources.getInstance(appContext).mileage()"));
+        assertTrue("读一次摘要", code.contains("readSnapshot()"));
+        assertTrue("读数字段", code.contains("snapshot.fuelLevel"));
+        assertTrue("轮询在后台线程", code.contains("new Thread("));
+        assertTrue("stop 必须打断线程", code.contains("worker.interrupt()"));
+        assertTrue("轮询间隔 ≥5s", ClusterSkinVehicleSignals.FUEL_POLL_MS >= 5_000L);
+    }
+
+    @Test
+    public void clockIsWrittenOnEverySnapshotAndRefreshedEveryMinute() {
+        String code = Strip.comments(SourceProbe.read(BINDER));
+        assertTrue("快照里带时间", code.contains("signals.setClockText("));
+        String vehicle = Strip.comments(SourceProbe.read(
+                "cluster/skin/ClusterSkinVehicleSignals.java"));
+        assertTrue("24 小时制的 HH:mm", vehicle.contains("HOUR_OF_DAY"));
+        assertTrue("固定 locale，防止阿拉伯数字字形", vehicle.contains("Locale.US"));
+        assertTrue("分钟对齐", vehicle.contains("delayToNextMinute("));
+        assertTrue("stop 清掉分钟任务", vehicle.contains("task.cancel(minuteTick)"));
+    }
+
+    @Test
+    public void castingConcessionIsReadOnEverySnapshotExit() {
+        String code = Strip.comments(SourceProbe.read(BINDER));
+        assertTrue("读地图投屏", code.contains("ClusterLyricOverlay.naviCasting()"));
+        assertTrue("读歌词窗是否在屏上", code.contains("ClusterLyricOverlay.isShowing()"));
+        int emits = 0;
+        int at = 0;
+        while (at >= 0) {
+            at = code.indexOf("sink.render(signals.build());", at + 1);
+            if (at < 0) {
+                break;
+            }
+            emits++;
+            assertTrue("上屏出口前必须先同步投屏让位",
+                    code.substring(Math.max(0, at - 260), at).contains("syncCasting();"));
+        }
+        assertTrue(emits >= 3);
+    }
+
+    @Test
+    public void demoNumbersFromTheLayoutSheetNeverReachTheLogic() {
+        String binder = Strip.comments(SourceProbe.read(BINDER));
+        String vehicle = Strip.comments(SourceProbe.read(
+                "cluster/skin/ClusterSkinVehicleSignals.java"));
+        String signals = Strip.comments(SourceProbe.read("cluster/skin/ClusterSkinSignals.java"));
+        assertFalse("样张电量 84% 不得入逻辑", binder.contains("84"));
+        assertFalse("样张油量 76% 不得入逻辑", vehicle.contains("76"));
+        assertFalse(signals.contains("76"));
+        assertTrue("功率保持未知档", binder.contains("ClusterSkinState.POWER_UNKNOWN"));
+    }
+
+    @Test
     public void everyHighFrequencyPathGoesThroughTheSharedThrottle() {
         String source = SourceProbe.read(BINDER);
         String code = Strip.comments(source);

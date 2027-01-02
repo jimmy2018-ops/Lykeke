@@ -1,5 +1,7 @@
 package com.lykeke.launcher.cluster.skin;
 
+import com.lykeke.launcher.desktop.CardStateMapper;
+
 /**
  * 皮肤的数据合并台账（纯逻辑，零 Android 依赖，可 JVM 单测）。
  *
@@ -60,6 +62,14 @@ public final class ClusterSkinSignals {
     private float lyricProgress;
 
     private boolean dayMode = true;
+
+    private float[] tireBars = unknownBars();
+    private int[] tireLevels = offlineLevels();
+    private int fuelPercent = ClusterSkinState.FUEL_UNKNOWN;
+    private int powerKw = ClusterSkinState.POWER_UNKNOWN;
+    private String clockText = "";
+    private boolean naviCasting;
+    private boolean musicCasting;
 
     // ---------------- 车况 ----------------
 
@@ -159,11 +169,67 @@ public final class ClusterSkinSignals {
         this.lyricProgress = progress;
     }
 
+    /** 当前歌词行（合成投屏让位判据时用）；没有歌词为空串。 */
+    public String peekLyricText() {
+        return lyricText;
+    }
+
     // ---------------- 日夜 ----------------
 
     /** 日夜档：true 日间 / false 夜间。 */
     public void setDayMode(boolean dayMode) {
         this.dayMode = dayMode;
+    }
+
+    // ---------------- 胎压 / 油量 / 功率 / 时间 ----------------
+
+    /**
+     * 写入四轮压力与分级。
+     *
+     * <p>顺序固定为左前 / 右前 / 左后 / 右后，与 {@code tire/ITireModel} 的读数顺序一致，
+     * 不在这里做任何重排——重排一次就会出现「左右互换」这种最难看出的错误。
+     * 坏读数（NaN / 负数 / 超界）由 {@link ClusterSkinState} 构造期统一归未知档。
+     */
+    public void setTires(float[] pressures, int[] levels) {
+        float[] bars = unknownBars();
+        int[] grades = offlineLevels();
+        if (pressures != null) {
+            for (int i = 0; i < bars.length && i < pressures.length; i++) {
+                bars[i] = pressures[i];
+            }
+        }
+        if (levels != null) {
+            for (int i = 0; i < grades.length && i < levels.length; i++) {
+                grades[i] = levels[i];
+            }
+        }
+        this.tireBars = bars;
+        this.tireLevels = grades;
+    }
+
+    /** 写入油量百分比；负值取未知档。 */
+    public void setFuelPercent(int percent) {
+        this.fuelPercent = percent < 0 ? ClusterSkinState.FUEL_UNKNOWN : Math.min(percent, 100);
+    }
+
+    /** 写入功率 kW；未知传 {@link ClusterSkinState#POWER_UNKNOWN}。 */
+    public void setPowerKw(int kw) {
+        this.powerKw = kw;
+    }
+
+    /** 写入左上时间（{@code HH:mm}）；null 当空串。 */
+    public void setClockText(String text) {
+        this.clockText = text == null ? "" : text;
+    }
+
+    /** 地图投屏状态（决定中央车整套是否让位）。 */
+    public void setNaviCasting(boolean casting) {
+        this.naviCasting = casting;
+    }
+
+    /** 音乐 / 歌词投屏状态（决定右侧胎压区是否让位）。 */
+    public void setMusicCasting(boolean casting) {
+        this.musicCasting = casting;
     }
 
     // ---------------- 合成与清理 ----------------
@@ -191,6 +257,13 @@ public final class ClusterSkinSignals {
                 .lyricText(lyricText)
                 .lyricProgress(lyricProgress)
                 .dayMode(dayMode)
+                .tirePressuresBar(tireBars[0], tireBars[1], tireBars[2], tireBars[3])
+                .tireLevels(tireLevels[0], tireLevels[1], tireLevels[2], tireLevels[3])
+                .fuelPercent(fuelPercent)
+                .powerKw(powerKw)
+                .clockText(clockText)
+                .naviCasting(naviCasting)
+                .musicCasting(musicCasting)
                 .build();
     }
 
@@ -213,6 +286,29 @@ public final class ClusterSkinSignals {
         laneHint = "";
         lyricText = "";
         lyricProgress = 0f;
+        tireBars = unknownBars();
+        tireLevels = offlineLevels();
+        fuelPercent = ClusterSkinState.FUEL_UNKNOWN;
+        powerKw = ClusterSkinState.POWER_UNKNOWN;
+        clockText = "";
+        naviCasting = false;
+        musicCasting = false;
+    }
+
+    private static float[] unknownBars() {
+        float[] bars = new float[ClusterSkinState.TIRE_COUNT];
+        for (int i = 0; i < bars.length; i++) {
+            bars[i] = ClusterSkinState.TIRE_UNKNOWN;
+        }
+        return bars;
+    }
+
+    private static int[] offlineLevels() {
+        int[] levels = new int[ClusterSkinState.TIRE_COUNT];
+        for (int i = 0; i < levels.length; i++) {
+            levels[i] = CardStateMapper.TIRE_OFFLINE;
+        }
+        return levels;
     }
 
     /**

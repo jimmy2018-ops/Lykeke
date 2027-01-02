@@ -7,6 +7,7 @@ import android.os.SystemClock;
 
 import com.lykeke.launcher.amap.AmapBridge;
 import com.lykeke.launcher.amap.IAmapBridge;
+import com.lykeke.launcher.cluster.ClusterLyricOverlay;
 import com.lykeke.launcher.cluster.ClusterLyricSource;
 import com.lykeke.launcher.data.ParkingState;
 import com.lykeke.launcher.daynight.DayNightController;
@@ -34,6 +35,17 @@ import com.lykeke.launcher.log.AppLog;
  *       <td>按 {@link DayNightController#currentMode()} 判，再不行按日间</td></tr>
  *   <tr><td>歌词</td><td>{@link ClusterLyricSource}（与副屏歌词条同一份实现）</td>
  *       <td>歌词卡整块隐藏</td></tr>
+ *   <tr><td>胎压</td><td>{@link com.lykeke.launcher.desktop.TireHost#get(Context)} 的
+ *       只读订阅口</td><td>四轮 {@code -1f} → 画 {@code --}、胎块离线色</td></tr>
+ *   <tr><td>油量</td><td>{@link com.lykeke.launcher.domain.VehicleSignalSources#mileage()}
+ *       的 {@code readSnapshot().fuelLevel}（后台低频轮询）</td>
+ *       <td>-1（画 {@code --%}，轨道空着）</td></tr>
+ *   <tr><td>功率</td><td><b>没有</b>：本工程无功率通道</td>
+ *       <td>{@link ClusterSkinState#POWER_UNKNOWN}（画 {@code -- kW}，蓝条不画）</td></tr>
+ *   <tr><td>时间</td><td>系统时钟 {@code HH:mm}（分钟对齐刷新）</td>
+ *       <td>空串</td></tr>
+ *   <tr><td>投屏让位</td><td>{@link ClusterLyricOverlay#naviCasting()} /
+ *       {@link ClusterLyricOverlay#isShowing()}</td><td>常态：中央车与胎压区都显示</td></tr>
  * </table>
  *
  * <p><b>为什么「没有」也能算接好了</b>：皮肤上那几个位置本来就有未知档
@@ -86,11 +98,13 @@ public final class ClusterSkinDataBinder {
     private final Sink sink;
     private final Clock clock;
     private final Poster poster;
+    private final Looper mainLooper;
     private final ClusterSkinSignals signals = new ClusterSkinSignals();
     private final ClusterSkinThrottle throttle = new ClusterSkinThrottle();
 
     private ClusterLyricSource lyricSource;
     private AmapBridge amapBridge;
+    private ClusterSkinVehicleSignals vehicle;
     private boolean started;
 
     /** 上一次派发出去时看到的挡位，用于判「挡位真变了才重画」。视同步只走 {@link #syncGear()}。 */
@@ -110,14 +124,24 @@ public final class ClusterSkinDataBinder {
             public long nowMs() {
                 return SystemClock.uptimeMillis();
             }
-        }, new MainPoster());
+        }, new MainPoster(), null);
     }
 
     ClusterSkinDataBinder(Context context, Sink sink, Clock clock, Poster poster) {
+        this(context, sink, clock, poster, null);
+    }
+
+    /**
+     * @param mainLooper 车况读数回主线程用的 Looper；null 表示取 {@link Looper#getMainLooper()}
+     *                   （单测传 null Context 时整块车况被跳过，不会真去建 Handler）
+     */
+    ClusterSkinDataBinder(Context context, Sink sink, Clock clock, Poster poster,
+                          Looper mainLooper) {
         this.appContext = context == null ? null : context.getApplicationContext();
         this.sink = sink;
         this.clock = clock;
         this.poster = poster;
+        this.mainLooper = mainLooper;
     }
 
     /**
@@ -133,9 +157,11 @@ public final class ClusterSkinDataBinder {
         throttle.reset();
         lastGear = ParkingState.GEAR_UNKNOWN;
         signals.setDayMode(dayNightModeOf());
+        signals.setPowerKw(ClusterSkinState.POWER_UNKNOWN);
         attachAmap();
         attachLyric();
         pollGear();
+        attachVehicle();
         emitImmediately();
     }
 
@@ -151,6 +177,7 @@ public final class ClusterSkinDataBinder {
         started = false;
         detachAmap();
         detachLyric();
+        detachVehicle();
         poster.cancel();
         throttle.reset();
         signals.reset();
@@ -335,6 +362,7 @@ public final class ClusterSkinDataBinder {
         throttle.emitted(ClusterSkinThrottle.Channel.LYRIC, now);
         poster.cancel();
         syncGear();
+        syncCasting();
         sink.render(signals.build());
     }
 
@@ -351,6 +379,7 @@ public final class ClusterSkinDataBinder {
         long now = clock.nowMs();
         if (throttle.admit(channel, now) == ClusterSkinThrottle.Verdict.EMIT) {
             syncGear();
+            syncCasting();
             sink.render(signals.build());
             return;
         }
@@ -379,7 +408,97 @@ public final class ClusterSkinDataBinder {
         throttle.emitted(ClusterSkinThrottle.Channel.SPEED, now);
         throttle.emitted(ClusterSkinThrottle.Channel.LYRIC, now);
         syncGear();
+        syncCasting();
         sink.render(signals.build());
+    }
+
+    // ---------------- 投屏让位（纯函数可测） ----------------
+
+    /**
+     * 音乐 / 歌词是否要占中央：歌词窗在屏上，或当前真有歌词文本。
+     *
+     * <p>纯函数，方便单测钉住判据本身，不依赖 {@link ClusterLyricOverlay} 的静态状态。
+     *
+     * @param lyricShowing 副屏歌词窗此刻在不在（{@link ClusterLyricOverlay#isShowing()}）
+     * @param lyricText    当前歌词行，空串表示没有歌词
+     * @return true 表示右侧胎压区要让位
+     */
+    static boolean musicCasting(boolean lyricShowing, String lyricText) {
+        return lyricShowing || (lyricText != null && !lyricText.isEmpty());
+    }
+
+    /**
+     * 地图投屏时中央车整套是否隐退。
+     *
+     * <p>写成函数而不是内联 {@code !x}：本章定稿的口径是「地图投屏优先于一切」，
+     * 将来若加第三种让位源（如倒车影像）只需改这一处，界面的调用点不动。
+     *
+     * @param naviCasting 地图是否在投屏
+     * @return true 表示中央车（车图 + 光晕 + 柔影 + 能量波浪）不画
+     */
+    static boolean centerCarHidden(boolean naviCasting) {
+        return naviCasting;
+    }
+
+    /** 每个上屏出口都把投屏让位两项同步一次（纯字段读取，成本极低）。 */
+    private void syncCasting() {
+        boolean navi = centerCarHidden(ClusterLyricOverlay.naviCasting());
+        boolean music = musicCasting(ClusterLyricOverlay.isShowing(),
+                signals.peekLyricText());
+        signals.setNaviCasting(navi);
+        signals.setMusicCasting(music);
+    }
+
+    // ---------------- 车况（胎压 / 油量 / 时间） ----------------
+
+    /**
+     * 接上胎压、油量、时间三路。
+     *
+     * <p>数据面收在 {@link ClusterSkinVehicleSignals}：它管监听注册与油量轮询线程的生死，
+     * 本类只管「它说有变化了，就按低频事件出一帧」。Context 为 null（单测）时整块跳过，
+     * 于是纯逻辑测试不必碰任何 Android 类。
+     */
+    private void attachVehicle() {
+        if (appContext == null) {
+            return;
+        }
+        vehicle = new ClusterSkinVehicleSignals(appContext,
+                new ClusterSkinVehicleSignals.Listener() {
+                    @Override
+                    public void onSignalsChanged() {
+                        applyVehicleReadings();
+                        emitImmediately();
+                    }
+                }, new ClusterSkinVehicleSignals.SystemClockText(),
+                new ClusterSkinVehicleSignals.HandlerMainTask(), mainLooper);
+        vehicle.start();
+        applyVehicleReadings();
+    }
+
+    /** 摘掉三路：停轮询线程、注销胎压订阅、清掉分钟任务，并把台账里的读数退回未知档。 */
+    private void detachVehicle() {
+        if (vehicle != null) {
+            vehicle.stop();
+            vehicle = null;
+        }
+        signals.setTires(null, null);
+        signals.setFuelPercent(ClusterSkinState.FUEL_UNKNOWN);
+        signals.setClockText("");
+    }
+
+    /** 把当前读数抄进台账（每次上屏前调，保证快照里的是最新一版）。 */
+    private void applyVehicleReadings() {
+        ClusterSkinVehicleSignals source = vehicle;
+        if (source == null) {
+            return;
+        }
+        signals.setTires(
+                new float[]{source.tireBar(0), source.tireBar(1),
+                        source.tireBar(2), source.tireBar(3)},
+                new int[]{source.tireLevel(0), source.tireLevel(1),
+                        source.tireLevel(2), source.tireLevel(3)});
+        signals.setFuelPercent(source.fuelPercent());
+        signals.setClockText(source.clockText());
     }
 
     // ---------------- 小工具 ----------------

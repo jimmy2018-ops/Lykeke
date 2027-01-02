@@ -52,6 +52,9 @@ public final class TireHost implements ITireModel.TireListener {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final List<TireCardView> cards = new ArrayList<TireCardView>();
 
+    /** 只读订阅者（皮肤等）；与 {@link #cards} 分开，卡片带单位与交互，订阅者只要读数。 */
+    private final List<ITireListener> tireListeners = new ArrayList<ITireListener>();
+
     private TireSignalSource source;
 
     /** 当前显示单位（进程内唯一真值，见类注释末尾）。 */
@@ -297,6 +300,70 @@ public final class TireHost implements ITireModel.TireListener {
         return VehicleSignalSources.getInstance(appContext).tire(model);
     }
 
+    /**
+     * 订阅胎压变化（皮肤、调试页这类「只要读数」的长生命周期消费方用）。
+     *
+     * <p><b>为什么不是 {@code ITireModel} 本身的 {@code addListener}</b>：模型只在
+     * {@link #startReading()} 真的读了才推，而链路的起停归本类；消费方挂在本类上，
+     * 读数到的时机与胎贴完全一致（同一份 {@code lastPressures / lastLevels}）。
+     *
+     * <p>回调在主线程触发，参数是副本，改不动模型内部那份。与本类既有的
+     * {@link #restartForNewAddress()} / {@link #applyThresholds()} 同一口径：
+     * 组合根只需要这一个入口，不另立第二个「谁能订阅胎压」。
+     *
+     * @param l 监听者；null 视为不注册
+     */
+    public void addTireListener(ITireListener l) {
+        if (l == null) {
+            return;
+        }
+        synchronized (tireListeners) {
+            if (!tireListeners.contains(l)) {
+                tireListeners.add(l);
+            }
+        }
+    }
+
+    /**
+     * 注销 {@link #addTireListener(ITireListener)} 的订阅；不在册时无副作用。
+     *
+     * @param l 监听者；null 视为没有
+     */
+    public void removeTireListener(ITireListener l) {
+        if (l == null) {
+            return;
+        }
+        synchronized (tireListeners) {
+            tireListeners.remove(l);
+        }
+    }
+
+    /**
+     * 只看当前实例（不创建）。用于注销路径：没被创建过就不必为一个「摘监听」拉起单例。
+     *
+     * @return 已存在的宿主；从未创建时返回 null
+     */
+    public static TireHost peek() {
+        return instance;
+    }
+
+    /**
+     * 只读订阅者的推送口。
+     *
+     * <p>用一个仅含回调的接口而不是直接暴露 {@code ITireModel}：模型带 {@code setConnected} /
+     * {@code applyReadings} / {@code enterDemoState} 这些写入口，交出去就等于允许任何
+     * 订阅者改胎压状态。这里只给「读到了一份新快照」这一个事实。
+     */
+    public interface ITireListener {
+        /**
+         * 读数或分级发生变化（主线程）。
+         *
+         * @param pressures 四轮压力（bar），无读数为 NaN
+         * @param levels    四轮分级，取值见 {@link CardStateMapper}
+         */
+        void onTires(float[] pressures, int[] levels);
+    }
+
     @Override
     public void onTireChanged(final float[] pressures, final int[] levels) {
         main.post(new Runnable() {
@@ -307,12 +374,27 @@ public final class TireHost implements ITireModel.TireListener {
         });
     }
 
+    /** 把新快照推给只读订阅者（主线程，先复制名单再回调，避免回调里增删监听）。 */
+    private void notifyTireListeners(float[] pressures, int[] levels) {
+        List<ITireListener> snapshot;
+        synchronized (tireListeners) {
+            if (tireListeners.isEmpty()) {
+                return;
+            }
+            snapshot = new ArrayList<ITireListener>(tireListeners);
+        }
+        for (int i = 0; i < snapshot.size(); i++) {
+            snapshot.get(i).onTires(pressures, levels);
+        }
+    }
+
     private void renderAll(float[] pressures, int[] levels) {
         lastPressures = pressures;
         lastLevels = levels;
         // 告警采样挂在同一次推送回调上：不新增轮询，节拍就是胎压自己的 5s 一轮。
         // 开关关着时这一行是空调用（见 alertWiring 的说明）。
         alertWiring.refresh(System.currentTimeMillis());
+        notifyTireListeners(pressures, levels);
         List<TireCardView> snapshot;
         synchronized (cards) {
             snapshot = new ArrayList<TireCardView>(cards);
