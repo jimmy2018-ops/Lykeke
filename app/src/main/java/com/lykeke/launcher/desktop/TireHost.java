@@ -21,12 +21,20 @@ import java.util.List;
  * <ul>
  *   <li>{@link #bind} —— 把胎贴挂到 {@link TireModel} 上，磁贴从此只渲染模型快照，
  *       视图里不再有任何硬编码演示数据；</li>
- *   <li>{@link #startReading} —— 真正去连 OBD。只有用户主动进「车辆」模式时
- *       {@code VehicleModeView} 才调它，<b>不进启动路径</b>：大多数时候车上没有
- *       OBD 适配器，为一张卡片在冷启动里起一次蓝牙连接不值得。</li>
+ *   <li>{@link #startReading} —— 真正去连 OBD。两个消费方各有自己的需求记账：
+ *       用户进「车辆」模式（{@code VehicleModeView}）与仪表皮肤上屏
+ *       （{@link #setClusterSkinDemand(boolean)}）。<b>不进启动路径</b>：无消费方时
+ *       一条链路都不起——大多数时候车上没有 OBD 适配器，为一张卡片在冷启动里起一次
+ *       蓝牙连接不值得。</li>
  * </ul>
  *
  * <p>没配 OBD 地址时不碰蓝牙：编排层直接落演示态（四轮离线），界面照常显示。
+ *
+ * <p><b>皮肤需求期间链路不被掐断</b>：皮肤在副屏上一直显示胎压，它的需求比
+ * 「用户待在车辆模式里」活得久。因此 {@link #stopReading()}（车辆模式退出时的停链入口）
+ * 在 {@code clusterSkinDemand == true} 时不真停，只把车辆那一路的需求撤掉；
+ * 需要强制重启的地方（{@link #restartForNewAddress()}、{@link #stopAll()}）走内部私有
+ * 的 {@link #haltReading()}，绕开这道守卫。
  *
  * <p>线程：胎压模型的回调来自 OBD 轮询线程，本类统一 {@code post} 到主线程再改视图。
  * 模型是进程内单例（同一份读数给壁纸模式与车辆模式共用），卡片只是订阅者，
@@ -60,6 +68,35 @@ public final class TireHost implements ITireModel.TireListener {
     /** 当前显示单位（进程内唯一真值，见类注释末尾）。 */
     private int unit = CardStateMapper.UNIT_BAR;
 
+    /**
+     * 仪表皮肤是否正在显示胎压（皮肤上屏期间为 true）。
+     *
+     * <p>与「车辆模式是否开着」是两路独立需求：皮肤在副屏一直在，车辆模式只是用户偶尔
+     * 进来看看。为 true 期间 {@link #stopReading()} 不断链，见类注释。
+     */
+    private volatile boolean clusterSkinDemand;
+
+    /** 外部起停与需求记账的互斥（防两路同时起出两条信号源）。 */
+    private final Object sourceLock = new Object();
+
+    /**
+     * 选源口：生产指向 {@link #defaultSource()}，单测可换成假实现。
+     *
+     * <p>有它才能验「起一次就只起一条」「皮肤需求期间不断链」这类行为——真选源要碰蓝牙与厂商 SDK，
+     * 跑不进 JVM。换口只换「建哪个源」，起停编排仍只在本类。
+     */
+    private SourceFactory sourceFactory = new SourceFactory() {
+        @Override
+        public TireSignalSource create() {
+            return defaultSource();
+        }
+    };
+
+    /** 建信号源的口（单测注入点）。 */
+    interface SourceFactory {
+        TireSignalSource create();
+    }
+
     /** 最近一次读到的四轮压力（bar），切单位时用它重画，不必等下一轮 OBD 回读。 */
     private float[] lastPressures;
 
@@ -76,7 +113,15 @@ public final class TireHost implements ITireModel.TireListener {
     private final TireAlertWiring alertWiring;
 
     private TireHost(Context context) {
-        this.appContext = context.getApplicationContext();
+        this.appContext = context == null ? null : context.getApplicationContext();
+        if (appContext == null) {
+            this.model = new TireModel(defaultThresholds());
+            this.alertWiring = TireAlertWiring.attach(model, null, unit);
+            this.lastPressures = model.pressures();
+            this.lastLevels = model.levels();
+            this.model.addListener(this);
+            return;
+        }
         this.model = new TireModel(TireSettings.thresholds(appContext));
         this.unit = TireSettings.unit(appContext);
         this.lastPressures = model.pressures();
@@ -84,6 +129,11 @@ public final class TireHost implements ITireModel.TireListener {
         this.alertWiring = TireAlertWiring.attach(model, CardTextSource.of(appContext.getResources()),
                 unit);
         this.model.addListener(this);
+    }
+
+    /** 无 Context 时的阈值：与 {@code TireSettings} 读空盘时的默认值同源，不另写一份常数。 */
+    private static TireSettings.Thresholds defaultThresholds() {
+        return TireSettings.Thresholds.defaults();
     }
 
     /** 进程内单例：一份读数、一条 OBD 链路，壁纸与车辆模式共用。 */
@@ -128,24 +178,79 @@ public final class TireHost implements ITireModel.TireListener {
         }
     }
 
-    /** 开始读胎压：用户在车辆模式里主动查看时调用。没跑才起，重复调用无副作用。 */
-    void startReading() {
-        TireSignalSource current = source;
-        // 用 isActive()（含 CONNECTING 连接中）而非 isReading() 做守卫：
-        // 连接中重复触发不能新建第二个信号源，否则旧 reader 悬挂导致并发竞争。
-        if (current != null && current.isActive()) {
-            return;
+    /**
+     * 开始读胎压：车辆模式进屏或皮肤上屏时调用。没跑才起，重复调用无副作用。
+     *
+     * <p>从包私有放宽为 public：仪表皮肤在 {@code cluster/skin} 包，跨包要调到同一个起点，
+     * 而选源规则只许有一处（{@link VehicleSignalSources}）。入口仍只有本类一个。
+     */
+    public void startReading() {
+        synchronized (sourceLock) {
+            TireSignalSource current = source;
+            // 用 isActive()（含 CONNECTING 连接中）而非 isReading() 做守卫：
+            // 连接中重复触发不能新建第二个信号源，否则旧 reader 悬挂导致并发竞争。
+            if (current != null && current.isActive()) {
+                return;
+            }
+            // 惰性选源：820A 车控能力就绪用原生胎压，否则 OBD 蓝牙（现有行为不变）
+            source = sourceFactory.create();
+            source.start();
         }
-        // 惰性选源：820A 车控能力就绪用原生胎压，否则 OBD 蓝牙（现有行为不变）
-        source = buildSource();
-        source.start();
     }
 
-    /** 停止读胎压并断开链路；离开车辆模式时调用。 */
-    void stopReading() {
+    /**
+     * 停止读胎压并断开链路；离开车辆模式时调用。
+     *
+     * <p><b>皮肤在屏时不停</b>：仪表皮肤还在显示四轮压力，断了它就得等下一轮才有数。
+     * 这里只是撤掉「车辆模式」那一路需求，链路继续跑；皮肤撤窗时
+     * {@link #setClusterSkinDemand(boolean)} 传 false，链路随后才可能被下一次
+     * {@code stopReading()} 停掉。
+     */
+    public void stopReading() {
+        synchronized (sourceLock) {
+            if (clusterSkinDemand) {
+                return;
+            }
+            haltReading();
+        }
+    }
+
+    /** 真停链路（内部用，不受皮肤需求守卫）：起停裁决只有这一个落点。 */
+    private void haltReading() {
         if (source != null) {
             source.stop();
         }
+    }
+
+    /**
+     * 仪表皮肤的需求记账：皮肤上屏 → true，撤窗 → false。可重复调用。
+     *
+     * <p><b>置 true 时确保链路在跑</b>：复用 {@link #startReading()}（它自己有
+     * {@code isActive()} 幂等守卫、也自己选源），这里一个选源分支都不写。
+     *
+     * <p><b>置 false 时只撤保护、不杀链路</b>：车辆模式可能正开着用同一份读数。
+     * 链路该不该停，由下一次 {@link #stopReading()} 按当时的需求状态裁决。
+     *
+     * <p><b>线程</b>：OBD 源的 {@code start()} 只往内部会话线程派活、820A 源的
+     * {@code start()} 注册广播接收器，都不碰 UI，也不要求主线程。但两路需求可能从不同线程来
+     * （车辆模式在主线程、皮肤数据跟随在副屏窗口线程），所以这里用 {@link #sourceLock}
+     * 把「读需求 + 起链」做成一步，不会起出两条信号源。
+     *
+     * @param on true 表示皮肤正在显示胎压
+     */
+    public void setClusterSkinDemand(boolean on) {
+        synchronized (sourceLock) {
+            clusterSkinDemand = on;
+            if (!on) {
+                return;
+            }
+            startReading();
+        }
+    }
+
+    /** 仪表皮肤是否正在显示胎压（供排查与单测核对，不落盘）。 */
+    public boolean hasClusterSkinDemand() {
+        return clusterSkinDemand;
     }
 
     /**
@@ -159,21 +264,27 @@ public final class TireHost implements ITireModel.TireListener {
      * 「不进启动路径、用户进车辆模式才连 OBD」，设置页保存地址不该在没有消费方的时候
      * 拉起一条蓝牙连接（车机上冷启动连蓝牙的代价很实在）。
      *
-     * <p><b>复用现有接口，不 new 信号源</b>：先 {@link #stopReading()}，
+     * <p><b>复用现有接口，不 new 信号源</b>：内部先 {@link #haltReading()} 停掉旧的，
      * 再走原来那条 {@link #startReading()}（它自己经 {@code VehicleSignalSources} 选源、
      * 用新地址建源）。本方法只负责「停掉旧的」，选源规则一行没抄。
+     *
+     * <p><b>为什么走 haltReading 而不是 stopReading</b>：皮肤正在显示时 {@code stopReading()}
+     * 会被需求守卫挡住，新地址就永远不生效。这里是用户刚刚改完配置、明确要重建链路，
+     * 属于内部强制重启，必须绕过守卫。
      *
      * @return true 表示刚才有一条链路在跑、已按新地址重连；false 表示原本就没在跑
      */
     public boolean restartForNewAddress() {
-        TireSignalSource current = source;
-        if (current == null || !current.isActive()) {
-            return false;                       // 没在跑：等下次进车辆模式再用新地址建源
+        synchronized (sourceLock) {
+            TireSignalSource current = source;
+            if (current == null || !current.isActive()) {
+                return false;                   // 没在跑：等下次进车辆模式再用新地址建源
+            }
+            haltReading();
+            source = null;                      // 旧源已停；置空让 startReading 的守卫放行
+            startReading();
+            return true;
         }
-        stopReading();
-        source = null;                          // 旧源已停；置空让 startReading 的守卫放行
-        startReading();
-        return true;
     }
 
     /**
@@ -202,12 +313,20 @@ public final class TireHost implements ITireModel.TireListener {
         return false;
     }
 
-    /** Activity 销毁时调用：摘掉全部卡片并断开链路。 */
+    /**
+     * Activity 销毁时调用：摘掉全部卡片并断开链路。
+     *
+     * <p>这里走 {@link #haltReading()} 而不是 {@link #stopReading()}：桌面 Activity 都没了，
+     * 皮肤的订阅者随之消失，皮肤需求也已经由它的 {@code stop()} 撤掉，此时没有任何消费方，
+     * 该真的断链——被需求守卫挡下只会留下一条没人读的蓝牙连接。
+     */
     void stopAll() {
         synchronized (cards) {
             cards.clear();
         }
-        stopReading();
+        synchronized (sourceLock) {
+            haltReading();
+        }
     }
 
     /** 当前降级原因，供排查（不落盘、不外发）。 */
@@ -296,7 +415,7 @@ public final class TireHost implements ITireModel.TireListener {
      * 取信号源：选源规则（820A 原生胎压 / OBD 蓝牙）收在 domain 层的
      * {@link VehicleSignalSources}，本类不再 new 任何 data 实现。
      */
-    private TireSignalSource buildSource() {
+    private TireSignalSource defaultSource() {
         return VehicleSignalSources.getInstance(appContext).tire(model);
     }
 
@@ -345,6 +464,26 @@ public final class TireHost implements ITireModel.TireListener {
      */
     public static TireHost peek() {
         return instance;
+    }
+
+    /**
+     * 单测入口：造一个不接系统、不建真信号源的宿主（不写入进程单例）。
+     *
+     * <p>{@code context} 可为 null：本构造不碰 {@code getApplicationContext()}，阈值与单位
+     * 走 {@code tire/TireSettings}，该层内部已对空 Context 降级为默认值。
+     *
+     * <p>{@code factory} 决定 {@link #startReading()} 建哪个源；传假实现就能在 JVM 里验起停编排。
+     *
+     * @param context 任意 Context，可为 null
+     * @param factory 建源口；null 时退回生产选源（测试里不要这么传）
+     * @return 未登记到进程单例的宿主
+     */
+    static TireHost forTest(Context context, SourceFactory factory) {
+        TireHost host = new TireHost(context);
+        if (factory != null) {
+            host.sourceFactory = factory;
+        }
+        return host;
     }
 
     /**

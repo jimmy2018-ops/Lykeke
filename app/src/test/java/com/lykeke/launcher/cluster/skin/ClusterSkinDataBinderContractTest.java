@@ -86,7 +86,8 @@ public class ClusterSkinDataBinderContractTest {
         assertTrue("取分级", code.contains("host.levels()"));
         assertTrue("注册与注销必须成对", code.contains("addTireListener(")
                 && code.contains("removeTireListener("));
-        assertFalse("皮肤不擅自拉起胎压链路（链路归用户在车辆模式里起）",
+        assertTrue("皮肤上屏报“需要读数”，不自己起链路", code.contains("setClusterSkinDemand("));
+        assertFalse("皮肤不直接调起链口（起停裁决只在 TireHost）",
                 code.contains("startReading()"));
     }
 
@@ -112,6 +113,45 @@ public class ClusterSkinDataBinderContractTest {
         assertTrue("固定 locale，防止阿拉伯数字字形", vehicle.contains("Locale.US"));
         assertTrue("分钟对齐", vehicle.contains("delayToNextMinute("));
         assertTrue("stop 清掉分钟任务", vehicle.contains("task.cancel(minuteTick)"));
+    }
+
+    @Test
+    public void theSkinKeepsTheTireLinkAliveForAsLongAsItIsOnScreen() {
+        String vehicle = Strip.comments(SourceProbe.read(
+                "cluster/skin/ClusterSkinVehicleSignals.java"));
+        String start = methodBody(vehicle, "void start()");
+        String stop = methodBody(vehicle, "void stop()");
+        assertTrue("上屏即报需求", start.contains("demandTires(true)"));
+        assertTrue("撤窗撤需求", stop.contains("demandTires(false)"));
+        assertTrue("报的是需求，不是直接起链路", vehicle.contains("setClusterSkinDemand("));
+        assertFalse("皮肤不碰链路的起停口", vehicle.contains("startReading()")
+                || vehicle.contains("stopReading()"));
+        assertTrue("宿主不在时也能安全撤需求", vehicle.contains("TireHost.peek()"));
+    }
+
+    /**
+     * 取一个方法的方法体（从声明到配对的右花括号）。
+     *
+     * <p>只看形状：用来验「哪个方法里调了什么」，而不是全文里出现过就行——
+     * 需求写在 {@code start()} 还是别处，行为完全不一样。
+     */
+    private static String methodBody(String code, String signature) {
+        int at = code.indexOf(signature);
+        assertTrue("找不到方法 " + signature, at >= 0);
+        int depth = 0;
+        int i = code.indexOf('{', at);
+        for (int j = i; j < code.length(); j++) {
+            char c = code.charAt(j);
+            if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+                if (depth == 0) {
+                    return code.substring(at, j + 1);
+                }
+            }
+        }
+        throw new AssertionError("方法体没闭合 " + signature);
     }
 
     @Test

@@ -23,8 +23,10 @@ import java.util.Locale;
  *
  * <p><b>胎压走哪条路</b>：{@link TireHost#get(Context)} 是进程内单例（壁纸胎贴与车辆模式共用
  * 同一份读数），本类向它登记 {@link ITireListener} 并把每次推送记成一份四轮快照。
- * 皮肤<b>不</b>调 {@code startReading()}：链路由用户进「车辆」模式触发，
- * 皮肤只订阅，不擅自在冷启动里拉起蓝牙连接。
+ * <b>皮肤上屏期间胎压链路保持活跃</b>：{@link #start()} 向宿主报「皮肤需要读数」
+ * （{@link TireHost#setClusterSkinDemand(boolean)}），宿主据此拉起并保持链路；
+ * {@link #stop()} 撤掉这份需求。因此用户进出一趟车辆模式不会把副屏胎压断掉——
+ * 链路唯一的起停裁决点在 {@code TireHost}，本类只报需求，不自己选源、不起蓝牙。
  *
  * <p><b>轮位序</b>：压力数组 0=左前 FL、1=右前 FR、2=左后 RL、3=右后 RR
  * （{@code tire/ITireModel} 与 {@code desktop/TireTopView} 的 {@code WHEEL_LF/RF/LR/RR}
@@ -110,7 +112,7 @@ final class ClusterSkinVehicleSignals {
 
     // ---------------- 生命周期 ----------------
 
-    /** 开始读：起手取一次时间与油量、挂上胎压订阅、排分钟对齐任务。重复调用无副作用。 */
+    /** 开始读：起手取一次时间与油量、挂上胎压订阅、报皮肤需求、排分钟对齐任务。重复调用无副作用。 */
     void start() {
         if (running) {
             return;
@@ -119,6 +121,7 @@ final class ClusterSkinVehicleSignals {
         refreshClock();
         scheduleMinuteTick();
         startFuelPolling();
+        demandTires(true);
     }
 
     /** 停止并摘干净全部回调、线程与待发任务。可重复调用。 */
@@ -134,6 +137,7 @@ final class ClusterSkinVehicleSignals {
             fuelPush = null;
         }
         clockBox[0] = null;
+        demandTires(false);
     }
 
     boolean isRunning() {
@@ -198,6 +202,32 @@ final class ClusterSkinVehicleSignals {
         TireHost host = TireHost.peek();
         if (host != null) {
             host.removeTireListener(tireListener);
+        }
+    }
+
+    /**
+     * 报「皮肤需要胎压读数」或撤掉这份需求。
+     *
+     * <p>调用的是 {@link TireHost#setClusterSkinDemand(boolean)} 而不是
+     * {@code startReading()}：皮肤只报「我要这份读数」，链路起停、选源、幂等的裁决全在宿主一处。
+     * 置 true 时宿主会在同一次调用里确认链路在跑；置 false 时它只撤保护，不主动断链
+     * （车辆模式可能正开着用同一份读数）。
+     *
+     * <p>不切线程：宿主那边两路需求可能来自不同线程，它自己用锁把「读需求 + 起链」做成一步，
+     * 两个内置信号源的 {@code start()} 都不碰 UI。
+     */
+    private void demandTires(boolean on) {
+        if (appContext == null) {
+            return;
+        }
+        TireHost host = TireHost.peek();
+        if (host == null) {
+            return;
+        }
+        try {
+            host.setClusterSkinDemand(on);
+        } catch (RuntimeException e) {
+            AppLog.w(TAG, on ? "胎压链路起不来，四轮保持离线" : "胎压需求撤销失败", e);
         }
     }
 
